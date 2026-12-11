@@ -1,0 +1,5 @@
+Positive containment checks: 161, mismatches: 0
+Counterexample 1 (MinContent->Definite(32) on "a b hello"): min_lines=3 (w=40), def32_lines=2 (w=40), cache_hit=false (expected false)
+Counterexample 2 (Definite(64,max_lines=1)->Definite(120) on "hello world"): prev_w=40, wide_w=88, cache_hit=false (expected false)
+Counterexample 3 (MaxContent_H->Definite_H(20) when h_actual=80): prev_h=80, tight_h=20, height_compat=false (expected false)
+ALL R-01 CONTAINMENT INVARIANTS VERIFIED.

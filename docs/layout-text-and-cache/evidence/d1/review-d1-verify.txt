@@ -1,0 +1,21 @@
+=== 1. Re-run d1 verify_d1_invariants.mjs (B-01 & B-02 closure check) ===
+=== PART 1: B-02 Tolerance & Containment Verification ===
+scale=100: cacheTol=1.000e-7, wrapTol=1.000e-6, cacheTol<=wrapTol=true, rejects_0.001px=true
+scale=100000: cacheTol=1.000e-7, wrapTol=1.000e-6, cacheTol<=wrapTol=true, rejects_0.001px=true
+scale=1000000: cacheTol=1.000e-7, wrapTol=1.000e-6, cacheTol<=wrapTol=true, rejects_0.001px=true
+scale=2000000: cacheTol=1.000e-7, wrapTol=1.000e-6, cacheTol<=wrapTol=true, rejects_0.001px=true
+scale=10000000: cacheTol=1.000e-7, wrapTol=1.000e-6, cacheTol<=wrapTol=true, rejects_0.001px=true
+scale=100000000: cacheTol=3.553e-7, wrapTol=1.421e-6, cacheTol<=wrapTol=true, rejects_0.001px=true
+Jitter checks (w_max=88 & w_crit): 132, mismatches: 0
+Large-scale 1.1e7 checks: 72, mismatches: 0
+General containment checks: 118, mismatches: 0
+Counterexamples: CE1(MinContent->Def)=false, CE2(max_lines widen)=false, CE3(tight height)=false
+=== PART 2: B-01 Disjoint Retirement Ledger Verification ===
+DisjointLedger checks passed: active=0, released=2, earlyReleases=0, doubleReleases=0
+ALL D1 B-01 & B-02 INVARIANTS VERIFIED.
+
+=== 2. Independent adversarial reproduction of B-03 (D-04 exact-repeat miss & LRU thrashing on overflow) ===
+Case 1 (Emoji w=16 in Definite(10)): repeats=8, measure_calls=8 (expected 1), duplicate_lru_slots=8
+Case 2 (NoWrap w=88 in Definite(50)): repeats=8, measure_calls=8 (expected 1), duplicate_lru_slots=8
+Case 3 (2-line D-06 h=40 in Definite(20)): repeats=8, measure_calls=8 (expected 1), duplicate_lru_slots=8
+Case 4 (w_prev=88-5e-7 in [w_max-wrapTol, w_max-cacheTol]): repeats=8, measure_calls=8 (expected 1), duplicate_lru_slots=8

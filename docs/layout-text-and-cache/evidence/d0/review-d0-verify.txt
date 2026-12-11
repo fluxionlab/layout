@@ -1,0 +1,40 @@
+=== 1. Independent baseline CI verification ===
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: no work to do
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: no work to do
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: no work to do
+Finished. moon: no work to do
+Finished. moon: no work to do
+==> [4/6] Running test suite on native backend...
+Total tests: 25, passed: 25, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 25, passed: 25, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 25, passed: 25, failed: 0.
+==> All CI gates passed.
+
+=== 2. Independent MoonBit 1.0 3-target UTF-16 String::at + pub(open) trait &Trait probe (R-02) ===
+Finished. moon: ran 2 tasks, now up to date
+Finished. moon: ran 2 tasks, now up to date
+Finished. moon: ran 2 tasks, now up to date
+Total tests: 1, passed: 1, failed: 0.
+Total tests: 1, passed: 1, failed: 0.
+Total tests: 1, passed: 1, failed: 0.
+
+=== 3. Independent adversarial verification of D-04 tolerance (B-02) and D-05 retirement ledger (B-01) ===
+-- B-02a: D-04 tol(a,b) vs claimed rejection of >= 0.001 px narrowing --
+x=100: tol=0.00001, rejects_0.001px=true
+x=100000: tol=0.0001, rejects_0.001px=true
+x=1000000: tol=0.001, rejects_0.001px=false
+x=2000000: tol=0.002, rejects_0.001px=false
+x=10000000: tol=0.01, rejects_0.001px=false
+-- B-02b: D-04 (CACHE_EPS=1e-5) vs D-06 (wrap_eps=1e-9) on "hello world" (w_max=88, 1 line h=20 vs 2 lines h=40) --
+w_req=87.9999999: D-06 uncached fits_1_line=false (lines=2, h=40)
+D-04 MaxContent->Definite(87.9999999): hit=true -> returns 1 line h=20 (MISMATCH vs uncached h=40)
+D-04 Definite(87.9999999)->Definite(88): hit=true -> returns 2 lines h=40 for w=88 (MISMATCH vs uncached h=20)
+-- B-01: D-05 pending_retirements early-release + double-release on evict-then-adopt before release_retired --
+After evict->adopt->release_retired: adopted=1, active.has(adopted)=false, earlyReleases=1, doubleReleases=0
+After clear_all->release_retired: earlyReleases=1, doubleReleases=1

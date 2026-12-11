@@ -1,0 +1,31 @@
+# Cycle 2 独立验收核验记录（M-02 Step 1）
+
+- 核验提交：代码检查点 `290cb92f8c409192e54be04cbd7146b480e4a551` / 文档检查点 `77dadabadf83fa1d65842a4865a0ec5f17ad1bb9`（已确认两者间 `src/` 差异为空）
+- 核验环境：独立临时干净克隆（`git clone` + `git checkout 77dadabadf83fa1d65842a4865a0ec5f17ad1bb9`），`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`
+
+## 1. 全量三后端门禁（`bash scripts/ci.sh`）
+- `[0/6]` `.deps/delta` 工作区软链检查：PASS
+- `[1/6]` `moon fmt --check ./src`：PASS
+- `[2/6]` `scripts/update-mbti.sh` 与 `.mbti` 零漂移检查：PASS
+- `[3/6]` 三后端 `moon check --deny-warn` & doctests：PASS（0 warnings）
+- `[4/6]` `--target native`：`Total tests: 45, passed: 45, failed: 0.`
+- `[5/6]` `--target js`：`Total tests: 45, passed: 45, failed: 0.`
+- `[6/6]` `--target wasm-gc`：`Total tests: 45, passed: 45, failed: 0.`
+- 墙钟耗时：约 3 秒
+
+## 2. 静态隔离边界与零 `extern` 核验
+- `grep -rnE '\bextern\b' src/text`：无匹配（0 `extern`）
+- `src/text/moon.pkg`：仅导入 `"fluxionlab/layout/geom"` 与 `"fluxionlab/layout/style"`
+- `git diff --name-only c2dd7f290005b9ba7db3ed66a1308b126b7a73ef..HEAD | grep -vE '^(src/text/|docs/layout-text-and-cache/)'`：空（0 越界文件）
+- `git -C /Users/draco/Work/fluxionlab/delta status --short`：空（上游 `.deps/delta` 零改动）
+
+## 3. `M-02` 与 `R-03` 逐项核对
+- `MeasureCache` 公开签名（`src/text/pkg.generated.mbti`）与 `D-03`/`D-04`/`D-05` 逐项一致：`measure` 与 `release_retired` 接收 `&TextMeasurer` 特征对象且 `MeasureCache` 不持有 `&TextMeasurer` 引用。
+- 工作者既有 11 项 `MeasureCache` 黑盒/白盒测试（`src/text/measure_cache_test.mbt` 8 项 + `src/text/text_wbtest.mbt` 3 项）全量覆盖 Flexbox/Grid 多趟探测、4 类溢出/临界带 8 次重复查询、负对照与 `w_max`/`w_crit` 11×11 抖动 + `1.1e7` 大坐标零分歧、LRU 保活、含 `B-01` 场景的确定性生命周期矩阵、300 步黑盒 + 260 步白盒伪随机交错状态机及 `pending_order` 自动压缩。
+
+## 4. 独立对抗性探针（临时干净克隆追加 4 组黑盒测试，未写入仓库）
+1. `adv1`（跨轴溢出与零上浮松弛矩阵）：`(MinContent, Definite(20))` 与 `(MaxContent, Definite(20))` 溢出高 8 次重复均为 `measure_calls == 1`、高放宽 20→25 及转 `MaxContent` 均精确未命中；`NoWrap` 溢出宽配兼容高命中、配更紧高未命中；溢出高配区间内更窄宽命中：PASS
+2. `adv2`（退化输入与 `1.0e8` 超大坐标量级）：`font_size = 0.0`、`AvailableSpace::definite(NaN/+Inf/-10.0)` 净化后暖冷一致；`font_size = 2.0e7`（`w_max = 1.1e8`）下 `w_max - 1e-7` 精确命中且暖冷一致、`w_max - 0.001` 精确未命中折为 2 行：PASS
+3. `adv3`（`strict_abort=true` 500 步 `cap=1` 压测 + `drain_retired_into` 既有元素保留 + 跨文本键共享同 ID 撤销退役）：每步验证 `adopted` 存活且 `caret_rect`/`hit_test_point` 均 `Some`、零非法释放（否则当场 `abort`）、`active == live + pending` 守恒；跨键同 `ShapedTextId` 在 `invalidate` 入队后被新 `measure` 复返时成功撤销待退役，最终 `clear_all` 仅释放 1 次：PASS
+4. `adv4`（尾随/前导空格 × `Wrap`/`BreakWord`/`NoWrap` × `max_lines` 升降序宽阶梯全量冷暖一致扫描）：9 组含多空格/Emoji/CRLF 文本 × 6 种样式 × 21 个升降序宽阶梯（含 `w_max` 临界抖动）与冷 `VirtualTextMeasurer` 100% 几何一致且零泄漏：PASS
+- 三后端结果：`native` 24/24 PASS、`js` 24/24 PASS、`wasm-gc` 24/24 PASS

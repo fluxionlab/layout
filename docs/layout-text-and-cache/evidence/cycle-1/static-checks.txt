@@ -1,0 +1,28 @@
+=== src/text/moon.pkg ===
+import {
+  "fluxionlab/layout/geom",
+  "fluxionlab/layout/style",
+}
+=== extern check ===
+EXTERN_CHECK_OK (0 matches)
+=== src/text file list ===
+total 192
+drwxr-xr-x@ 9 draco  staff    288 Dec 11 23:22 .
+drwxr-xr-x@ 9 draco  staff    288 Dec 11 23:19 ..
+-rw-r--r--@ 1 draco  staff     68 Dec 11 23:19 moon.pkg
+-rw-r--r--@ 1 draco  staff   5371 Dec 11 23:23 pkg.generated.mbti
+-rw-r--r--@ 1 draco  staff  34456 Dec 11 23:23 text_test.mbt
+-rw-r--r--@ 1 draco  staff   2171 Dec 11 23:22 text_wbtest.mbt
+-rw-r--r--@ 1 draco  staff   2511 Dec 11 23:19 traits.mbt
+-rw-r--r--@ 1 draco  staff   9722 Dec 11 23:19 types.mbt
+-rw-r--r--@ 1 draco  staff  27973 Dec 11 23:23 virtual_measurer.mbt
+=== .deps/delta status ===
+=== commit boundary check (c2dd7f29..HEAD) ===
+src/text/moon.pkg
+src/text/pkg.generated.mbti
+src/text/text_test.mbt
+src/text/text_wbtest.mbt
+src/text/traits.mbt
+src/text/types.mbt
+src/text/virtual_measurer.mbt
+BOUNDARY_CHECK_OK
