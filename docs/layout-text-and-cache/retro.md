@@ -156,3 +156,77 @@
 - **本轮用量**：无
 - **活动墙钟**：约 5 分钟
 - **下一步**：交由主 agent 派发 Cycle 1「验收者」在干净克隆上独立核验 `M-01`。
+
+---
+
+## Cycle 1 · 主 agent（核对工作者交付并派发 Cycle 1 验收者）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已核对 `M-01 Step 1` 工作者交付完整（代码检查点 `1352f41a30589a47be2ffc83cf9baec09ed2f505` 与文档证据检查点 `faa0d20d151a051841aa7894bf1c4ca01ffad921` 均已推送至 `origin/layout-text-and-cache`，工作区干净，`M-01` 已标 `待审`，验收记录末尾已写「工作者提案」），现派发 Cycle 1 验收者在干净克隆上独立复验。
+- **上一轮预期核对**：无（本圈预期由独立验收者核对）。
+- **本轮预期与预计投入**：预计验收者在约 2–3 分钟内于干净克隆上完成 Cycle 1 独立复验并给出二元结论。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-text-and-cache/layout-text-and-cache-acceptance.md`、`docs/layout-text-and-cache/evidence/cycle-1/`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待 Cycle 1 验收者返回结论。
+
+---
+
+## Cycle 1 · 验收者（`M-01 Step 1` 独立核验）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`接受`（`M-01` 已由 `待审` 转为 `已完成`，`milestones: 1/3`，`current-milestone: M-02`，`cycle: 1/5`，`progress: remaining-milestones(down): 3, 2`，`next-step` 推进至 `M-02 Step 1`）。
+- **上一轮预期核对**：
+  - 预期 1（`M-01 Step 1` 完成 `src/text/` 全部 `REQ-01/02/03/06/07` 交付与 `.mbti` 同步，三后端 `bash scripts/ci.sh` 全绿且零越界文件、零 `extern` 声明）：**命中**（在独立临时干净克隆 `faa0d20` / 代码提交 `1352f41` 上独立运行 `bash scripts/ci.sh`，三后端均为 `34/34` 通过、0 警告、`.mbti` 零漂移、墙钟 2s；`grep -rnE '\bextern\b' src/text` 0 匹配；`src/text/moon.pkg` 仅导入 `geom`/`style`；相对基线 `c2dd7f2` 0 越界文件；`.deps/delta` 0 改动；证据：`docs/layout-text-and-cache/evidence/cycle-1/acceptance-verify.txt`）。
+  - 预期 2（新增确定性测试覆盖 `NaN` 净化、`&Trait` 特征对象、ASCII/CJK/`\n`/Emoji UTF-16 代理对零切裂与非法释放负对照检测，并由验收者在干净克隆上独立复验通过）：**命中**（9 项黑盒+白盒测试逐项核对覆盖完整；额外在临时干净克隆构造 4 组对抗性探针——`"😀\r\n🚀"` 穷举偏移/49 对选区/2D 命中矩阵、ZWJ 家庭 Emoji 窄宽折行与全扫描、10 组多空白字符串的 `D-04` 宽包含单调性矩阵、`±1.0e308` 极值点查询——三后端 13/13 全部通过；证据：`docs/layout-text-and-cache/evidence/cycle-1/acceptance-verify.txt`）。
+  - 预期 3（`M-01` 在 Cycle 1 验收通过转为 `已完成`，进度量 `remaining-milestones(down)` 从 `3` 推进至 `2`）：**命中**（本圈验收通过并已落盘状态头与里程碑状态）。
+  - 预计投入核对：预计工作者 4–6 分钟 + 验收者 2–3 分钟；实测工作者约 5 分钟 + 验收者约 3 分钟，准确命中。
+- **本轮预期与预计投入**：
+  - 预期 1：`M-02 Step 1` 完成 `MeasureCache` 与 `ShapedTextId` 互斥去重退役账本交付及 `.mbti` 同步，三后端 `bash scripts/ci.sh` 全绿且零越界文件、零 `extern` 声明；
+  - 预期 2：新增确定性正反对照、4 类溢出/临界带重复查询切片及含 `B-01` 场景与 >= 200 步伪随机交错的状态机测试全部通过，由验收者在干净克隆上独立复验零早释/零泄漏/零重复释放并确认 `R-03` 退休；
+  - 预期 3：`M-02` 在 Cycle 2 验收通过转为 `已完成`，`risks` 推进至 `3/4`，`remaining-milestones(down)` 推进至 `1`；
+  - 预计投入：工作者约 4–6 分钟（1 步）+ 验收者约 2–3 分钟（Cycle 2 干净克隆复验）。
+- **偏离说明**：无（d2 独立评审、Cycle 1 工作者及本圈验收者均无偏离）。
+- **证据位置**：
+  - `docs/layout-text-and-cache/evidence/cycle-1/acceptance-verify.txt`
+  - `docs/layout-text-and-cache/layout-text-and-cache-acceptance.md`
+  - `docs/layout-text-and-cache/layout-text-and-cache.md`
+- **本轮用量**：无
+- **活动墙钟**：约 3 分钟
+- **下一步**：主 agent 派发新工作者执行 `M-02 Step 1`（见状态头 `next-step` 与验收记录「下一步要达成的结果」）。
+
+---
+
+## Cycle 2 · 主 agent（处理 Cycle 1 结论并派发工作者 `M-02 Step 1`）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：Cycle 1 验收结论为 `接受`（`M-01` 已标 `已完成`，`milestones: 1/3`，`cycle: 1/5`，`progress: remaining-milestones(down): 3, 2`）；已核对状态头与验收记录「下一步要达成的结果」完全一致，现新起工作者执行 `M-02 Step 1`（派发时间：2026-12-11T15:30Z）。
+- **上一轮预期核对**：Cycle 1 验收者 3/3 预期全部命中（耗时 ~3 分钟，符合预计 2–3 分钟）。
+- **本轮预期与预计投入**：沿用验收记录写入的 Cycle 2 预期（工作者约 4–6 分钟完成 `M-02 Step 1`、退休 `R-03`、提交检查点、写「工作者提案」并将 `M-02` 标为 `待审`）。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-text-and-cache/layout-text-and-cache-acceptance.md`、`docs/layout-text-and-cache/evidence/cycle-1/acceptance-verify.txt`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待工作者完成 `M-02 Step 1` 返回（若工作者提问按「对话边界」及时回答）。
+
+---
+
+## Cycle 2 · 工作者（`M-02 Step 1`）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已完成 `M-02 Step 1` 全部实现（`MeasureCache` 多槽位宽/高包含复用与 `ShapedTextId` 确定性互斥去重退役账本）、白盒/黑盒全维度测试与自查、`.mbti` 同步、全量三后端 `bash scripts/ci.sh` 与边界检查，提交代码检查点 `290cb92f8c409192e54be04cbd7146b480e4a551`，将设计文档中 `M-02` 标为 `待审` 并在验收记录写入「工作者提案」，交付 Cycle 2 验收者独立判定与确认 `R-03` 退休。
+- **上一轮预期核对**：
+  - 预期 1（交付 `MeasureCache` 与 `ShapedTextId` 互斥去重退役账本、同步 `.mbti`、三后端 `bash scripts/ci.sh` 全绿且零越界文件、零 `extern`）：**工作者自测命中**（三后端 `45/45` 通过、0 警告、`.mbti` 零漂移、0 `extern`、相对基线 0 越界文件、`.deps/delta` 零改动；证据：`docs/layout-text-and-cache/evidence/cycle-2/ci.txt`、`docs/layout-text-and-cache/evidence/cycle-2/static-checks.txt`；待验收者干净克隆核验）。
+  - 预期 2（正反对照、4 类溢出/临界带 8 次重复查询、含 `B-01` 场景与 >= 200 步伪随机交错状态机测试通过并支撑退休 `R-03`）：**工作者自测命中**（新增 8 项黑盒 + 3 项白盒测试共 11 项全绿，含 300 步黑盒 + 260 步白盒伪随机压测每步核验 `is_active(adopted)`、`active == live + pending` 守恒及内部互斥/精确引用计数不变量，以及跨空白/CJK/Emoji/CRLF/Wrap 模式的冷暖一致自查扫描；待验收者复验）。
+  - 预期 3（`M-02` 验收转为 `已完成`、`risks` 推进至 `3/4`、`remaining-milestones(down)` 推进至 `1`）：**无法判断**（须由 Cycle 2 验收者判定）。
+- **本轮预期与预计投入**：交付 Cycle 2 验收者在干净克隆上复验 `M-02` 并确认 `R-03` 退休（预计验收投入 2–3 分钟）；若验收通过，下一步进入 `M-03 Step 1`（合并最新 `origin/main` 并合入 PR，预计工作者 2–4 分钟）。
+- **偏离说明**：无。
+- **证据位置**：
+  - 代码检查点提交：`290cb92f8c409192e54be04cbd7146b480e4a551`（`src/text/{measure_cache.mbt,measure_cache_test.mbt,text_wbtest.mbt,pkg.generated.mbti}`）
+  - `docs/layout-text-and-cache/evidence/cycle-2/ci.txt`
+  - `docs/layout-text-and-cache/evidence/cycle-2/static-checks.txt`
+  - `docs/layout-text-and-cache/layout-text-and-cache-acceptance.md`（「工作者提案」段）
+- **本轮用量**：无
+- **活动墙钟**：约 5 分钟
+- **下一步**：交由主 agent 派发 Cycle 2「验收者」在干净克隆上独立核验 `M-02` 与 `R-03`。

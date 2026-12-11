@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 2/3
-cycle: 0/5
-current-milestone: M-01
-milestones: 0/3
+cycle: 1/5
+current-milestone: M-02
+milestones: 1/3
 risks: 2/4
-progress: remaining-milestones(down): 3
+progress: remaining-milestones(down): 3, 2
 reentries: 0
-next-step: M-01 Step 1：搭建 src/text/ 独立子包（TextStyle/TextMeasureResult 边界净化、TextMeasurer/TextLayoutQuery 公开 Trait 与 VirtualTextMeasurer 确定性测量/UTF-16 代理对安全/诊断检测器），同步 .mbti 并通过三后端 bash scripts/ci.sh
+next-step: M-02 Step 1：在 src/text/ 实现 MeasureCache 多槽位宽/高包含复用与 ShapedTextId 确定性互斥去重退役账本，退休 R-03，同步 .mbti 并通过三后端 bash scripts/ci.sh
 ```
 
 # 设计文档：layout-text-and-cache
@@ -207,8 +207,8 @@ next-step: M-01 Step 1：搭建 src/text/ 独立子包（TextStyle/TextMeasureRe
 
 | 里程碑 | 状态 | 覆盖要求 | 前置 | 退休风险 | 预计圈数 |
 |---|---|---|---|---|---|
-| **M-01（竖切片：文本测量/查询契约 + `VirtualTextMeasurer` 与 UTF-16 代理对安全）** | 待审 | REQ-01, REQ-02, REQ-03, REQ-06, REQ-07 | 无 | 无（R-01/R-02 已于 d0 退休） | 1–2 圈（标称 1 圈） |
-| **M-02（`MeasureCache` 多槽位宽/高包含复用 + `ShapedTextId` 确定性退役账本）** | 开放 | REQ-01, REQ-04, REQ-05, REQ-07 | M-01 | R-03 | 1–2 圈（标称 1 圈） |
+| **M-01（竖切片：文本测量/查询契约 + `VirtualTextMeasurer` 与 UTF-16 代理对安全）** | 已完成 | REQ-01, REQ-02, REQ-03, REQ-06, REQ-07 | 无 | 无（R-01/R-02 已于 d0 退休） | 1–2 圈（标称 1 圈） |
+| **M-02（`MeasureCache` 多槽位宽/高包含复用 + `ShapedTextId` 确定性退役账本）** | 待审 | REQ-01, REQ-04, REQ-05, REQ-07 | M-01 | R-03 | 1–2 圈（标称 1 圈） |
 | **M-03（合并最新 `origin/main`、PR 合入 `main` 与干净克隆独立终验）** | 开放 | REQ-01, REQ-08 | M-02 | R-04 | 1 圈 |
 
 ### M-01 详细定义

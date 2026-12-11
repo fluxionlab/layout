@@ -1,0 +1,27 @@
+# Cycle 1 独立验收核验记录（M-01 Step 1）
+
+- 核验提交：代码检查点 `1352f41a30589a47be2ffc83cf9baec09ed2f505` / 文档检查点 `faa0d20d151a051841aa7894bf1c4ca01ffad921`
+- 核验环境：独立临时干净克隆（`git clone --no-hardlinks` + `git checkout --detach faa0d20d151a051841aa7894bf1c4ca01ffad921`），`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`
+
+## 1. 全量三后端门禁（`bash scripts/ci.sh`）
+- `[0/6]` `.deps/delta` 工作区软链检查：PASS
+- `[1/6]` `moon fmt --check ./src`：PASS
+- `[2/6]` `scripts/update-mbti.sh` 与 `.mbti` 零漂移检查：PASS
+- `[3/6]` 三后端 `moon check --deny-warn` & doctests：PASS（0 warnings）
+- `[4/6]` `--target native`：`Total tests: 34, passed: 34, failed: 0.`
+- `[5/6]` `--target js`：`Total tests: 34, passed: 34, failed: 0.`
+- `[6/6]` `--target wasm-gc`：`Total tests: 34, passed: 34, failed: 0.`
+- 墙钟耗时：约 2 秒
+
+## 2. 静态隔离边界与零 `extern` 核验
+- `grep -rnE '\bextern\b' src/text`：无匹配（0 `extern`）
+- `src/text/moon.pkg`：仅导入 `"fluxionlab/layout/geom"` 与 `"fluxionlab/layout/style"`
+- `git diff --name-only c2dd7f290005b9ba7db3ed66a1308b126b7a73ef..HEAD | grep -vE '^(src/text/|docs/layout-text-and-cache/)'`：空（0 越界文件）
+- `git -C /Users/draco/Work/fluxionlab/delta status --short`：空（上游 `.deps/delta` 零改动）
+
+## 3. 独立对抗性探针（临时干净克隆追加 4 组黑盒测试，未写入仓库）
+1. `"😀\r\n🚀"` UTF-16 代理对 + CRLF 全穷举矩阵（全偏移 `caret_rect`、全部 49 对 `(a, b)` 的 `selection_rects` 无半 Emoji 8px 宽度且无 `NaN`/`Inf`、密集 2D 网格 `hit_test_point` 零命中内部偏移 1/3/5）：PASS
+2. ZWJ 家庭 Emoji `"👨‍👩‍👧‍👦"`（11 个 UTF-16 代码单元，4 个非 BMP 代理对）在宽度 `[0, 8, 16, 24, 32, 100]` 下的 `caret_rect` 吸附与 2D `hit_test_point` 扫描零切裂：PASS
+3. 10 组含连续空格/前导空格/尾随空格/CJK/Emoji 样本 × 14 个宽度阶梯的 `D-04` 宽度包含单调性核对（任意 `w_req <= w_prev && w_actual <= w_req + 1e-7` 下 `size` 与 `line_count` 严格一致）：PASS
+4. 纯空白/前导空白/尾随空白串在 `MaxContent`/`MinContent`/`Definite(12.0)`/`Definite(0.0)` 下全偏移查询与 `±1.0e308` 极值点命中测试及 `assert_clean()`：PASS
+- 三后端结果：`native` 13/13 PASS、`js` 13/13 PASS、`wasm-gc` 13/13 PASS
