@@ -710,3 +710,49 @@ test "adversarial: sub-pixel siblings, subnormal scale, allocator bulk reuse, an
   assert_debug_repr(@geom.LayoutFrame::empty())
   assert_debug_repr(sample_patch)
 }
+
+///|
+test "REQ-06 regression: nested parent-child right/bottom closure across half-pixel ULP cliff at 1.5x and 3.0x" {
+  // When a parent rect `(rx, rw)` is evaluated via right-associated `ox + (rx + rw)`
+  // while its child's origin is `(ox + rx)` so the last child's right edge evaluates
+  // `((ox + rx) + rw)`, 1-ULP IEEE-754 non-associativity around an exact `.5`
+  // half-pixel boundary (common whenever 1/3 fractions are scaled by 1.5x or 3.0x)
+  // must NOT create a 1px gap between the parent's right/bottom edge and its last child.
+  let cases : Array[(Double, Int32)] = [
+    (1.5, 117),
+    (1.5, 333),
+    (1.5, 821),
+    (1.5, 845),
+    (3.0, 111),
+    (3.0, 815),
+    (3.0, 851),
+  ]
+  for c in cases {
+    let (sf, vw_i) = c
+    let g_w = (vw_i - 37).to_double()
+    let g11_w = g_w * 0.5
+    let ox = 37.0 + g_w * 0.25
+    let w = g11_w / 3.0
+    let (parent_snapped, child_origin) = @geom.round_rect_with_origin(
+      @geom.Point::new(ox, ox),
+      @geom.Rect::new(w, w, w, w),
+      sf,
+    )
+    let t0 = w * 0.25
+    let t1 = w * 0.5
+    let t2 = w * 0.25
+    let last_child = @geom.round_rect_to_pixel_grid(
+      child_origin,
+      @geom.Rect::new(t0 + t1, t0 + t1, t2, t2),
+      sf,
+    )
+    assert_eq(
+      ((last_child.x() + last_child.width()) * sf).round(),
+      (parent_snapped.width() * sf).round(),
+    )
+    assert_eq(
+      ((last_child.y() + last_child.height()) * sf).round(),
+      (parent_snapped.height() * sf).round(),
+    )
+  }
+}
