@@ -1,0 +1,13 @@
+=== Pre-acceptance Self-Check (Negative Probes -> Restore -> Positive) ===
+--- Probe 1: Mutate Display::Block dispatch to Flex -> expect test failure ---
+PASS: Probe 1 failed as expected:
+[fluxionlab/layout] test dispatcher_wbtest.mbt:96 ("block: auto horizontal stretch, margin auto center/right, row_gap, and Display::None skip") failed: src/dispatcher_wbtest.mbt:15:3-15:27@fluxionlab/layout FAILED: `false` is not true
+[fluxionlab/layout] test dispatcher_wbtest.mbt:180 ("block: Position::Absolute dual-inset stretch, single-inset anchor, static fallback, and margin auto") failed: src/dispatcher_wbtest.mbt:15:3-15:27@fluxionlab/layout FAILED: `false` is not true
+[fluxionlab/layout] test dispatcher_wbtest.mbt:270 ("block: ContentSize intrinsic probe, first_baseline propagation, and overflow content_size") failed: src/dispatcher_wbtest.mbt:15:3-15:27@fluxionlab/layout FAILED: `false` is not true
+[fluxionlab/layout] test dispatcher_wbtest.mbt:442 ("block: auto-width block stretches siblings to max intrinsic width and handles absolute text + aspect_ratio") failed: src/dispatcher_wbtest.mbt:15:3-15:27@fluxionlab/layout FAILED: `false` is not true
+Total tests: 10, passed: 3, failed: 7.
+--- Probe 2: Inject forbidden symbol into synthetic copy of src/pkg.generated.mbti -> expect cleanliness check to reject ---
+279:pub using @geom {type NodeIdAllocator}
+PASS: Cleanliness regex caught injected NodeIdAllocator
+--- Probe 3: Restore verified ---
+Total tests: 10, passed: 10, failed: 0.

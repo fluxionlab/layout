@@ -63,3 +63,23 @@
 - **本轮用量**：无（付费验证已用量 `0 美元`）
 - **活动墙钟**：< 1 分钟
 - **下一步**：等待 `M-01 Step 1` 工作者完成检查点提交与「工作者提案」返回（若提问按「对话边界」及时回答）。
+
+---
+
+## Cycle 1 · 工作者（`M-01 Step 1`）
+
+- **模型与强度**：Gemini 4 Neon / High（继承主会话）
+- **结论**：完成 `M-01 Step 1` 竖切片全部交付物（`src/{moon.pkg,reexports.mbt,builders.mbt,dispatcher.mbt,engine.mbt,dispatcher_wbtest.mbt,facade_nesting_test.mbt,pkg.generated.mbti}` 与 `README.mbt.md`），代码检查点 `0c783db` 已提交并推送至 `origin layout-facade-and-parity`；`bash scripts/ci.sh` 与三后端 `--release` 全包测试均 `153/153` 全绿、零警告、`.mbti` 零漂移、0 项内部符号泄漏、0 处子包直接引用、0 `extern`、`.deps/delta` 零改动；已在设计文档将 `M-01` 标为 `待审` 并在验收记录末尾写明「工作者提案」，交验收者独立核验。
+- **上一轮预期核对**：无（本步执行 `d0` 独立评审写入的 Cycle 1 预期，由 Cycle 1 验收者独立核对）。
+- **本轮预期与预计投入**：交付验收者独立核验 `M-01`（预计验收约 `4 分钟`，硬预算 `0 美元`）；验收通过后进入 `M-02 Step 1`。
+- **偏离说明**：无（未修改任何下层 `src/{geom,style,text,wire,tree,flex,grid}/` 子包；完整落地 `N-02`/`N-03`/`N-04` 注意事项）。
+- **证据位置**：
+  - 代码检查点：`0c783db`（`origin layout-facade-and-parity`）
+  - `docs/layout-facade-and-parity/evidence/cycle-1/ci-debug.txt`
+  - `docs/layout-facade-and-parity/evidence/cycle-1/release-tests.txt`
+  - `docs/layout-facade-and-parity/evidence/cycle-1/static-gates.txt`
+  - `docs/layout-facade-and-parity/evidence/cycle-1/self-check.txt`
+  - `docs/layout-facade-and-parity/layout-facade-and-parity-acceptance.md`（末尾「工作者提案」）
+- **本轮用量**：无（付费验证已用量 `0 美元`）
+- **活动墙钟**：约 8 分钟
+- **下一步**：交 Cycle 1 验收者独立复验 `M-01`（及退休 `R-03`）。

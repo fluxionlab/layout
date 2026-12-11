@@ -1,0 +1,7 @@
+=== 2. 3-target --release full test suite ===
+--- native --release ---
+Total tests: 153, passed: 153, failed: 0.
+--- js --release ---
+Total tests: 153, passed: 153, failed: 0.
+--- wasm-gc --release ---
+Total tests: 153, passed: 153, failed: 0.

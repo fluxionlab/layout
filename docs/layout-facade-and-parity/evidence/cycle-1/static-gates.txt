@@ -1,0 +1,6 @@
+=== 3. Facade cleanliness & single-package blackbox check ===
+PASS: 0 forbidden internal symbols in src/pkg.generated.mbti
+PASS: 0 direct subpackage references in src/facade_nesting_test.mbt and README.mbt.md
+=== 4. Pure MoonBit (0 extern) & read-only .deps/delta ===
+PASS: 0 extern declarations across 61 .mbt files
+PASS: .deps/delta working tree is completely clean

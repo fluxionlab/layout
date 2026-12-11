@@ -223,7 +223,7 @@ next-step: M-01 Step 1：竖切片——实现 UnifiedSolver/compute_block_layou
 
 ### M-01：统一分派器、`LayoutEngine` 顶层门面、正交重导出、`README.mbt.md` Doctest 与 4+ 层 `Flex <-> Grid <-> Text` 工作台门禁（竖切片）
 
-- **状态**：开放
+- **状态**：待审
 - **可观察结果**：
   - `src/` 实现 `UnifiedSolver` + `compute_block_layout`（`src/dispatcher.mbt`）、`LayoutEngine`（`src/engine.mbt`）、正交重导出（`src/reexports.mbt`）与人体工学构建器（`src/builders.mbt`）；
   - `src/pkg.generated.mbti` 经 `bash scripts/update-mbti.sh` 更新且正交无内部符号泄漏；
