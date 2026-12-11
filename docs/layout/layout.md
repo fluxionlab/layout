@@ -3,12 +3,12 @@
 status: 进行中
 
 会话后端：Antigravity（独立顶层会话；编排任务内部子角色使用 Antigravity 原生 `invoke_subagent` 隔离执行）
-会话启动：`/Users/draco/Work/fluxionlab/layout/main/prompt/skill/new-antigravity-session.md`（执行 `bash /Users/draco/Work/fluxionlab/layout/main/prompt/skill/new_antigravity_session.sh -w <执行目录> --model gemini-4-carbon-high "<prompt>"`）
-会话启动参数：`-w /Users/draco/Work/fluxionlab/layout/main --model gemini-4-carbon-high`
+会话启动：`/Users/draco/Work/fluxionlab/layout/main/prompt/skill/new-antigravity-session.md`（执行 `bash /Users/draco/Work/fluxionlab/layout/main/prompt/skill/new_antigravity_session.sh -w <执行目录> --model gemini-4-neon-high "<prompt>"`）
+会话启动参数：`-w /Users/draco/Work/fluxionlab/layout/main --model gemini-4-neon-high`
 主仓库根：`/Users/draco/Work/fluxionlab/layout/main`（检出主分支 `main`，远端 `origin`）
 hub：`/Users/draco/Work/fluxionlab/layout`（隔离 worktree 建在 `<hub>/<任务名>`）
 并发上限：3（同时处于`修复中`的行数上限）
-模型放置（编排项）：主 agent Gemini 4 Carbon / High；独立评审 Gemini 4 Carbon / High；工作者 Gemini 4 Carbon / High；验收者 Gemini 4 Carbon / High
+模型放置（编排项）：主 agent Gemini 4 Neon / High；独立评审 Gemini 4 Neon / High；工作者 Gemini 4 Neon / High；验收者 Gemini 4 Neon / High
 
 我们在全局有生成任务的 skill，它们能自动启动新 session，用主从编排或循环的方式解决问题。每个任务一次只处理一个问题；本文按`依赖`列与`并发上限`同时运行多个互不依赖的任务，`隔离`=`worktree` 的任务各在自己的 worktree 与分支上运行，完成时由任务自己合入 `main`。队列项分三类：`编排`项派发一个主从编排任务（新 session 生成任务文件并作为主 agent 运行到终态，终态后接力回本文）；`循环`项派发单个循环任务；`并列`项派发一个并行批次（由新 session 建立并行监督，汇合完成后接力回本文）。
 
@@ -71,8 +71,8 @@ git push origin --delete ${任务名}
 
 注意：
 1. 一定使用 ${任务名} 作为任务 slug（任务文件 docs/${任务名}/${任务名}-task.md）。范围中的「本文」指主仓库根队列文档 `/Users/draco/Work/fluxionlab/layout/main/docs/layout/layout.md`（请从该绝对路径读取「各项共同约定」及对应的 Q-xx 正文）。
-2. 模型放置：主 agent Gemini 4 Carbon / High；独立评审 Gemini 4 Carbon / High；工作者 Gemini 4 Carbon / High；验收者 Gemini 4 Carbon / High。在 Antigravity 内派发子角色时使用 `invoke_subagent`（`TypeName: "self"`, `Model: "inherit"`，继承当前主会话 Gemini 4 Carbon High 模型；brief 中写明本任务执行目录 `${执行目录}` 以便子角色每次 `run_command` 先 `cd "${执行目录}"`），并用 `send_message` 实现同一步续用与双工问答。
-3. 本任务属于队列 `/Users/draco/Work/fluxionlab/layout/main/docs/layout/layout.md`。生成任务文件时，在「任务」一节的「任务特定说明」里写入下面这段接力条款（原文），并在 retro.md 的运行标题之后重复一次：「本任务属于队列 `/Users/draco/Work/fluxionlab/layout/main/docs/layout/layout.md`。主 agent 在任何终止出口（状态头 status 为 已完成、停止尝试、不可实现 或 协议失败）向用户报告之后，使用 `/Users/draco/Work/fluxionlab/layout/main/prompt/skill/new-antigravity-session.md` 中的方法启动一个新的 chat（执行 `bash /Users/draco/Work/fluxionlab/layout/main/prompt/skill/new_antigravity_session.sh -w /Users/draco/Work/fluxionlab/layout/main --model gemini-4-carbon-high "Please execute /Users/draco/Work/fluxionlab/layout/main/docs/layout/layout.md"`），只要启动并确认输出 conversationId 就可以结束，不要自己执行队列文档。主会话中断后恢复的主 agent 到终态时同样执行本条。」
+2. 模型放置：主 agent Gemini 4 Neon / High；独立评审 Gemini 4 Neon / High；工作者 Gemini 4 Neon / High；验收者 Gemini 4 Neon / High。在 Antigravity 内派发子角色时使用 `invoke_subagent`（`TypeName: "self"`, `Model: "inherit"`，继承当前主会话 Gemini 4 Neon High 模型；brief 中写明本任务执行目录 `${执行目录}` 以便子角色每次 `run_command` 先 `cd "${执行目录}"`），并用 `send_message` 实现同一步续用与双工问答。
+3. 本任务属于队列 `/Users/draco/Work/fluxionlab/layout/main/docs/layout/layout.md`。生成任务文件时，在「任务」一节的「任务特定说明」里写入下面这段接力条款（原文），并在 retro.md 的运行标题之后重复一次：「本任务属于队列 `/Users/draco/Work/fluxionlab/layout/main/docs/layout/layout.md`。主 agent 在任何终止出口（状态头 status 为 已完成、停止尝试、不可实现 或 协议失败）向用户报告之后，使用 `/Users/draco/Work/fluxionlab/layout/main/prompt/skill/new-antigravity-session.md` 中的方法启动一个新的 chat（执行 `bash /Users/draco/Work/fluxionlab/layout/main/prompt/skill/new_antigravity_session.sh -w /Users/draco/Work/fluxionlab/layout/main --model gemini-4-neon-high "Please execute /Users/draco/Work/fluxionlab/layout/main/docs/layout/layout.md"`），只要启动并确认输出 conversationId 就可以结束，不要自己执行队列文档。主会话中断后恢复的主 agent 到终态时同样执行本条。」
 4. 生成后不要停下等待用户：立即按任务文件「主 agent」段的「首次进入」开始立项，并全程作为主 agent 运行到终态，终态后按第 3 条接力。若 docs/${任务名}/${任务名}-task.md 已经存在（上一个主会话中断），不要重新生成，按「主会话中断后的恢复」继续。
 5. 生成阶段无法完成（准入分类或价值判断写不出、前置资源不满足等需要用户决定的情况）时不要向用户提问：把原因写进 docs/${任务名}/retro.md（目录不存在则创建；不要写任务文件和方案文档），到主仓库根队列文档 `/Users/draco/Work/fluxionlab/layout/main/docs/layout/layout.md`「队列」表中把任务名为 ${任务名} 的一行状态改为`已终止`，在主仓库根提交改动并 `git push origin main`，然后用第 3 条的方法启动 `Please execute /Users/draco/Work/fluxionlab/layout/main/docs/layout/layout.md`，启动即结束。重新派发时沿用同一 slug 与目录（只留下 retro.md、没有任务文件的目录不算已有任务），不改用 -v2 等新 slug。
 6. 本任务在隔离 worktree `${执行目录}`（分支 `${任务名}`，从 `main` 切出）上执行，不直接改动 `main`：检查点提交推送到 `origin ${任务名}`。生成任务文件时把本条写进「任务特定说明」，并把「合入 main」作为最后一个里程碑的完成条件：工作者把最新 `origin/main` 合并进分支（`git fetch origin && git merge --no-edit origin/main`，不用 rebase；冲突按仓库规则解决，共享的台账与清单取并集），本地全量门禁 `bash scripts/ci.sh` 通过后推送分支（`git push -u origin ${任务名}`），执行 `gh pr create --base main --head ${任务名} --fill` 并 `gh pr merge ${任务名} --merge`（本地研发阶段合入条件以本机 `bash scripts/ci.sh` 全绿为准，不阻塞等待远程云端 runner）；验收者在 `origin/main` 的干净克隆上（设置 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）运行 `bash scripts/ci.sh` 独立核验该里程碑。终态之后、接力之前，主 agent 确认 `docs/${任务名}/` 终态记录已全部提交（工作区 `git status --porcelain` 为空），再把终态的记录提交合入 `main`：`git fetch origin && git merge --no-edit origin/main && git push origin HEAD:main`（若推送因并发合入被拒绝，重新执行一次 `git fetch origin && git merge --no-edit origin/main && git push origin HEAD:main`；此时分支领先 `main` 的只有 `docs/${任务名}/` 的记录提交，不重跑合入前检查）。`.deps/delta` 是指向 `/Users/draco/Work/fluxionlab/delta` 的只读符号链接，严禁对其任何文件做写操作或无路径裸跑 `moon info`（统一使用 `bash scripts/update-mbti.sh`）；`bash scripts/ci.sh` 为纯内存无共享端口门禁，支持多 worktree 并行独立运行。队列文档本身只在主仓库根 `/Users/draco/Work/fluxionlab/layout/main` 改动，不在本 worktree 改动。
@@ -86,7 +86,7 @@ ${范围}，深度求证其中指出的所有问题，如果问题存在就进�
 
 注意：
 1. 一定使用 ${任务名} 作为任务名.
-2. 启动新 session 的部分使用 `/Users/draco/Work/fluxionlab/layout/main/prompt/skill/new-antigravity-session.md` 的版本（参数 `-w <目录> --model gemini-4-carbon-high`）.
+2. 启动新 session 的部分使用 `/Users/draco/Work/fluxionlab/layout/main/prompt/skill/new-antigravity-session.md` 的版本（参数 `-w <目录> --model gemini-4-neon-high`）.
 3. 如果正常生成任务，完成后应该直接启动新 session 执行 Task 1.
 4. 本循环任务属于队列 `/Users/draco/Work/fluxionlab/layout/main/docs/layout/layout.md`。生成任务文件时必须把该路径写入任务文件头部 `queue:` 字段，并把所有终止出口写成启动 `Please execute /Users/draco/Work/fluxionlab/layout/main/docs/layout/layout.md`（不要写成「终止，不启动新的 chat」）。
 ```
@@ -99,7 +99,7 @@ ${范围}，深度求证其中指出的所有问题，如果问题存在就进�
 
 注意：
 1. 一定使用 ${任务名} 作为监督名，并列文档为 prompt/${任务名}.md。范围中的「本文」指队列文档 `/Users/draco/Work/fluxionlab/layout/main/docs/layout/layout.md`。
-2. 本批次属于队列 `/Users/draco/Work/fluxionlab/layout/main/docs/layout/layout.md`：建立时必须把 `queue: /Users/draco/Work/fluxionlab/layout/main/docs/layout/layout.md` 写入并列文档头部，汇合终止句写成启动 `Please execute /Users/draco/Work/fluxionlab/layout/main/docs/layout/layout.md`；队列接力使用 `/Users/draco/Work/fluxionlab/layout/main/prompt/skill/new-antigravity-session.md`，启动参数 `-w /Users/draco/Work/fluxionlab/layout/main --model gemini-4-carbon-high`。
+2. 本批次属于队列 `/Users/draco/Work/fluxionlab/layout/main/docs/layout/layout.md`：建立时必须把 `queue: /Users/draco/Work/fluxionlab/layout/main/docs/layout/layout.md` 写入并列文档头部，汇合终止句写成启动 `Please execute /Users/draco/Work/fluxionlab/layout/main/docs/layout/layout.md`；队列接力使用 `/Users/draco/Work/fluxionlab/layout/main/prompt/skill/new-antigravity-session.md`，启动参数 `-w /Users/draco/Work/fluxionlab/layout/main --model gemini-4-neon-high`。
 3. 全部扇出即完成，不要等待，不要自己执行 Task 1，也不要自己执行「分支」或「汇合」一节。
 ```
 

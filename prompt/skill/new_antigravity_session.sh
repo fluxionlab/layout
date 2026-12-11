@@ -9,7 +9,7 @@ Usage:
 
 Options:
   -w <dir>          Required (unless --self-test). Target working directory for the new session.
-  --model <id>      Antigravity model identifier (default: gemini-4-carbon-high).
+  --model <id>      Antigravity model identifier (default: gemini-4-neon-high).
   --project <id>    Explicit Antigravity projectId (defaults to $ANTIGRAVITY_PROJECT_ID when inside a project).
   --title <title>   Optional conversation title.
   --self-test       Probe CreateConversation + DeleteConversation with an empty idle session (0 tokens) and exit.
@@ -18,7 +18,7 @@ EOF
 }
 
 WORKSPACE=""
-MODEL="gemini-4-carbon-high"
+MODEL="gemini-4-neon-high"
 PROJECT_ID="${ANTIGRAVITY_PROJECT_ID:-}"
 TITLE=""
 SELF_TEST=0
