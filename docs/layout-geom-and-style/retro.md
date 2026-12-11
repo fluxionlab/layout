@@ -112,3 +112,67 @@
 - **本轮用量**：无
 - **活动墙钟**：约 4 分钟
 - **下一步**：提交给 Cycle 1 独立验收者核验 `M-01`。
+
+---
+
+## Cycle 1 派发验收者前 · 主 agent
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：核对工作者已完成 `M-01 / Step 1` 检查点提交与推送（`5d5a2a4`、`d9b5c86`）并写入「工作者提案」，工作区干净，现派发 Cycle 1 独立验收者（模型 Gemini 4 Neon / High）。
+- **上一轮预期核对**：无（由独立验收者核对本圈预期）。
+- **本轮预期与预计投入**：预计验收者在干净克隆上完成 Cycle 1 独立复验约 1–2 分钟。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-geom-and-style/layout-geom-and-style-acceptance.md`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待 Cycle 1 验收者返回结论。
+
+---
+
+## Cycle 1 · 验收者（M-01 独立验收）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`接受`（`M-01` 标为 `已完成`，`R-02` 标为 `已退休`，`milestones: 1/3`，`risks: 2/3`，`progress: remaining-milestones(down): 3, 2`，`cycle: 1/5`，`current-milestone: M-02`，接受工作者提案进入 `M-02 / Step 1`）。
+- **上一轮预期核对**：
+  - 预期 1（`src/geom/` 全部实现、测试与 `src/geom/pkg.generated.mbti` 提交并推送至 `origin layout-geom-and-style`，在干净克隆上运行 `bash scripts/ci.sh` 三后端零警告全绿）：**命中**（`git ls-remote origin refs/heads/layout-geom-and-style` 核实为 `d9b5c865af65ba21bcf19d5cdc0a42cb3f83d015`，干净克隆 `bash scripts/ci.sh` 三后端均 `14/14` 通过、0 警告、`.mbti` 零漂移、`.deps/delta` 零改动；证据：`docs/layout-geom-and-style/evidence/cycle-1/acceptor-verify.txt`）。
+  - 预期 2（`src/geom/pkg.generated.mbti` 与测试证据满足 `M-01` 全部不变量与完成条件，且 `git diff --name-only origin/main...HEAD` 仅含 `src/geom/` 与 `docs/layout-geom-and-style/`）：**命中**（核对 `.mbti` 私有构造、`moon.pkg` 为 0 字节、零 `extern "`、250 组 >= 200 组多缩放零裂缝断言 + 负对照 + `D-10` 覆盖，并经独立对抗性验证：额外 5 档缩放 `[0.75, 1.333, 1.75, 2.5, 4.0]` 零物理裂缝、`±1e308` 溢出无 `NaN`/`Inf` 逃逸、25 组 64 位符号位组合往返与编译器拒绝外部伪造 `LayoutNodeId`/`Rect` 均通过；证据：`docs/layout-geom-and-style/evidence/cycle-1/acceptor-verify.txt`）。
+  - 预期 3（风险 `R-02` 在三后端实测退休，里程碑 `M-01` 经独立验收达到 `已完成`）：**命中**（三后端实测一致，`R-02` 已退休，`M-01` 标为 `已完成`）。
+  - 预计投入核对（工作者 3–6 分钟、验收者 1–2 分钟）：**命中**（工作者实测约 4 分钟，验收者实测约 2 分钟，估算假设与实测一致）。
+- **本轮预期与预计投入**：
+  - 预期 1：`src/style/` 全部实现、测试与 `src/style/pkg.generated.mbti` 提交并推送至 `origin layout-geom-and-style`，在干净克隆上运行 `bash scripts/ci.sh` 三后端零警告全绿（`src/geom/` 与根包零退化）；
+  - 预期 2：`src/style/pkg.generated.mbti` 与测试证据满足 `M-02` 全部不变量与完成条件（含 `D-08` 全字段默认值、`NaN`/非法输入净化后 `Eq` 自反性、`Repeat` 展开边界、`RelayoutBoundary` 完整真值表及 `R-03` 三后端覆盖），`src/style/moon.pkg` 仅依赖 `fluxionlab/layout/geom`，且变更路径严格限于 `src/geom/`、`src/style/` 与 `docs/layout-geom-and-style/`；
+  - 预期 3：风险 `R-03` 在三后端实测退休，里程碑 `M-02` 经独立验收达到 `已完成`；
+  - 预计投入：工作者 `M-02 / Step 1` 约 4–7 分钟，验收者 Cycle 2 约 1–2 分钟。
+- **偏离说明**：`M-02` 与 `M-01` 共用同一进度量 `remaining-milestones(down)`，因此按 `progress append 2` 连续记录（`3, 2`）而未执行冗余的同口径 `progress redefine`；进度量仍真实反映当前剩余里程碑数，满足「进度量」目的。
+- **证据位置**：`docs/layout-geom-and-style/evidence/cycle-1/acceptor-verify.txt`、`docs/layout-geom-and-style/layout-geom-and-style-acceptance.md`。
+- **本轮用量**：无
+- **活动墙钟**：约 2 分钟
+- **下一步**：`M-02 / Step 1`（由主 agent 派发新工作者执行）。
+
+---
+
+## Cycle 2 派发前 · 主 agent
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：收到 Cycle 1 验收结论 `接受`（`M-01` 已完成、`R-02` 已退休、`milestones: 1/3`、`risks: 2/3`、`cycle: 1/5`），核对状态头与验收记录「下一步要达成的结果」一致，现派发新工作者（模型 Gemini 4 Neon / High）执行 `M-02 / Step 1`。
+- **上一轮预期核对**：Cycle 1 预期由独立验收者核对全部命中（证据：`evidence/cycle-1/acceptor-verify.txt`）。
+- **本轮预期与预计投入**：按验收记录，预计工作者 4–7 分钟完成 `M-02 / Step 1` 检查点提交与提案。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-geom-and-style/layout-geom-and-style-acceptance.md`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待工作者完成 `M-02 / Step 1`（或回复其提问）。
+
+---
+
+## Cycle 2 · 工作者（M-02 / Step 1）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：完成 `src/style/` 全部盒模型/Flexbox/CSS Grid 样式类型、统一 `BoxStyle`、`RelayoutBoundary` 候选谓词、`.mbti` 生成与 11 项三后端测试（提交 `07ca6269858dfea6d6ccd8c3af335a204e803225`），完成封装与两项突变自查及全量 `bash scripts/ci.sh` 三后端 25/25 零警告全绿，已标 `M-02` 为 `待审` 并推送至 `origin layout-geom-and-style`，等待 Cycle 2 独立验收。
+- **上一轮预期核对**：本角色为工作者，不作完成判定；对照验收记录「下一步要达成的结果」全部 5 项不变量与 4 项完成条件均已执行并留存证据。
+- **本轮预期与预计投入**：预期验收者在干净克隆上复验 `bash scripts/ci.sh` 与隔离边界通过、退休 `R-03`、`M-02` 达成 `已完成` 并进入 `M-03 / Step 1`；预计验收墙钟 1–2 分钟。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-geom-and-style/evidence/cycle-2/ci.txt`、`docs/layout-geom-and-style/evidence/cycle-2/boundary-check.txt`、`docs/layout-geom-and-style/layout-geom-and-style-acceptance.md`（工作者提案段）。
+- **本轮用量**：无
+- **活动墙钟**：约 5 分钟
+- **下一步**：提交给 Cycle 2 独立验收者核验 `M-02`。
