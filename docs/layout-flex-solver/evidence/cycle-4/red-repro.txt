@@ -1,0 +1,3 @@
+[fluxionlab/layout] test flex/flex_test.mbt:3126 ("M-02 DEF-04 regression: Position::Absolute Auto w/h text leaf with min_width > imcb_w, offset, min>max, ContentBox, and MeasureCache hit") failed: src/flex/flex_test.mbt:12:3-12:27@fluxionlab/layout FAILED: `false` is not true
+[fluxionlab/layout] test flex/flex_test.mbt:3312 ("M-02 DEF-05 regression: Auto-width Row/Column consistent parent_width across sizing, baseline, text MeasureCache, and definite-width non-regression") failed: src/flex/flex_test.mbt:12:3-12:27@fluxionlab/layout FAILED: `false` is not true
+Total tests: 28, passed: 26, failed: 2.

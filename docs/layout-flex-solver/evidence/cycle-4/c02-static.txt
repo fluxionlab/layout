@@ -1,0 +1,9 @@
+=== Commit: d5b8fa56246c7c2dbf96b4df83d61529c30a8c2a ===
+=== 1. Zero extern scan (src/flex/*.mbt) ===
+OK: 0 extern across 6 files (absolute.mbt, axis.mbt, flex.mbt, flex_test.mbt, flex_wbtest.mbt, sizing.mbt)
+=== 2. src/flex/moon.pkg strict import boundary ===
+OK: src/flex/moon.pkg strictly within allowlist
+=== 3. Path isolation (522b44a..HEAD) ===
+OK: 0 out-of-scope files in 522b44a..HEAD
+=== 4. .deps/delta read-only check ===
+OK: .deps/delta clean
