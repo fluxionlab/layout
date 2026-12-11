@@ -50,6 +50,25 @@ pub fn LineHeight::resolve(Self, Double) -> Double
 pub fn LineHeight::try_multiple(Double) -> Self?
 pub fn LineHeight::try_px(Double) -> Self?
 
+pub struct MeasureCache {
+  // private fields
+}
+pub fn MeasureCache::adopt(Self, @geom.ShapedTextId) -> Unit
+pub fn MeasureCache::adopted_shaped_text_id(Self) -> @geom.ShapedTextId
+pub fn MeasureCache::cache_hits(Self) -> Int32
+pub fn MeasureCache::cache_misses(Self) -> Int32
+pub fn MeasureCache::cached_entry_count(Self) -> Int32
+pub fn MeasureCache::clear_all(Self) -> Unit
+pub fn MeasureCache::drain_retired(Self) -> Array[@geom.ShapedTextId]
+pub fn MeasureCache::drain_retired_into(Self, Array[@geom.ShapedTextId]) -> Unit
+pub fn MeasureCache::invalidate(Self) -> Unit
+pub fn MeasureCache::live_shaped_count(Self) -> Int32
+pub fn MeasureCache::max_definite_slots(Self) -> Int32
+pub fn MeasureCache::measure(Self, &TextMeasurer, String, TextStyle, @style.AvailableSpace, @style.AvailableSpace) -> TextMeasureResult
+pub fn MeasureCache::new(max_definite_slots? : Int32) -> Self
+pub fn MeasureCache::pending_retirement_count(Self) -> Int32
+pub fn MeasureCache::release_retired(Self, &TextMeasurer) -> Int32
+
 #derive(Eq, Hash, @debug.Debug)
 pub(all) enum TextAffinity {
   Leading
