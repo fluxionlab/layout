@@ -1,0 +1,29 @@
+=== Cycle 1 Independent Acceptor Verification (clean clone of e65f1d8) ===
+Date: 2026-12-11T18:09:34Z
+Verified commit: e65f1d8 (HEAD docs commit: a6a8211)
+
+--- [1] C-01: bash scripts/ci.sh on clean clone of e65f1d8 ---
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+==> [3/6] Typechecking all packages & README doctests across targets...
+==> [4/6] Running test suite on native backend...
+Total tests: 96, passed: 96, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 96, passed: 96, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 96, passed: 96, failed: 0.
+==> All CI gates passed.
+
+--- [2] C-02: Static checks (zero extern, moon.pkg imports, path isolation, .deps/delta) ---
+PASS: zero extern
+PASS: moon.pkg imports
+PASS: .deps/delta clean
+PASS: path isolation (522b44a..HEAD)
+
+--- [3] Adversarial Probe Failures on clean clone of e65f1d8 ---
+DEF-01 (probe 1): Row(width: Auto) > Text("alpha beta gamma") => measure_calls() = 2 (expected 1)
+DEF-01 (probe 1b): Row(width: 128) > Text("alpha beta gamma") => measure_calls() = 2 (expected 1)
+DEF-02 (probe 2): Row(200x100, FlexStart) > Child(min_height: 40, aspect_ratio: 2.0, overflow_x: Hidden) => width = 0 (expected 80)
+DEF-03 (probe 3): Row(200, FlexStart) > Column(width: Auto, FlexStart) > [Box(100x10), Box(width: 50%, aspect_ratio: 1.0)] => pct_sq height = 8.333333333333329, col height = 10 (expected 50, 60)
+PASS probes: probe 4 (Column 60xAuto FlexStart > Text: 40x60, 1 call), probe 5 (Column 60x100 Stretch > Text: 60x60, 1 call), probe 6 (Row 60x100 Stretch > Text(min_w=0): 60x100, 2 calls), probe 7 (flex_basis=100, width=60, min_w=Auto in 50px & 30px Row: 50px & 40px)

@@ -1,0 +1,8 @@
+=== C-02 #1: zero extern scan ===
+PASS: 0 extern hits across 5 .mbt files
+=== C-02 #2: src/flex/moon.pkg strict import boundary ===
+PASS: src/flex/moon.pkg strictly within allowed imports
+=== C-02 #3: path isolation (522b44a..HEAD) ===
+PASS: 0 out-of-scope paths in 522b44a..HEAD
+=== C-02 #4: .deps/delta read-only check ===
+PASS: .deps/delta clean

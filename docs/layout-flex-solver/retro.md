@@ -127,3 +127,80 @@
 - **本轮用量**：无（付费验证已用量 `0 美元`）
 - **活动墙钟**：约 10 分钟
 - **下一步**：交由主 agent 派发 Cycle 1 独立验收者核验 `M-01 Step 1`。
+
+---
+
+## Cycle 1 · 主 agent（核对 `M-01 Step 1` 交付并派发 Cycle 1 验收者）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已核对 `M-01 Step 1` 工作者交付完整（代码检查点 `e65f1d8` 与文档证据检查点 `a6a8211` 均已推送至 `origin/layout-flex-solver`，工作区干净，`M-01` 已标 `待审`，`evidence/cycle-1/{ci,c02-static}.txt` 齐备，验收记录末尾已写「工作者提案」），现新起 Cycle 1 验收者在最后代码提交 `e65f1d8` 的干净克隆上独立复验 `M-01` 与 `R-03`。
+- **上一轮预期核对**：无（本圈预期由 Cycle 1 独立验收者核对）。
+- **本轮预期与预计投入**：预计 Cycle 1 验收者在约 3–5 分钟内于干净克隆完成独立复验、对抗性审查并给出二元结论。
+- **偏离说明**：无。
+- **证据位置**：
+  - `docs/layout-flex-solver/layout-flex-solver-acceptance.md`
+  - `docs/layout-flex-solver/evidence/cycle-1/ci.txt`
+  - `docs/layout-flex-solver/evidence/cycle-1/c02-static.txt`
+- **本轮用量**：无（付费验证已用量 `0 美元`）
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待 Cycle 1 验收者返回结论。
+
+---
+
+## Cycle 1 · 验收者（`M-01 Step 1` 独立干净克隆复验与对抗审查）
+
+- **模型与强度**：Gemini 4 Neon / High（继承主会话）
+- **结论**：`不接受`——在最后代码提交 `e65f1d8` 的独立干净克隆上复验 `C-01`（`bash scripts/ci.sh` 三后端 `96/96` 全绿零警告、`.mbti` 零漂移）与 `C-02`（零 `extern`、`moon.pkg` 严格导入边界、路径零越界、`.deps/delta` 零改动）均通过，但对抗性审查在真实代码路径上复现 3 项阻塞实现缺陷：`DEF-01`（`性能放大 · src/flex`，`sizing.mbt:1162-1168` 非收缩等宽/自动宽 `Row > Text` 误触发惰性 `MinContent` 致 `measure_calls() == 2 != 1`）、`DEF-02`（`状态模型缺维度 · src/flex`，`sizing.mbt:721-722` `overflow != Visible` 丢弃 `aspect_ratio` 转移的显式 `min_cross` 下界致 `0 x 40 != 80 x 40`）、`DEF-03`（`状态模型缺维度 · src/flex`，`flex.mbt:388-415` 非空嵌套容器错误复用 `known_main = None` 探针致百分比+宽高比后代压扁 `8.333 != 50`）；已将 `M-01` 恢复为 `开放`、`R-03` 保持 `开放`，通过 runner 记录 `progress: 3, 3`、推进 `cycle: 1/5`、`next-step: M-01 Step 1`，并写入结构性完成条件与缺陷卡片至验收记录。
+- **上一轮预期核对**：
+  - 推进预期 1（`src/flex/` 模块与 `.mbti` 完成、`bash scripts/ci.sh` 三后端零警告 100% 通过）：**命中**（干净克隆 `e65f1d8` 三后端 `96/96` 零警告通过，证据：`docs/layout-flex-solver/evidence/cycle-1/accept-c1.txt`）。
+  - 推进预期 2（`C-02` 静态检查退出码 `0`、嵌套文本精确测量计数与三重归零）：**未命中**——静态检查 4/4 通过，但 `DEF-01` 在非收缩自动宽 / 等宽 `Row > Text` 上产生多余 `MinContent` 测量（`2 != 1`），违反零多余测量要求（证据：`docs/layout-flex-solver/evidence/cycle-1/accept-c1.txt`）。
+  - 质量预期 3（对抗审查零阻塞实现缺陷或精准暴露局部缺陷进入单圈闭环）：**命中**（后半分支：暴露 `DEF-01..DEF-03` 三项局部阻塞实现缺陷并建立可复现探针，证据：`docs/layout-flex-solver/evidence/cycle-1/accept-c1.txt`）。
+  - 偏离核对：工作者 `src/flex/moon.pkg` 产品导入精简为 `geom`/`style`/`tree`（`text` 仅在 `for "test"` 使用以保持零 `unused_package` 警告）完全满足 `REQ-01`/`D-01`/`C-02` 上界约束，予以接受。
+  - 投入核对：工作者实测约 10 分钟（预计 6–9 分钟，略超 1 分钟且推进预期 2 未命中）；验收者实测约 4 分钟（预计 3–4 分钟，命中）。
+- **本轮预期与预计投入**：
+  - 推进预期 1：续用同一工作者在 `M-01 Step 1` 闭合 `DEF-01..DEF-03`（含 `DEF-02`/`DEF-03` 结构性收口）并补充先红后绿回归测试，`bash scripts/ci.sh` 三后端零警告 100% 通过且 `C-02` 静态检查 4/4 全绿。
+  - 质量预期 2：Cycle 2 干净克隆独立复验对 `DEF-01..DEF-03` 及同类变体探针全部通过、无新阻塞实现缺陷，`M-01` 标为 `已完成` 并退休 `R-03`。
+  - 预计投入：续用工作者约 `3–4 分钟`；Cycle 2 验收者约 `3–4 分钟`。
+- **偏离说明**：无。
+- **证据位置**：
+  - `docs/layout-flex-solver/evidence/cycle-1/accept-c1.txt`
+  - `docs/layout-flex-solver/layout-flex-solver-acceptance.md`
+  - `docs/layout-flex-solver/layout-flex-solver.md`
+- **本轮用量**：无（付费验证已用量 `0 美元`）
+- **活动墙钟**：约 4 分钟
+- **下一步**：主 agent 续用 `M-01 Step 1` 同一工作者闭环 `DEF-01..DEF-03` 后提交新检查点并派发 Cycle 2 验收者。
+
+---
+
+## Cycle 2 · 主 agent（处理 Cycle 1 不接受结论并第 1 次续用工作者修复 `DEF-01..DEF-03`）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：Cycle 1 验收结论为 `不接受`（干净克隆 `e65f1d8` 上 `C-01` 三后端 `96/96` 与 `C-02` 4/4 静态检查全绿，但对抗性审查检出 3 项范围内阻塞实现缺陷：`DEF-01` 非收缩等宽/自动宽行误触发惰性 `MinContent` 冗余测量、`DEF-02` `overflow != Visible` 丢弃 `aspect_ratio` 转移 `min_cross` 下界、`DEF-03` Step 4 对非空嵌套容器错误复用 `known_main = None` 探测缓存；`M-01` 恢复为 `开放`，状态头 `cycle: 1/5`、`progress: 3, 3`、`next-step: M-01 Step 1`）。现按「派发一步」规程第 1 次续用同一 `M-01 Step 1` 工作者（`2ae0210d-dd6b-4d4b-9ab7-ecb24d5ee5d6`），转述验收记录「未闭合缺陷（`DEF-01..DEF-03`）」与「下一步要达成的结果」。
+- **上一轮预期核对**：Cycle 1 验收者实测精准暴露 3 项真实局部缺陷并建立复现证据（`evidence/cycle-1/accept-c1.txt`），进入同一步续用修复。
+- **本轮预期与预计投入**：沿用验收记录写入的 Cycle 2 预期（工作者续用约 3–4 分钟先红后绿闭环 `DEF-01..DEF-03` 与两项结构性条件、补齐同类回归测试、输出 `evidence/cycle-2/`、提交推送检查点并将 `M-01` 重标 `待审`）。
+- **偏离说明**：无。
+- **证据位置**：
+  - `docs/layout-flex-solver/layout-flex-solver-acceptance.md`
+  - `docs/layout-flex-solver/evidence/cycle-1/accept-c1.txt`
+- **本轮用量**：无（付费验证已用量 `0 美元`）
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待续用的 `M-01 Step 1` 工作者完成修复并返回。
+
+---
+
+## Cycle 2 · 工作者（续用 `M-01 Step 1` 闭环 `DEF-01..DEF-03`）
+
+- **模型与强度**：Gemini 4 Neon / High（继承主会话）
+- **结论**：已完成 `DEF-01`、`DEF-02`（结构性收口）、`DEF-03`（结构性收口）先红后绿修复与回归测试（代码提交 `decd8e3`）；修前 3 组新回归测试全部红灯复现（`12 passed, 3 failed`，`evidence/cycle-2/red-repro.txt`），修后 `C-01`（`bash scripts/ci.sh` 三后端 `native`/`js`/`wasm-gc` 全部 `99/99` 通过、零警告、`.mbti` 零漂移，`evidence/cycle-2/ci.txt`）与 `C-02`（4/4 静态检查全部退出码 `0`，`evidence/cycle-2/c02-static.txt`）全绿，已将 `M-01` 重新标为 `待审` 并更新「工作者提案」。
+- **上一轮预期核对**：工作者不判定自身完成；本地复验确认 3 项阻塞缺陷先红后绿、三后端 `99/99` 零警告通过且 `C-02` 4/4 全绿。
+- **本轮预期与预计投入**：交由 Cycle 2 独立验收者在干净克隆 `decd8e3` 上复验 `M-01`（预计验收约 3–4 分钟），若通过则将 `M-01` 标为 `已完成`、退休 `R-03` 并进入 `M-02 Step 1`。
+- **偏离说明**：无（仅使用 `moon fmt ./src/flex`，严守 `src/flex/` 与 `docs/layout-flex-solver/` 隔离边界）。
+- **证据位置**：
+  - `docs/layout-flex-solver/evidence/cycle-2/red-repro.txt`
+  - `docs/layout-flex-solver/evidence/cycle-2/ci.txt`
+  - `docs/layout-flex-solver/evidence/cycle-2/c02-static.txt`
+  - `docs/layout-flex-solver/layout-flex-solver-acceptance.md`（「工作者提案」段）
+  - 代码提交：`decd8e3`
+- **本轮用量**：无（付费验证已用量 `0 美元`）
+- **活动墙钟**：约 4 分钟
+- **下一步**：交由主 agent 派发 Cycle 2 独立验收者核验 `M-01 Step 1`。
