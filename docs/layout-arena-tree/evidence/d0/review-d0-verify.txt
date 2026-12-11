@@ -1,0 +1,14 @@
+[B-01 REPRODUCED] scale_factor transition (1.0 -> 1.5 -> None) on clean tree:
+  rootOriginChanged=false -> D-06 skips clean cached subtree -> stale committed frame
+  1.0x = {"x":0,"y":10,"w":33,"h":11} vs 1.5x = {"x":0,"y":10,"w":33.333333333333336,"h":10.666666666666666} vs None = {"x":0,"y":10.3,"w":33.333333333333336,"h":10.333333333333334}
+[B-02a REPRODUCED] Display::None -> Display::Flex without clearing LayoutCache in hide_subtree:
+  child hits stale LayoutCache -> leafVisited=false, leaf.committed=false (Upsert lost), stale shapedId=1 already released
+[B-02b REPRODUCED] Reparent committed visibleLeaf into already-Display::None hiddenBox:
+  D-06 detached check sees underRoot=true (skips); D-05 post-scan sees hiddenBox.committed=false (skips) -> Remove lost & shapedId=7 leaked
+[B-03a REPRODUCED] Eager drain on eviction before PerformLayout adopt():
+  adopted=1 but activeInMeasurer.has(1)=false -> early release / use-after-free of ShapedTextId
+
+[INDEPENDENT VERIFICATION SUMMARY]
+- Baseline bash scripts/ci.sh: PASS (native/js/wasm-gc 54/54 passed, 0 warn, .mbti clean, .deps/delta clean)
+- R-02 verify_d0_invariants.mjs: PASS (reposCases=6, swapCases=4, totalNodes=1101, singleEditSubtreeVisits=11, part3_resnap_verified=true)
+- R-01 independent MoonBit temp-clone probe (native/js/wasm-gc): PASS (alive_during=false active_during=false alive_after=false after_dispose=false kinds=[splice, splice, set_at, reorder, replace_all, clear] s=42 clean=true)

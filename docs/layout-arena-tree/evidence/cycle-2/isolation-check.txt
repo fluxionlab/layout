@@ -1,0 +1,12 @@
+=== extern check ===
+PASS: zero extern in src/tree
+=== path isolation vs ec7f8eb ===
+PASS: all changed files strictly under src/tree/ or docs/layout-arena-tree/
+=== src/tree/moon.pkg ===
+import {
+  "fluxionlab/delta",
+  "fluxionlab/layout/geom",
+  "fluxionlab/layout/style",
+  "fluxionlab/layout/text",
+}
+=== .deps/delta git status ===

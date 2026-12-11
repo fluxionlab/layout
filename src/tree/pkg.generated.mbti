@@ -1,0 +1,158 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/layout/tree"
+
+import {
+  "fluxionlab/delta/core",
+  "fluxionlab/delta/list",
+  "fluxionlab/layout/geom",
+  "fluxionlab/layout/style",
+  "fluxionlab/layout/text",
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub struct ComputeResult {
+  patches : Array[@geom.LayoutPatch]
+  stats : SolverStats
+}
+
+pub struct LayoutContext {
+  // private fields
+}
+pub fn LayoutContext::child_at(Self, @geom.LayoutNodeId, Int32) -> @geom.LayoutNodeId?
+pub fn LayoutContext::child_count(Self, @geom.LayoutNodeId) -> Int32
+pub fn LayoutContext::children(Self, @geom.LayoutNodeId) -> Array[@geom.LayoutNodeId]
+pub fn LayoutContext::compute_child(Self, @geom.LayoutNodeId, LayoutInput) -> LayoutOutput
+pub fn LayoutContext::first_child(Self, @geom.LayoutNodeId) -> @geom.LayoutNodeId?
+pub fn LayoutContext::for_each_child(Self, @geom.LayoutNodeId, (@geom.LayoutNodeId) -> Unit) -> Unit
+pub fn LayoutContext::is_text_node(Self, @geom.LayoutNodeId) -> Bool
+pub fn LayoutContext::last_child(Self, @geom.LayoutNodeId) -> @geom.LayoutNodeId?
+pub fn LayoutContext::measure_text(Self, @geom.LayoutNodeId, @style.AvailableSpace, @style.AvailableSpace) -> @text.TextMeasureResult?
+pub fn LayoutContext::next_sibling(Self, @geom.LayoutNodeId) -> @geom.LayoutNodeId?
+pub fn LayoutContext::prev_sibling(Self, @geom.LayoutNodeId) -> @geom.LayoutNodeId?
+pub fn LayoutContext::set_child_position(Self, @geom.LayoutNodeId, @geom.Point) -> Unit
+pub fn LayoutContext::set_node_edges(Self, @geom.LayoutNodeId, padding~ : @geom.Edges, border~ : @geom.Edges) -> Unit
+pub fn LayoutContext::style(Self, @geom.LayoutNodeId) -> @style.BoxStyle?
+pub fn LayoutContext::text(Self, @geom.LayoutNodeId) -> String?
+pub fn LayoutContext::text_style(Self, @geom.LayoutNodeId) -> @text.TextStyle?
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct LayoutInput {
+  // private fields
+}
+pub fn LayoutInput::available_height(Self) -> @style.AvailableSpace
+pub fn LayoutInput::available_width(Self) -> @style.AvailableSpace
+pub fn LayoutInput::known_height(Self) -> Double?
+pub fn LayoutInput::known_width(Self) -> Double?
+pub fn LayoutInput::new(run_mode? : RunMode, sizing_mode? : SizingMode, known_width? : Double?, known_height? : Double?, parent_width? : Double?, parent_height? : Double?, available_width? : @style.AvailableSpace, available_height? : @style.AvailableSpace) -> Self
+pub fn LayoutInput::parent_height(Self) -> Double?
+pub fn LayoutInput::parent_width(Self) -> Double?
+pub fn LayoutInput::run_mode(Self) -> RunMode
+pub fn LayoutInput::sizing_mode(Self) -> SizingMode
+pub fn LayoutInput::with_run_mode(Self, RunMode) -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct LayoutOutput {
+  // private fields
+}
+pub fn LayoutOutput::content_size(Self) -> @geom.Size
+pub fn LayoutOutput::first_baseline(Self) -> Double?
+pub fn LayoutOutput::from_size(@geom.Size) -> Self
+pub fn LayoutOutput::new(size~ : @geom.Size, content_size? : @geom.Size, first_baseline? : Double?) -> Self
+pub fn LayoutOutput::size(Self) -> @geom.Size
+pub fn LayoutOutput::zero() -> Self
+
+pub struct LayoutTree {
+  // private fields
+}
+pub fn LayoutTree::append_child(Self, @geom.LayoutNodeId, @geom.LayoutNodeId) -> Bool
+pub fn LayoutTree::bind_children(Self, @geom.LayoutNodeId, @list.RxList[@geom.LayoutNodeId], scheduler? : &@core.Scheduler) -> Bool
+pub fn LayoutTree::bind_style(Self, @geom.LayoutNodeId, scheduler? : &@core.Scheduler, () -> @style.BoxStyle) -> Bool
+pub fn LayoutTree::bind_text(Self, @geom.LayoutNodeId, scheduler? : &@core.Scheduler, () -> (String, @text.TextStyle)) -> Bool
+pub fn LayoutTree::child_at(Self, @geom.LayoutNodeId, Int32) -> @geom.LayoutNodeId?
+pub fn LayoutTree::child_count(Self, @geom.LayoutNodeId) -> Int32
+pub fn LayoutTree::children(Self, @geom.LayoutNodeId) -> Array[@geom.LayoutNodeId]
+pub fn LayoutTree::clear_text(Self, @geom.LayoutNodeId) -> Bool
+pub fn LayoutTree::committed_frame(Self, @geom.LayoutNodeId) -> @geom.LayoutFrame?
+pub fn LayoutTree::compute_incremental(Self, @geom.LayoutNodeId, @style.AvailableSpace, @style.AvailableSpace, &ChildSolver, &@text.TextMeasurer, scale_factor? : Double) -> ComputeResult
+pub fn LayoutTree::create_node(Self, style? : @style.BoxStyle, user_tag? : UInt64, owner? : @core.OwnerScope) -> @geom.LayoutNodeId
+pub fn LayoutTree::create_text_node(Self, String, text_style? : @text.TextStyle, style? : @style.BoxStyle, user_tag? : UInt64, owner? : @core.OwnerScope) -> @geom.LayoutNodeId
+pub fn LayoutTree::diagnostics(Self) -> RetainedDiagnostics
+pub fn LayoutTree::drain_retired_shaped_texts(Self) -> Array[@geom.ShapedTextId]
+pub fn LayoutTree::first_child(Self, @geom.LayoutNodeId) -> @geom.LayoutNodeId?
+pub fn LayoutTree::for_each_child(Self, @geom.LayoutNodeId, (@geom.LayoutNodeId) -> Unit) -> Unit
+pub fn LayoutTree::has_children_binding(Self, @geom.LayoutNodeId) -> Bool
+pub fn LayoutTree::has_style_binding(Self, @geom.LayoutNodeId) -> Bool
+pub fn LayoutTree::has_text_binding(Self, @geom.LayoutNodeId) -> Bool
+pub fn LayoutTree::insert_child_at(Self, @geom.LayoutNodeId, Int32, @geom.LayoutNodeId) -> Bool
+pub fn LayoutTree::is_alive(Self, @geom.LayoutNodeId) -> Bool
+pub fn LayoutTree::is_dirty(Self, @geom.LayoutNodeId) -> Bool
+pub fn LayoutTree::is_relayout_boundary(Self, @geom.LayoutNodeId) -> Bool
+pub fn LayoutTree::is_text_node(Self, @geom.LayoutNodeId) -> Bool
+pub fn LayoutTree::last_child(Self, @geom.LayoutNodeId) -> @geom.LayoutNodeId?
+pub fn LayoutTree::new(@core.Runtime) -> Self
+pub fn LayoutTree::next_sibling(Self, @geom.LayoutNodeId) -> @geom.LayoutNodeId?
+pub fn LayoutTree::node_count(Self) -> Int32
+pub fn LayoutTree::parent(Self, @geom.LayoutNodeId) -> @geom.LayoutNodeId?
+pub fn LayoutTree::prev_sibling(Self, @geom.LayoutNodeId) -> @geom.LayoutNodeId?
+pub fn LayoutTree::release_retired_shaped_texts(Self, &@text.TextMeasurer) -> Int32
+pub fn LayoutTree::remove_child(Self, @geom.LayoutNodeId, @geom.LayoutNodeId) -> Bool
+pub fn LayoutTree::remove_node(Self, @geom.LayoutNodeId) -> Bool
+pub fn LayoutTree::replace_child(Self, @geom.LayoutNodeId, @geom.LayoutNodeId, @geom.LayoutNodeId) -> Bool
+pub fn LayoutTree::runtime(Self) -> @core.Runtime
+pub fn LayoutTree::set_children(Self, @geom.LayoutNodeId, Array[@geom.LayoutNodeId]) -> Bool
+pub fn LayoutTree::set_style(Self, @geom.LayoutNodeId, @style.BoxStyle) -> Bool
+pub fn LayoutTree::set_text(Self, @geom.LayoutNodeId, String, text_style? : @text.TextStyle) -> Bool
+pub fn LayoutTree::set_user_tag(Self, @geom.LayoutNodeId, UInt64) -> Bool
+pub fn LayoutTree::style(Self, @geom.LayoutNodeId) -> @style.BoxStyle?
+pub fn LayoutTree::text(Self, @geom.LayoutNodeId) -> String?
+pub fn LayoutTree::text_style(Self, @geom.LayoutNodeId) -> @text.TextStyle?
+pub fn LayoutTree::unbind_children(Self, @geom.LayoutNodeId) -> Bool
+pub fn LayoutTree::unbind_style(Self, @geom.LayoutNodeId) -> Bool
+pub fn LayoutTree::unbind_text(Self, @geom.LayoutNodeId) -> Bool
+pub fn LayoutTree::user_tag(Self, @geom.LayoutNodeId) -> UInt64?
+
+#derive(Eq, @debug.Debug)
+pub struct RetainedDiagnostics {
+  active_nodes : Int32
+  active_style_bindings : Int32
+  active_text_bindings : Int32
+  active_children_bindings : Int32
+  cached_measure_entries : Int32
+  active_shaped_texts : Int32
+}
+pub fn RetainedDiagnostics::is_clean(Self) -> Bool
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum RunMode {
+  ComputeSize
+  PerformLayout
+}
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum SizingMode {
+  ContentSize
+  InherentSize
+}
+
+#derive(Eq, @debug.Debug)
+pub struct SolverStats {
+  visited_nodes : Int32
+  layout_cache_hits : Int32
+  text_measure_calls : Int32
+  emitted_removes : Int32
+  emitted_upserts : Int32
+}
+pub fn SolverStats::zero() -> Self
+
+// Type aliases
+
+// Traits
+pub(open) trait ChildSolver {
+  fn compute_container(Self, LayoutContext, @geom.LayoutNodeId, LayoutInput) -> LayoutOutput
+}

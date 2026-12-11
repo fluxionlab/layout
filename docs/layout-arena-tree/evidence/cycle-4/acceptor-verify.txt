@@ -1,0 +1,53 @@
+=== Cycle 4 Independent Acceptor Verification (clean clone of 7f1aec3d39037d5c8473e6e2a8d65182ed154e25) ===
+
+1. Code Commit vs HEAD Diff (`git diff --name-only 7f1aec3..ecf8fe2`):
+   Only docs/layout-arena-tree/ files changed between 7f1aec3 and HEAD (ecf8fe2):
+   - docs/layout-arena-tree/evidence/cycle-3/acceptor-verify.txt
+   - docs/layout-arena-tree/evidence/cycle-4/ci.txt
+   - docs/layout-arena-tree/evidence/cycle-4/def02-red.txt
+   - docs/layout-arena-tree/evidence/cycle-4/isolation-check.txt
+   - docs/layout-arena-tree/layout-arena-tree-acceptance.md
+   - docs/layout-arena-tree/layout-arena-tree.md
+   - docs/layout-arena-tree/retro.md
+
+2. Full CI Gate (`bash scripts/ci.sh` on clean clone of 7f1aec3):
+   - [0/6] .deps/delta linked
+   - [1/6] moon fmt --check ./src: PASS
+   - [2/6] .mbti update & drift check: PASS (zero drift)
+   - [3/6] moon check --deny-warn across native/js/wasm-gc: PASS (zero warnings)
+   - [4/6] native test suite: Total tests: 84, passed: 84, failed: 0.
+   - [5/6] js test suite: Total tests: 84, passed: 84, failed: 0.
+   - [6/6] wasm-gc test suite: Total tests: 84, passed: 84, failed: 0.
+   - Result: All CI gates passed (exit 0).
+
+3. Static Isolation & Dependency Boundary Checks:
+   - `grep -rnE '\bextern\b' src/tree`: PASS (zero matches)
+   - `git diff --name-only ec7f8eb..7f1aec3`: strictly limited to `src/tree/` and `docs/layout-arena-tree/` (PASS)
+   - `git diff --name-only ec7f8eb..ecf8fe2`: strictly limited to `src/tree/` and `docs/layout-arena-tree/` (PASS)
+   - `src/tree/moon.pkg` imports: `fluxionlab/delta`, `fluxionlab/layout/geom`, `fluxionlab/layout/style`, `fluxionlab/layout/text` (PASS)
+   - `git -C /Users/draco/Work/fluxionlab/delta status -s`: empty (PASS)
+
+4. Independent Red-First Confirmation on Pre-Fix Commit `6847c97`:
+   Checked out `6847c97` with `src/tree/engine_test.mbt` from `7f1aec3` in temporary clean clone:
+   - DEF-02 repro 1 & 3: FAILED `0 != 1`
+   - DEF-02 repro 2: FAILED `0 != 1`
+   - DEF-02 repro 4 & 3-level nested: FAILED `0 != 1`
+   - DEF-02 repro 5 & same-frame hide clean mid: FAILED `0 != 1`
+   - Total tests: 30, passed: 26, failed: 4 (CONFIRMED RED ON 6847c97).
+
+5. Independent Adversarial Probes on Clean Clone of `7f1aec3` (8 additional probe test blocks across native/js/wasm-gc):
+   - Probe 1: Clean outer RelayoutBoundary (`b1`) translated by `root` under 1.5x (`two_pass=true`) + dirty deep RelayoutBoundary (`b2`) beneath clean `mid1` -> `node_calls(mid_outer/b1/mid1) == 0`, `node_calls(b2) == 1`, bit-identical to cold 1.5x layout, zero duplicate Upserts, triple clean. PASS
+   - Probe 2: Concurrent `scale_factor` switch (`1.0 -> 1.5`) + dirty inner RelayoutBoundary beneath clean `mid` -> `node_calls(root/mid) == 0`, `node_calls(inner_b) == 1`, bit-identical to cold 1.5x layout, triple clean. PASS
+   - Probe 3: Boundary disqualified mid-frame (parent `mid` switches `AlignItems::FlexStart -> Baseline` in same frame as `inner_b` leaf edit) -> promotes to `outer_b`, `node_calls(outer_b/mid/inner_b) == 1`, `node_calls(root) == 0`, zero duplicate Upserts, triple clean. PASS
+   - Probe 4 & 5: Zoom-out (`sub_root -> outer`) translating clean `sub_root` by `+10.3333px` under 1.5x + dirty `inner_b` (`node_calls(sub_root) == 0`, `node_calls(inner_b) == 1`, bit-identical to cold 1.5x) followed by zoom-in (`outer -> sub_root`) under 1.5x + dirty `inner_b` (`emitted_removes == 2`, `sub_root` back at `(0,0)`, triple clean). PASS
+   - Probe 6: RelayoutBoundary text leaf self-edit (`visited_nodes == 1`, `root` untouched) -> `clear_text` (releases ShapedTextId) -> `set_text` -> convert to container by appending child (releases old ShapedTextId) -> triple clean. PASS
+   - Probe 7: Disjoint root switch (`root_a -> root_b -> root_a`) with dirty `b_a` -> `b_a` skipped during `root_b` frame, 3 `Remove`s emitted, old `ShapedTextId` released, switch back restores `"a-v2"`, triple clean. PASS
+   - Probe 8: `None` translation of clean `mid1`/`mid2` -> inner edit under `None` -> switch `None -> 1.5x` -> `visited_nodes == 0`, `container_calls == 0`, bit-identical to cold 1.5x, triple clean. PASS
+   - Probe 10: Two sibling RelayoutBoundaries under same clean `mid` both dirty while `root` translates `mid` under 1.5x -> `node_calls(mid) == 0`, `node_calls(b_left/b_right) == 1`, bit-identical to cold 1.5x, zero duplicate Upserts, triple clean. PASS
+   - Execution results:
+     - `moon test --target native ./src/tree`: Total tests: 38, passed: 38, failed: 0.
+     - `moon test --target js ./src/tree`: Total tests: 38, passed: 38, failed: 0.
+     - `moon test --target wasm-gc ./src/tree`: Total tests: 38, passed: 38, failed: 0.
+
+6. Conclusion:
+   DEF-02 closed; zero blocking defects found; M-02 passed and R-04 retired.

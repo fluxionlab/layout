@@ -1,0 +1,68 @@
+[fluxionlab/layout] test tree/tree_test.mbt:472 ("R-03 & REQ-08: high-density nested OwnerScope, early manual remove, rebinding, and 5-patch interleaved stress achieves dual-zero") failed: src/tree/tree_test.mbt:575:7-578:8@fluxionlab/layout FAILED: `[
+  { index: 6, generation: 1 },
+  { index: 7, generation: 1 },
+  { index: 9, generation: 1 },
+  { index: 10, generation: 1 },
+  { index: 12, generation: 1 },
+  { index: 3, generation: 1 },
+  { index: 4, generation: 1 },
+  { index: 13, generation: 1 },
+  { index: 15, generation: 1 },
+  { index: 16, generation: 1 },
+  { index: 18, generation: 1 },
+  { index: 19, generation: 1 },
+  { index: 21, generation: 1 },
+] != [
+  { index: 4, generation: 1 },
+  { index: 6, generation: 1 },
+  { index: 7, generation: 1 },
+  { index: 3, generation: 1 },
+  { index: 9, generation: 1 },
+  { index: 10, generation: 1 },
+  { index: 12, generation: 1 },
+  { index: 13, generation: 1 },
+  { index: 15, generation: 1 },
+  { index: 16, generation: 1 },
+  { index: 18, generation: 1 },
+  { index: 19, generation: 1 },
+  { index: 21, generation: 1 },
+]`
+diff:
+[
+  { index: -6 +4, generation: 1 },
+  { index: -7 +6, generation: 1 },
+  { index: -9 +7, generation: 1 },
+  { index: -10 +3, generation: 1 },
+  { index: -12 +9, generation: 1 },
+  { index: -3 +10, generation: 1 },
+  { index: -4 +12, generation: 1 },
+  { index: 13, generation: 1 },
+  { index: 15, generation: 1 },
+  { index: 16, generation: 1 },
+  { index: 18, generation: 1 },
+  { index: 19, generation: 1 },
+  { index: 21, generation: 1 },
+]
+[fluxionlab/layout] test tree/tree_test.mbt:727 ("DEF-01 repro 1-5: desynced RxList incremental Reorder and Splice preserve exact sanitized order") failed: src/tree/tree_test.mbt:741:5-741:80@fluxionlab/layout FAILED: `[{ index: 2, generation: 1 }, { index: 1, generation: 1 }] != [{ index: 1, generation: 1 }, { index: 2, generation: 1 }]`
+diff:
+[{ index: -2 +1, generation: 1 }, { index: -1 +2, generation: 1 }]
+[fluxionlab/layout] test tree/tree_test.mbt:804 ("DEF-01 matrix: all 4 desync sources (including QueueScheduler pre-flush) x all 5 ListPatch kinds and recovery") failed: src/tree/tree_test.mbt:829:5-829:80@fluxionlab/layout FAILED: `[
+  { index: 1, generation: 1 },
+  { index: 2, generation: 1 },
+  { index: 3, generation: 1 },
+  { index: 4, generation: 1 },
+] != [
+  { index: 1, generation: 1 },
+  { index: 2, generation: 1 },
+  { index: 4, generation: 1 },
+  { index: 3, generation: 1 },
+]`
+diff:
+[
+  { index: 1, generation: 1 },
+  { index: 2, generation: 1 },
+  { index: -3 +4, generation: 1 },
+  { index: -4 +3, generation: 1 },
+]
+Total tests: 13, passed: 10, failed: 3.
+EXIT_CODE=2

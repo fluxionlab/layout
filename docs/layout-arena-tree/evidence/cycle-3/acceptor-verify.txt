@@ -1,0 +1,93 @@
+=== Cycle 3 Acceptor Independent Verification ===
+Date: 2026-12-11T17:03:26Z
+Target Code Commit: 6847c979d3621472dda0f50088a795539535d0eb
+Cloning into '/tmp/layout-arena-tree-c3-clean.s46bUn'...
+done.
+HEAD: 6847c979d3621472dda0f50088a795539535d0eb
+
+=== 1. Standard CI Gate (bash scripts/ci.sh) ===
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: ran 3 tasks, now up to date
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 22 tasks, now up to date
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 27 tasks, now up to date
+Finished. moon: ran 27 tasks, now up to date
+Finished. moon: ran 27 tasks, now up to date
+==> [4/6] Running test suite on native backend...
+Total tests: 80, passed: 80, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 80, passed: 80, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 80, passed: 80, failed: 0.
+==> All CI gates passed.
+
+=== 2. Zero extern Check ===
+PASS: zero extern in src/tree
+
+=== 3. Path Isolation Check (ec7f8eb..HEAD) ===
+docs/layout-arena-tree/evidence/cycle-1/acceptor-verify.txt
+docs/layout-arena-tree/evidence/cycle-1/ci.txt
+docs/layout-arena-tree/evidence/cycle-1/isolation-check.txt
+docs/layout-arena-tree/evidence/cycle-2/ci.txt
+docs/layout-arena-tree/evidence/cycle-2/def01-red.txt
+docs/layout-arena-tree/evidence/cycle-2/isolation-check.txt
+docs/layout-arena-tree/evidence/d0/baseline-ci.txt
+docs/layout-arena-tree/evidence/d0/d0-invariants.txt
+docs/layout-arena-tree/evidence/d0/delta-moonbit-probe.txt
+docs/layout-arena-tree/evidence/d0/review-d0-verify.txt
+docs/layout-arena-tree/evidence/d0/verify_d0_invariants.mjs
+docs/layout-arena-tree/evidence/d1/d1-reverify.txt
+docs/layout-arena-tree/evidence/d1/verify_d1_invariants.mjs
+docs/layout-arena-tree/evidence/snapshots/design-d1/layout-arena-tree-review.md
+docs/layout-arena-tree/evidence/snapshots/design-d1/layout-arena-tree.md
+docs/layout-arena-tree/layout-arena-tree-acceptance.md
+docs/layout-arena-tree/layout-arena-tree-review.md
+docs/layout-arena-tree/layout-arena-tree-task.md
+docs/layout-arena-tree/layout-arena-tree.md
+docs/layout-arena-tree/retro.md
+src/tree/diagnostics.mbt
+src/tree/engine.mbt
+src/tree/engine_test.mbt
+src/tree/engine_wbtest.mbt
+src/tree/layout_cache.mbt
+src/tree/moon.pkg
+src/tree/pkg.generated.mbti
+src/tree/reactive.mbt
+src/tree/slot.mbt
+src/tree/solver.mbt
+src/tree/topology.mbt
+src/tree/tree.mbt
+src/tree/tree_test.mbt
+src/tree/tree_wbtest.mbt
+PASS: path isolation ok
+
+=== 4. src/tree/moon.pkg Dependencies ===
+import {
+  "fluxionlab/delta",
+  "fluxionlab/layout/geom",
+  "fluxionlab/layout/style",
+  "fluxionlab/layout/text",
+}
+
+=== 5. Upstream .deps/delta Clean Check ===
+PASS: .deps/delta clean
+
+=== 6. Adversarial DEF-02 Reproduction Probes (5/5 failing on 6847c97) ===
+[fluxionlab/layout] test tree/acceptor_def02_repro_test.mbt:2 ("DEF-02 repro 1: same-frame sibling edit (need_full_root_solve) drops dirty RelayoutBoundary beneath clean intermediate container") failed: src/tree/acceptor_def02_repro_test.mbt:61:3-61:44@fluxionlab/layout FAILED: `0 != 1`
+diff:
+-0 +1
+[fluxionlab/layout] test tree/acceptor_def02_repro_test.mbt:70 ("DEF-02 repro 2: nested RelayoutBoundary ancestor domination drops dirty inner boundary beneath clean intermediate container") failed: src/tree/acceptor_def02_repro_test.mbt:123:3-123:44@fluxionlab/layout FAILED: `1 != 2`
+diff:
+-1 +2
+[fluxionlab/layout] test tree/acceptor_def02_repro_test.mbt:135 ("DEF-02 repro 3: viewport root_input change drops dirty RelayoutBoundary beneath clean intermediate container") failed: src/tree/acceptor_def02_repro_test.mbt:185:3-185:44@fluxionlab/layout FAILED: `0 != 1`
+diff:
+-0 +1
+[fluxionlab/layout] test tree/acceptor_def02_repro_test.mbt:193 ("DEF-02 repro 4: high-DPI 1.5x simultaneous outer translation of clean mid + dirty inner RelayoutBoundary") failed: src/tree/acceptor_def02_repro_test.mbt:248:3-248:44@fluxionlab/layout FAILED: `0 != 1`
+diff:
+-0 +1
+[fluxionlab/layout] test tree/acceptor_def02_repro_test.mbt:255 ("DEF-02 repro 5: zoom-out root switch drops dirty RelayoutBoundary beneath clean cached sub_root") failed: src/tree/acceptor_def02_repro_test.mbt:292:3-292:44@fluxionlab/layout FAILED: `0 != 1`
+diff:
+-0 +1
+Total tests: 31, passed: 26, failed: 5.

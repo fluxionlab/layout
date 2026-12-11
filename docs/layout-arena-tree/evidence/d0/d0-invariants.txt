@@ -1,0 +1,12 @@
+{
+  "status": "PASS",
+  "part1": {
+    "reposCases": 6,
+    "swapCases": 4
+  },
+  "part2": {
+    "totalNodes": 1101,
+    "singleEditSubtreeVisits": 11
+  },
+  "part3_resnap_verified": true
+}
