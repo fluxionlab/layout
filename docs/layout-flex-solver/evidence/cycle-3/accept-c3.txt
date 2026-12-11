@@ -1,0 +1,35 @@
+=== Cycle 3 Independent Clean-Clone Verification (commit 447ee32) ===
+Date: 2026-12-11T18:44:09Z
+Clean clone: /tmp/layout-flex-accept-c3 @ 447ee32ee4962da37cf187a97ec5852301fa03bd
+
+=== 1. C-01 & C-02 on clean clone (without probe file) ===
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+==> [3/6] Typechecking all packages & README doctests across targets...
+==> [4/6] Running test suite on native backend...
+Total tests: 110, passed: 110, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 110, passed: 110, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 110, passed: 110, failed: 0.
+==> All CI gates passed.
+
+=== 2. C-02 Static Checks ===
+C-02.1 zero extern: OK
+C-02.2 moon.pkg imports: OK
+C-02.3 path isolation (522b44a..447ee32): OK
+C-02.4 .deps/delta clean: OK
+
+=== 3. Adversarial Probes Summary ===
+Passing probes (verified on clean clone 447ee32):
+  - Absolute ContentBox + aspect_ratio + min_height + static margins across RowReverse/WrapReverse/Column/SpaceAround: PASS
+  - Deep nested baseline (Column flex_grow + AlignSelf::Baseline on 2nd item + WrapReverse + negative margin_top): PASS
+  - content_size with negative margins, negative absolute, nested visible absolute container & text overflow: PASS
+  - NoWrap min_height Stretch, 4-way multi-auto-margin split, Column High-DPI (1.5/2.0/3.0) pixel snapping: PASS
+  - RelayoutBoundary with Absolute child inside pruning outer siblings (visited_nodes <= 3, zero extra text measures): PASS
+
+Failing adversarial probes (reproduced identically on native, js, wasm-gc):
+  - DEF-04 (src/flex/absolute.mbt:315-318, 369-398): Absolute text leaf ('Hello world foo bar', 152px) with width=Auto, height=Auto, min_width=200 in cb_w=100 => committed size=(200, 40) instead of (200, 20), measure_calls=2.
+  - DEF-05a (src/flex/flex.mbt:269-270, 312-313, 612-613, 695-696): Auto-width Row(AlignItems::Baseline) > Box(100x60, pad.top=20%) > Text('A') + sibling Text('B') => row_bl=14, box0_y+bl=35.6 (pad_top=21.6), tb_y+bl=14 (21.6px baseline misalignment!).
+  - DEF-05b (src/flex/flex.mbt:612-613): Auto-width Row > Text('Hello world', pad=20%) => size=(88, 20) with pad_left=17.6, wrapped content_size=(40, 40) overflowing 20px height, delta_calls=2 (MeasureCache miss!).

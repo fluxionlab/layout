@@ -358,3 +358,62 @@
 - **本轮用量**：无（付费验证已用量 `0 美元`）
 - **活动墙钟**：约 3 分钟
 - **下一步**：交由主 agent 派发 Cycle 4 独立验收者核验 `M-02 Step 1`。
+
+---
+
+## Cycle 4 · 主 agent（核对 `DEF-04` 与 `DEF-05` 修复交付并派发 Cycle 4 验收者）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已核对 `M-02 Step 1` Cycle 4 续做交付完整（代码修复提交 `d5b8fa5` 与文档证据提交 `2cbe625` 均已推送至 `origin/layout-flex-solver`，`M-02` 已重标 `待审`，先红证据 `evidence/cycle-4/red-repro.txt` 与门禁证据 `ci.txt`/`c02-static.txt` 齐备，验收记录末尾已更新「工作者提案」），现新起 Cycle 4 验收者在最后代码提交 `d5b8fa5` 的干净克隆上独立复验 `DEF-04`/`DEF-05` 闭合、`M-02` 与 `R-04`。
+- **上一轮预期核对**：无（本圈预期由 Cycle 4 独立验收者核对）。
+- **本轮预期与预计投入**：预计 Cycle 4 验收者在约 3–4 分钟内于干净克隆完成独立复验与同类变体对抗审查并给出二元结论。
+- **偏离说明**：无。
+- **证据位置**：
+  - `docs/layout-flex-solver/layout-flex-solver-acceptance.md`
+  - `docs/layout-flex-solver/evidence/cycle-4/red-repro.txt`
+  - `docs/layout-flex-solver/evidence/cycle-4/ci.txt`
+  - `docs/layout-flex-solver/evidence/cycle-4/c02-static.txt`
+- **本轮用量**：无（付费验证已用量 `0 美元`）
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待 Cycle 4 验收者返回结论。
+
+
+---
+
+## Cycle 4 · 验收者（`M-02 Step 1` 独立干净克隆复验与 `DEF-04`/`DEF-05` 闭环验收）
+
+- **模型与强度**：Gemini 4 Neon / High（继承主会话）
+- **结论**：`接受`——在最后代码提交 `d5b8fa5` 的独立干净克隆上复验 `C-01`（`bash scripts/ci.sh` 在 `native`/`js`/`wasm-gc` 三后端全部 `112/112` 通过、0 警告、`.mbti` 零漂移）与 `C-02`（4/4 静态检查全绿：0 `extern`、`src/flex/moon.pkg` 严格导入边界、`522b44a..d5b8fa5` 与 `522b44a..HEAD` 零越界、`.deps/delta` 零改动）均全绿，核实 `DEF-04` 与 `DEF-05` 均按先红后绿彻底闭合，且 3 组 12 个独立对抗变体探针（`right` 偏移/`max_width` 3 行折行/`aspect_ratio` 转移 `min_width`/`left+margin` 压缩/百分比 `min_width`/嵌套 `Wrap` `max_width`；3 层嵌套孙节点 `%`/不定高 `Column` `%` 高与 padding/嵌套不定宽 `Column` `ComputeSize` 与 `PerformLayout` 一致基线/不定宽 `Row` 混排 `%` padding 在流子项与 `%` 绝对徽章；`RelayoutBoundary` 内绝对定位文本叶 `min_width -> max_width` 局部重排剪枝）在 `native`/`js`/`wasm-gc` 三后端 `31/31` 全部通过且三重诊断归零、无新阻塞实现缺陷；已将 `M-02` 标为 `已完成`、`R-04` 标为 `已退休`，通过 runner 更新状态头（`cycle: 4/5`、`milestones: 2/3`、`risks: 4/5`、`current-milestone: M-03`、`progress: remaining-milestones(down): 3, 3, 2, 2, 1`、`next-step: M-03 Step 1`）并写入 `M-03 Step 1` 验收口径与 Cycle 5 预期。
+- **上一轮预期核对**：
+  - 推进预期 1（`DEF-04` 与 `DEF-05` 先红后绿闭合、同类变体回归测试纳入 `src/flex/flex_test.mbt`、`bash scripts/ci.sh` 三后端零警告 100% 通过且 `C-02` 4/4 全绿）：**命中**（先红证据 `evidence/cycle-4/red-repro.txt` 2/2 失败；干净克隆 `d5b8fa5` 三后端 `112/112` 零警告通过、`C-02` 4/4 全绿，证据：`docs/layout-flex-solver/evidence/cycle-4/accept-c4.txt`）。
+  - 质量预期 2（Cycle 4 干净克隆独立复验中 `DEF-04`/`DEF-05` 及同类变体三后端全过、无新阻塞缺陷、`M-02` 标为 `已完成` 并退休 `R-04`）：**命中**（3 组 12 个独立对抗变体三后端 `31/31` 全部通过、三重诊断归零、零新缺陷，证据：`docs/layout-flex-solver/evidence/cycle-4/accept-c4.txt`）。
+  - 偏离核对：无偏离。
+  - 投入核对：续用工作者实测约 `3 分钟`（预计 `3–4 分钟`，命中）；Cycle 4 验收者实测约 `3.5 分钟`（预计 `3–4 分钟`，命中）。
+- **本轮预期与预计投入**：
+  - 推进预期 1：`M-03 Step 1` 普通合并最新 `origin/main`（禁用 rebase）、本地跑通 `bash scripts/ci.sh` 与 `C-02` 后推送分支并经 GitHub PR 正式合入 `main`（`state == "MERGED"`），合并提交零越界、零 `extern`、`.deps/delta` 零改动。
+  - 质量预期 2：Cycle 5 验收者在 `origin/main` 临时干净克隆（`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）独立运行 `bash scripts/ci.sh` 在三后端零警告 100% 通过，全部里程碑与风险退休，结论 **`已完成`**。
+  - 预计投入：工作者 `M-03 Step 1` 约 `2–4 分钟`；Cycle 5 验收者约 `2–3 分钟`。
+- **偏离说明**：无（`M-03` 沿用同口径进度量 `remaining-milestones(down)`，使用 `progress append 1` 保持单一连续序列）。
+- **证据位置**：
+  - `docs/layout-flex-solver/evidence/cycle-4/accept-c4.txt`
+  - `docs/layout-flex-solver/layout-flex-solver-acceptance.md`
+  - `docs/layout-flex-solver/layout-flex-solver.md`
+- **本轮用量**：无（付费验证已用量 `0 美元`）
+- **活动墙钟**：约 3.5 分钟
+- **下一步**：主 agent 派发新工作者执行 `M-03 Step 1`（普通合并 `origin/main`、PR 合入 `main`）。
+
+---
+
+## Cycle 5 · 主 agent（处理 Cycle 4 接受结论并派发新工作者 `M-03 Step 1`）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：Cycle 4 验收结论为 `接受`（`DEF-04` 与 `DEF-05` 彻底闭合，3 组 12 个独立对抗变体三后端 `31/31` 全绿，`M-02` 标为 `已完成`，`R-04` 标为 `已退休`；状态头 `cycle: 4/5`、`milestones: 2/3`、`risks: 4/5`、`current-milestone: M-03`、`progress: remaining-milestones(down): 3, 3, 2, 2, 1`、`next-step: M-03 Step 1`）。已核对状态头与验收记录「下一步要达成的结果」完全一致，已提交推送 Cycle 3/4 验收记录，现新起工作者执行最终里程碑 `M-03 Step 1`。
+- **上一轮预期核对**：Cycle 4 验收者实测全部预期**命中**（推进预期 1、质量预期 2 与投入预期全中，`M-02` 2 圈完成与初始估算精准吻合）。
+- **本轮预期与预计投入**：沿用验收记录写入的 Cycle 5 预期（工作者约 2–4 分钟完成普通合并 `origin/main`、本地全量 `C-01`/`C-02`、推送分支、创建并合并 GitHub PR 至 `main`、留存 `evidence/cycle-5/`、提交检查点并将 `M-03` 标为 `待审`）。
+- **偏离说明**：无。
+- **证据位置**：
+  - `docs/layout-flex-solver/layout-flex-solver-acceptance.md`
+  - `docs/layout-flex-solver/evidence/cycle-4/accept-c4.txt`
+- **本轮用量**：无（付费验证已用量 `0 美元`）
+- **活动墙钟**：< 1 分钟
+- **下一步**：派发新工作者子 agent 执行 `M-03 Step 1`（等待其返回）。

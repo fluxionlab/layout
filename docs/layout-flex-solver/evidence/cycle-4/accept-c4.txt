@@ -1,0 +1,41 @@
+=== Cycle 4 Independent Clean-Clone Verification ===
+Target code commit: d5b8fa56246c7c2dbf96b4df83d61529c30a8c2a
+Current branch HEAD: 2cbe6250936aa9743ed4d2a23556463dbf070a34
+Baseline commit: 522b44a0bee83ea800ae0266f67ab135487987c7
+
+Cloning into '/tmp/accept-flex-c4-verify-73248'...
+done.
+HEAD is now at d5b8fa5 fix(flex): close DEF-04 absolute text min_width IMCB bound and DEF-05 consistent parent_width/height
+--- [1] C-01: Full bash scripts/ci.sh in clean clone ---
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: ran 3 tasks, now up to date
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 24 tasks, now up to date
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 30 tasks, now up to date
+Finished. moon: ran 30 tasks, now up to date
+Finished. moon: ran 30 tasks, now up to date
+==> [4/6] Running test suite on native backend...
+Total tests: 112, passed: 112, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 112, passed: 112, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 112, passed: 112, failed: 0.
+==> All CI gates passed.
+
+--- [2] C-02: Static checks (extern, moon.pkg, path isolation, .deps/delta) ---
+C-02.1 extern scan: PASS (0 hits across 6 files: absolute.mbt, axis.mbt, flex.mbt, flex_test.mbt, flex_wbtest.mbt, sizing.mbt)
+C-02.2 moon.pkg boundary: PASS
+C-02.3 path isolation (base..d5b8fa5 & base..HEAD): PASS (0 out-of-bounds)
+C-02.4 .deps/delta clean: PASS
+
+--- [3] Adversarial Probes (3 suites, 12 sub-scenarios across native/js/wasm-gc) ---
+native:
+Total tests: 31, passed: 31, failed: 0.
+js:
+Total tests: 31, passed: 31, failed: 0.
+wasm-gc:
+Total tests: 31, passed: 31, failed: 0.
+
+=== ALL CYCLE 4 VERIFICATIONS PASSED ===
