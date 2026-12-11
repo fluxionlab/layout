@@ -339,3 +339,56 @@
 - **本轮用量**：无
 - **活动墙钟**：约 3.5 分钟
 - **下一步**：交由主 agent 派发 Cycle 4 验收者在干净克隆上复验 `DEF-02` 与 `M-02`。
+
+---
+
+## Cycle 4 · 主 agent（核对 `DEF-02` 修复交付并派发 Cycle 4 验收者）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已核对 `M-02 Step 1` 续做交付完整（代码修复提交 `7f1aec3d39037d5c8473e6e2a8d65182ed154e25` 与文档证据提交 `ecf8fe2` 均已推送至 `origin/layout-arena-tree`，含先红证据 `evidence/cycle-4/def02-red.txt`、`ci.txt`、`isolation-check.txt`，工作区干净，`M-02` 已重标 `待审`，验收记录末尾已更新「工作者提案」），现新起 Cycle 4 验收者在干净克隆上独立复验 `DEF-02` 闭合、`M-02` 与 `R-04`。
+- **上一轮预期核对**：无（本圈预期由 Cycle 4 独立验收者核对）。
+- **本轮预期与预计投入**：预计验收者在约 2.5–4 分钟内于干净克隆上完成 Cycle 4 独立复验并给出二元结论。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-arena-tree/layout-arena-tree-acceptance.md`、`docs/layout-arena-tree/evidence/cycle-4/`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待 Cycle 4 验收者返回结论。
+
+
+---
+
+## Cycle 4 · 验收者（`M-02 Step 1` 独立验收）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`接受`（在最后代码提交 `7f1aec3d39037d5c8473e6e2a8d65182ed154e25` 的干净克隆上完整复验 `DEF-02` 闭合、`M-02` 全部门禁、先红复现与 8 组独立对抗探针全部通过，`R-04` 退休、`M-02` 标为 `已完成`；状态头已更新为 `cycle: 4/5`、`current-milestone: M-03`、`milestones: 2/3`、`risks: 4/5`、`progress: remaining-milestones(down): 3, 3, 2, 2, 1`、`next-step: M-03 Step 1`）。
+- **上一轮预期核对**：
+  - 推进预期 1（Cycle 3 验收者：`DEF-02` 彻底闭合——留存先红证据，干净克隆上 5 组原复现场景、三层隔干净中间容器嵌套边界、直接子边界 `node_calls == 1`、`1.5x` 同帧外层平移 + 内层边界变更冷暖逐字段一致及同帧隐藏交互测试全部通过，且无新增阻塞实现缺陷）：**命中**（独立在 `6847c97` 上复核先红 `4/4` 失败 `Total tests: 30, passed: 26, failed: 4`；在 `7f1aec3` 干净克隆上三后端 `84/84` 全绿，且额外 8 组独立对抗探针——`two_pass=true` 干净外层边界平移 + 深层脏边界、`1.0 -> 1.5` 并发切缩放 + 脏边界、同帧父 `AlignItems::Baseline` 失格提升、高分屏 `1.5x` 放大/缩小切根平移 + 脏边界、`RelayoutBoundary` 文本叶自编辑/清文本/转容器生命周期、不相交切根丢弃旧根脏边界、`None` 平移后内层编辑再切 `1.5x` 零求解器调用、同干净 `mid` 下双兄弟边界并发标脏 + `1.5x` 平移——在三后端 `38/38` 全绿，无新增阻塞实现缺陷；证据：`docs/layout-arena-tree/evidence/cycle-4/acceptor-verify.txt`）。
+  - 推进预期 2（Cycle 3 验收者：`M-02` 全部门禁三后端零警告全绿、`.mbti` 零漂移、零 `extern`、路径隔离、`.deps/delta` 零改动通过，`M-02` 标为 `已完成` 并退休 `R-04`，`remaining-milestones` 降至 `1`）：**命中**（干净克隆 `7f1aec3` 运行 `bash scripts/ci.sh` 在 `native`/`js`/`wasm-gc` 三后端全部 `84/84` 通过、0 警告、`.mbti` 零漂移；`src/tree/` 零 `extern`；`git diff --name-only ec7f8eb..7f1aec3` 与 `ec7f8eb..ecf8fe2` 严格限于 `src/tree/` 与 `docs/layout-arena-tree/`；`src/tree/moon.pkg` 仅导入 4 个允许包；`.deps/delta` 零改动；证据：`docs/layout-arena-tree/evidence/cycle-4/acceptor-verify.txt`）。
+  - 投入预期（预计工作者 `3–5 分钟`、验收者 `2.5–4 分钟`）：**命中**（工作者实测约 `3.5 分钟`、验收者实测约 `3 分钟`，且主要推进预期全部命中）。
+  - 偏离核对：工作者与此前独立评审均无偏离记录。
+- **本轮预期与预计投入**：
+  - 推进预期 1：`layout-arena-tree` 普通合并最新 `origin/main`（无 rebase）后经 GitHub PR 正式合入 `main`（`MERGED`），合并提交 `<merge_commit>^1..<merge_commit>` 严格零越界、`src/tree/` 零 `extern`、`.deps/delta` 零改动；
+  - 推进预期 2：Cycle 5 验收者在 `origin/main` 临时干净克隆（`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）独立运行 `bash scripts/ci.sh` 三后端零警告全绿通过，退休 `R-05`、将 `M-03` 标为 `已完成`（`milestones: 3/3`、`risks: 5/5`、`remaining-milestones` 归 `0`），并完成全任务最终核验进入 `status: 已完成`；
+  - 预计投入：工作者约 `2–4 分钟`，Cycle 5 验收者 `origin/main` 干净克隆终验约 `2–3 分钟`。
+- **偏离说明**：无。
+- **证据位置**：
+  - `docs/layout-arena-tree/evidence/cycle-4/acceptor-verify.txt`
+  - `docs/layout-arena-tree/layout-arena-tree-acceptance.md`
+  - `docs/layout-arena-tree/layout-arena-tree.md`（状态头 `cycle: 4/5`、`milestones: 2/3`、`risks: 4/5`、`current-milestone: M-03`、`progress: 3, 3, 2, 2, 1`、`next-step: M-03 Step 1`）
+- **本轮用量**：无
+- **活动墙钟**：约 3 分钟
+- **下一步**：主 agent 核对状态头与验收记录一致后，新起工作者执行 `M-03 Step 1`（合并最新 `origin/main`、PR 合入 `main` 与干净克隆自查）。
+
+---
+
+## Cycle 5 · 主 agent（处理 Cycle 4 接受结论并派发新工作者 `M-03 Step 1`）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：Cycle 4 验收结论为 `接受`（`DEF-02` 已彻底闭合，`M-02` 标为 `已完成`，`R-04` 已退休，`milestones: 2/3`，`risks: 4/5`，`cycle: 4/5`，`progress: remaining-milestones(down): 3, 3, 2, 2, 1`，`next-step: M-03 Step 1`）；已核对状态头与验收记录「下一步要达成的结果」完全一致，现新起工作者执行 `M-03 Step 1`（派发时刻：2026-12-11T17:18Z）。
+- **上一轮预期核对**：Cycle 4 验收者全部预期**命中**（`DEF-02` 闭合、8 组独立对抗探针 `38/38` 全绿、`M-02` 标为 `已完成` 并退休 `R-04`）。
+- **本轮预期与预计投入**：沿用验收记录写入的 Cycle 5 预期（工作者约 2–4 分钟完成普通合并 `origin/main`、本地全量 `bash scripts/ci.sh`、PR 创建并合入 `main`、干净克隆自查与提交检查点，将 `M-03` 标为 `待审`）。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-arena-tree/layout-arena-tree-acceptance.md`、`docs/layout-arena-tree/evidence/cycle-4/acceptor-verify.txt`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待工作者完成 `M-03 Step 1` 返回。
