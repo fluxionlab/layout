@@ -184,3 +184,55 @@
 - **本轮用量**：无（付费验证已用量 `0 美元`）
 - **活动墙钟**：约 10 分钟
 - **下一步**：交由主 agent 核对检查点与提案后派发 Cycle 2 验收者独立复验 `M-02` 并退休 `R-03`、`R-04`。
+
+---
+
+## Cycle 2 · 主 agent（核对 `M-02 Step 1` 交付并派发 Cycle 2 验收者）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已核对 `M-02 Step 1` 工作者交付完整（代码检查点 `a472718257c2beffe597ddd67d337156434230e6` 与文档证据提案提交 `4244390f420fb492f6cfa92e050aacf0fb63e859` 均已推送至 `origin/layout-grid-solver`，工作区干净，`M-02` 已标 `待审`，验收记录末尾已写「工作者提案」）；现新起 Cycle 2 验收者在最后代码提交的干净克隆上独立复验 `M-02`、`R-03` 与 `R-04`。
+- **上一轮预期核对**：无（本圈预期由 Cycle 2 独立验收者核对）。
+- **本轮预期与预计投入**：预计验收者在约 `4–5 分钟`内于干净克隆上完成 Cycle 2 独立复验与对抗性审查并给出二元结论。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-grid-solver/layout-grid-solver-acceptance.md`、`docs/layout-grid-solver/evidence/cycle-2/m02-step1-verify.txt`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待 Cycle 2 验收者返回结论。
+
+---
+
+## Cycle 2 · 验收者（`M-02` 独立复验与对抗性审查）
+
+- **模型与强度**：Gemini 4 Neon / High（继承主会话）
+- **结论**：`接受`（`M-02` 标为 `已完成`，`R-03` 与 `R-04` 标为 `已退休`；状态头已更新为 `cycle: 2/5`、`current-milestone: M-03`、`milestones: 2/3`、`risks: 4/5`、`progress: remaining-milestones(down): 3, 2, 1`、`next-step: M-03 Step 1：路径隔离核验、普通合并 origin/main、全量门禁、PR 合入 main 与 origin/main 干净克隆自查并标待审`）。
+- **上一轮预期核对**（核对 Cycle 1 验收者写入验收记录的三条预期及主 agent 预期）：
+  1. 预期 1（`bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端全部通过、零警告、`.mbti` 零漂移、零 `extern`、零路径越界、`.deps/delta` 零改动）：**命中** — 在最后代码提交 `a472718257c2beffe597ddd67d337156434230e6` 的独立干净克隆上复跑 `bash scripts/ci.sh`，`native` / `js` / `wasm-gc` 三后端 `116/116`（原 `84` + `src/grid` `32`）全绿、0 警告、`.mbti` 零漂移、0 `extern`、0 路径越界、`.deps/delta` 零改动、`src/grid/moon.pkg` 生产依赖仅 `{geom, style, tree}`（证据：`docs/layout-grid-solver/evidence/cycle-2/c2-acceptance-verify.txt`）。
+  2. 预期 2（`src/grid/` 测试矩阵完整覆盖 `REQ-04`–`REQ-08` 全部核心场景与 1,000+ 节点 `RelayoutBoundary` / `1.5x` 像素对齐 / 三重诊断归零，支持退休 `R-03` 与 `R-04`）：**命中** — 核验 `track_sizing_wbtest.mbt`（5 项）与 `grid_m02_test.mbt`（11 项）逐项覆盖全部 `REQ-04`–`REQ-08` 不变量与 1,101 节点集成断言；并在干净克隆独立追加 6 项对抗探针 `C2-ADV-1..6`（混合 `minmax(0, min-content)/auto` 跨轨文本与 `Overflow::Clip`、`sum(fr)<1` 冻结/`0fr`/`avail<min_width` 重算/`MaxContent` 文本 `fr` 反推/`min_height+Percent+Auto` 拉伸、`Auto` 列/`FlexStart` 高行/跨 2 轨 `gap` 合并折行文本 `MeasureCache` 精确计数、非首行 `Baseline` 优先级/全负外边距 `ascent`/固定+自动行跨 2 轨基线组、空网格/反向线/后向 `Span(2)`/`max_width+margin:auto`/越界不扩展/`ContentBox` `aspect_ratio` 绝对定位、以及 `RxList` 动态增删响应式 Grid 三重诊断归零），三后端 `38/38` 全部通过（证据：`docs/layout-grid-solver/evidence/cycle-2/c2-acceptance-verify.txt`）。
+  3. 预期 3（工作者在提交检查点前完成自查并标 `M-02` 为 `待审`）：**命中** — 代码检查点 `a472718257c2beffe597ddd67d337156434230e6` 与文档/提案提交 `4244390f420fb492f6cfa92e050aacf0fb63e859` 均已推送至 `origin/layout-grid-solver`，`M-02` 已标 `待审`；工作者实测约 `10 分钟`（符合预计 `8–12 分钟`），验收者实测约 `4 分钟`（符合预计 `4–5 分钟`），总进度领先估算 `C = 5`。
+- **本轮预期与预计投入**（写入 `docs/layout-grid-solver/layout-grid-solver-acceptance.md` 供 Cycle 3 核对）：
+  1. 分支 `layout-grid-solver` 已通过普通合并最新 `origin/main`（无 rebase）与 `gh pr merge --merge` 合入 `main`，且 `<merge_commit>^1..<merge_commit>` 改动路径严格限于 `src/grid/` 与 `docs/layout-grid-solver/`（0 越界）。
+  2. 在最新 `origin/main` 独立临时干净克隆（`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）运行 `bash scripts/ci.sh`，`native` / `js` / `wasm-gc` 三后端全部通过、零警告、`.mbti` 零漂移、0 `extern`、`.deps/delta` 零改动，支持退休 `R-05`。
+  3. 工作者完成自查、保存 `evidence/cycle-3/` 证据、写好「工作者提案」并将 `M-03` 标为 `待审`。
+  - 预计投入：工作者约 `3–5 分钟`（1 步），验收者约 `2–3 分钟`（1 圈），硬预算消耗 `0 美元`。
+- **偏离说明**：无（工作者沿用 M-01 已验收的 `src/grid/moon.pkg` 结构，验收者本轮无偏离）。
+- **证据位置**：
+  - `docs/layout-grid-solver/evidence/cycle-2/c2-acceptance-verify.txt`
+  - `docs/layout-grid-solver/layout-grid-solver-acceptance.md`
+  - `docs/layout-grid-solver/layout-grid-solver.md`（状态头、`M-02` `已完成`、`R-03`/`R-04` `已退休`）
+- **本轮用量**：无（付费验证已用量 `0 美元`）
+- **活动墙钟**：约 4 分钟
+- **下一步**：由主 agent 派发新工作者执行 `M-03 Step 1`。
+
+---
+
+## Cycle 3 · 主 agent（处理 Cycle 2 接受结论并派发新工作者 `M-03 Step 1`）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：Cycle 2 独立验收结论为 `接受`（干净克隆 `a472718` 三后端 `116/116` 全绿 + 6 项独立对抗探针 `C2-ADV-1..6` 三后端 `38/38` 全绿，`M-02` 标为 `已完成`，`R-03`/`R-04` 标为 `已退休`，状态头更新为 `cycle: 2/5`、`current-milestone: M-03`、`milestones: 2/3`、`risks: 4/5`、`progress: remaining-milestones(down): 3, 2, 1`、`next-step: M-03 Step 1...`）；已核对状态头与验收记录「下一步要达成的结果」完全一致并提交推送 Cycle 2 验收文档检查点；现新起工作者执行 `M-03 Step 1`（派发时刻：2026-12-12T02:26+08:00）。
+- **上一轮预期核对**：Cycle 2 独立验收全部 3 条预期均**命中**（工作者约 10 分钟、验收者约 5 分钟，零实现缺陷）。
+- **本轮预期与预计投入**：沿用验收记录写入的 Cycle 3 预期（工作者约 `3–5 分钟` 完成普通合并最新 `origin/main` 无 rebase、全量 `bash scripts/ci.sh` 与静态强隔离检查、推送分支并创建/合并 PR 到 `main`、以及 `origin/main` 独立临时干净克隆自查并标 `M-03` 为 `待审`）。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-grid-solver/layout-grid-solver-acceptance.md`、`docs/layout-grid-solver/evidence/cycle-2/c2-acceptance-verify.txt`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待 `M-03 Step 1` 工作者完成检查点提交与「工作者提案」返回。

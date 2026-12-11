@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 1/3
-cycle: 1/5
-current-milestone: M-02
-milestones: 1/3
-risks: 2/5
-progress: remaining-milestones(down): 3, 2
+cycle: 2/5
+current-milestone: M-03
+milestones: 2/3
+risks: 4/5
+progress: remaining-milestones(down): 3, 2, 1
 reentries: 0
-next-step: M-02 Step 1：完整实现 W3C §11 轨道求解、区域对齐/基线、绝对定位与全维度三后端测试矩阵，退休 R-03 与 R-04 并标待审
+next-step: M-03 Step 1：路径隔离核验、普通合并 origin/main、全量门禁、PR 合入 main 与 origin/main 干净克隆自查并标待审
 ```
 
 # CSS Grid 核心轨道与自动放置求解器设计文档（`layout-grid-solver`）
@@ -119,8 +119,8 @@ next-step: M-02 Step 1：完整实现 W3C §11 轨道求解、区域对齐/基�
 |---|---|---|---|---|
 | `R-01` | `src/style` 冻结类型、`src/tree` `ChildSolver`/`LayoutContext`/`LayoutCache` 与 `src/text` `MeasureCache` 是否无缺口支持 Grid 全部核心特性 | `D-01`, `D-02`, `D-04`, `D-05` | **立项期义务**：核验 `pkg.generated.mbti`、`measure_cache.mbt`、`solver.mbt` 及基线 `bash scripts/ci.sh`（证据：`evidence/d0/baseline-and-seam-verify.txt`）。已确认零缺口（唯 `BoxStyle` 无 `justify_items`/`justify_self`、`JustifyContent` 无 `Stretch`，已写入 `D-04`/`D-05`）。 | **已退休** |
 | `R-02` | 极端越界放置（负索引 `-5`、空显式模板、`span > explicit_cols`、`RowDense`/`ColumnDense` 多洞回填）下有符号占用矩阵与原点归一化是否零越界零错位 | `D-02`, `D-03` | **`M-01` 退休**：已在 `placement_wbtest.mbt` / `grid_test.mbt` 及 Cycle 1 干净克隆对抗探针（`evidence/cycle-1/c1-acceptance-verify.txt`）全量验证通过，三后端零越界零错位。 | **已退休** |
-| `R-03` | W3C §11 跨 2~4 轨固有尺寸分摊、`Fr` 迭代冻结与不定容器 `fr` 反推及文本折行多趟协商是否存在无限膨胀、`NaN` 泄漏或冗余 `TextMeasurer::measure` 调用 | `D-04` | **`M-02` 退休**：建立跨 2~4 轨分摊、微小/混合 `fr` 冻结与反推、长文本折行 `VirtualTextMeasurer::measure_calls()` 精确计数断言并在三后端通过；若发生多余测量，核查 `ComputeSize` 与 `PerformLayout` 传入的 `LayoutInput`/`available_height` 键一致性。 | 开放 |
-| `R-04` | `Position::Absolute` 带 `gap` 网格线锚定、`Baseline` 行基线传播以及与 `LayoutTree` `RelayoutBoundary`/高分屏对齐/双重 `RetainedDiagnostics` 协同是否存在像素偏移或句柄泄漏 | `D-05`, `D-06` | **`M-02` 退休**：建立绝对定位 `gap` 边界、多行基线对齐与向上传播、以及 1,000+ 节点 `LayoutTree` 内嵌 Grid 局部重排 + `1.5x` 对齐 + `tree.diagnostics().is_clean()` & `rt.diagnostics().is_clean()` & `measurer.active_shaped_count() == 0` 三重归零测试。 | 开放 |
+| `R-03` | W3C §11 跨 2~4 轨固有尺寸分摊、`Fr` 迭代冻结与不定容器 `fr` 反推及文本折行多趟协商是否存在无限膨胀、`NaN` 泄漏或冗余 `TextMeasurer::measure` 调用 | `D-04` | **`M-02` 退休**：已在 `track_sizing_wbtest.mbt` / `grid_m02_test.mbt` 及 Cycle 2 干净克隆对抗探针（`evidence/cycle-2/c2-acceptance-verify.txt`）全量验证通过，跨 2~4 轨分摊、微小/混合 `fr` 冻结与反推及长文本折行 `MeasureCache` 精确计数三后端全绿零 `NaN` 零冗余。 | **已退休** |
+| `R-04` | `Position::Absolute` 带 `gap` 网格线锚定、`Baseline` 行基线传播以及与 `LayoutTree` `RelayoutBoundary`/高分屏对齐/双重 `RetainedDiagnostics` 协同是否存在像素偏移或句柄泄漏 | `D-05`, `D-06` | **`M-02` 退休**：已在 `grid_m02_test.mbt` 及 Cycle 2 干净克隆对抗探针（`evidence/cycle-2/c2-acceptance-verify.txt`）全量验证通过，覆盖绝对定位 `gap`/`extra_gap` 起止边区分、多行基线对齐与向上传播、1,101 节点 `RelayoutBoundary` 局部重排 + `1.5x` 像素对齐与三重诊断归零。 | **已退休** |
 | `R-05` | 并行 worktree 普通合并最新 `origin/main` 与 PR 合入后是否与 Q-05（`src/flex/`）零冲突且在 `origin/main` 独立干净克隆三后端全绿 | `D-01` | **`M-03` 退休**：`git fetch origin && git merge --no-edit origin/main`（无 rebase）后验证 `git diff` 零越界、PR 合入 `main`，并由验收者在 `origin/main` 独立临时干净克隆（`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）运行 `bash scripts/ci.sh` 核验通过。 | 开放 |
 
 ## 5. 验收契约
@@ -179,7 +179,7 @@ next-step: M-02 Step 1：完整实现 W3C §11 轨道求解、区域对齐/基�
 - **估算圈数及依据**：预计 `1–2` 圈（引用上个已完成任务 `Q-04` 实测单位成本：工作者均值 `4.4 分钟`/步、验收者均值 `3.4 分钟`/圈；本里程碑含核心骨架与 W3C §8 放置矩阵，预留 1 圈对抗审查修正缓冲）。
 - **初始步划分**：`M-01 Step 1`（实现 `src/grid/{moon.pkg,types.mbt,placement.mbt,track_sizing.mbt,alignment.mbt,solver.mbt}` 基础竖切与 `placement_wbtest.mbt` / `grid_test.mbt` 拓扑放置全矩阵测试，生成 `.mbti`，跑通三后端 CI 并标 `待审`）。
 
-### M-02：完整 W3C §11 轨道求解、区域对齐/基线、绝对定位与全维度矩阵验证（状态：`待审`）
+### M-02：完整 W3C §11 轨道求解、区域对齐/基线、绝对定位与全维度矩阵验证（状态：`已完成`）
 - **可观察结果**：补齐完整 W3C §11 轨道尺寸算法（未定容器百分比回退与单次重解析、`span == 1` 与升序 `span = 2..k` 公平分摊且不突破有限 `growth_limit`、Maximize Tracks、§11.7 `Fr` 迭代冻结与 `sum(fr)<1`、不定容器 `fr` 固有尺寸反推、§11.8 `AlignContent::Stretch` 行拉伸与 6/7 种轨道分布、百分比/定长 `gap`）；补齐合并网格区域内 5 种对齐、`Baseline` 行聚合与容器首行基线向上导出、`margin: auto`、`aspect_ratio`、`min`/`max`、`BoxSizing`、溢出 `content_size`；补齐 `Position::Absolute` 网格线包含块（精确区分 `gap` 起止边、`Auto`/越界回退 padding box）+ `inset` 求解；补齐嵌套文本折行撑高行高命中 `MeasureCache` 断言及 `LayoutTree` `RelayoutBoundary`/高分屏/双重 `RetainedDiagnostics` 归零集成测试。
 - **覆盖要求**：`REQ-04`、`REQ-05`、`REQ-06`、`REQ-07`、`REQ-08`。
 - **前置里程碑**：`M-01`。

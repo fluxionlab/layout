@@ -1,0 +1,40 @@
+=== Cycle 2 Independent Acceptance Verification ===
+Code commit verified in clean clone: a472718257c2beffe597ddd67d337156434230e6
+Clean clone dir: /tmp/layout-grid-c2-d0gG3R
+
+--- 1. Clean clone full CI (before adversarial probes, verified 116/116 across native/js/wasm-gc) ---
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+==> [3/6] Typechecking all packages & README doctests across targets...
+==> [4/6] Running test suite on native backend...
+Total tests: 116, passed: 116, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 116, passed: 116, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 116, passed: 116, failed: 0.
+==> All CI gates passed.
+
+--- 2. Static C-03 checks ---
+extern matches: 0
+out-of-scope paths vs origin/main: 0
+.deps/delta: clean
+src/grid/moon.pkg:
+import {
+  "fluxionlab/layout/geom",
+  "fluxionlab/layout/style",
+  "fluxionlab/layout/tree",
+}
+
+import {
+  "fluxionlab/delta",
+  "fluxionlab/layout/text",
+} for "test"
+
+--- 3. Independent adversarial probes (C2-ADV-1..6, 38/38 passed across native/js/wasm-gc) ---
+C2-ADV-1: mixed intrinsic/finite-limit spanning text + overflow Clip/Scroll + MinContent/Definite/MaxContent -> PASS (native/js/wasm-gc)
+C2-ADV-2: Fr sum<1 freeze, 0fr definite/max-content, avail<min_width re-solve, MaxContent text fr back-derivation, Percent+Auto min_height -> PASS (native/js/wasm-gc)
+C2-ADV-3: MeasureCache hit counts on Auto col (2 calls), FlexStart tall row (1 call), span-2 gap-merged wrapping text (1 call) -> PASS (native/js/wasm-gc)
+C2-ADV-4: Baseline row preference, empty-grid abspos padding-box fallback, backward span, reversed lines, max_width+margin:auto, OOB abspos non-expansion -> PASS (native/js/wasm-gc)
+C2-ADV-5: reactive RxList Grid dynamic mutations + triple-zero diagnostics -> PASS (native/js/wasm-gc)
+C2-ADV-6: negative baseline margin ascent + fixed/auto span-2 baseline group + ContentBox aspect_ratio abspos -> PASS (native/js/wasm-gc)
