@@ -4,13 +4,16 @@
 
 ///|
 /// Computes the inset-modified available space along one axis for probing an
-/// `Auto`-sized `Position::Absolute` child, capped by any effective maximum.
+/// `Auto`-sized `Position::Absolute` child, honoring `min_limit`, `max_limit`
+/// (with CSS `min` precedence over `max`), and `inset_floor` (`padding + border`).
 fn abs_imcb_avail(
   cb_size : Double,
   start_inset : Double?,
   end_inset : Double?,
   non_auto_margin : Double,
+  min_limit : Double?,
   max_limit : Double?,
+  inset_floor : Double,
 ) -> @style.AvailableSpace {
   let raw = match (start_inset, end_inset) {
     (Some(s), None) => cb_size - s - non_auto_margin
@@ -18,10 +21,13 @@ fn abs_imcb_avail(
     (Some(s), Some(e)) => cb_size - s - e - non_auto_margin
     (None, None) => cb_size - non_auto_margin
   }
-  cap_available_space(
-    @style.AvailableSpace::definite(max_double(0.0, raw)),
+  let bounded = clamp_border_box(
+    max_double(0.0, raw),
+    min_limit,
     max_limit,
+    inset_floor,
   )
+  @style.AvailableSpace::definite(bounded)
 }
 
 ///|
@@ -314,7 +320,10 @@ fn layout_absolute_children(
       let cap_max_h = effective_max_opt(eff_min_h, eff_max_h)
       let probe_avail_w = match kw {
         Some(w) => @style.AvailableSpace::definite(w)
-        None => abs_imcb_avail(cb_w, left, right, non_auto_mx, cap_max_w)
+        None =>
+          abs_imcb_avail(
+            cb_w, left, right, non_auto_mx, eff_min_w, cap_max_w, c_h_inset,
+          )
       }
       let probe_avail_h = match kh {
         Some(h) => @style.AvailableSpace::definite(h)
@@ -322,7 +331,9 @@ fn layout_absolute_children(
           if child_leaf {
             @style.AvailableSpace::max_content()
           } else {
-            abs_imcb_avail(cb_h, top, bottom, non_auto_my, cap_max_h)
+            abs_imcb_avail(
+              cb_h, top, bottom, non_auto_my, eff_min_h, cap_max_h, c_v_inset,
+            )
           }
       }
       let probed = ctx.compute_child(
@@ -365,11 +376,22 @@ fn layout_absolute_children(
               )
             }
           }
-          _ =>
-            if kw_was_none &&
-              !child_leaf &&
-              abs_double(kw.unwrap_or(probed_w) - probed_w) > 1.0e-6 {
-              let cw = kw.unwrap_or(probed_w)
+          _ => {
+            let cw = kw.unwrap_or(probed_w)
+            let need_height_reprobe = if kw_was_none {
+              if child_leaf {
+                match probe_avail_w {
+                  @style.AvailableSpace::Definite(aw) =>
+                    cw > aw + 1.0e-6 || cw < probed_w - 1.0e-6
+                  _ => cw < probed_w - 1.0e-6
+                }
+              } else {
+                abs_double(cw - probed_w) > 1.0e-6
+              }
+            } else {
+              false
+            }
+            if need_height_reprobe {
               let reprobed = ctx.compute_child(
                 child_id,
                 @tree.LayoutInput::new(
@@ -396,6 +418,7 @@ fn layout_absolute_children(
                 clamp_border_box(probed_h, eff_min_h, eff_max_h, c_v_inset),
               )
             }
+          }
         }
       }
     }

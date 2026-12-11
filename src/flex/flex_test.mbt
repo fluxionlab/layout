@@ -3121,3 +3121,372 @@ test "M-02 self-check: cross margin:auto vs Baseline, order-modified first_basel
   assert_true(tree.remove_node(abs_host))
   assert_triple_clean(tree, rt, measurer)
 }
+
+///|
+test "M-02 DEF-04 regression: Position::Absolute Auto w/h text leaf with min_width > imcb_w, offset, min>max, ContentBox, and MeasureCache hit" {
+  let rt = @delta.Runtime::new()
+  let tree = @tree.LayoutTree::new(rt)
+  let solver = @flex.FlexSolver::new()
+  let measurer = @text.VirtualTextMeasurer::new()
+  let ts = @text.TextStyle::default()
+    .with_font_size(16.0)
+    .with_line_height(@text.LineHeight::px(20.0))
+
+  // 1. Direct DEF-04 repro: cb_w = 100, min_width = 200, text "Hello world foo bar" (19*8 = 152px)
+  //    Must lay out as single-line 200.0 x 20.0 (NOT wrapped 200.0 x 40.0) with measure_calls() == 1!
+  let c1 = tree.create_node(
+    style=@style.BoxStyle::default().with_size(
+      @style.Dimension::px(100.0),
+      @style.Dimension::px(100.0),
+    ),
+  )
+  let t1 = tree.create_text_node(
+    "Hello world foo bar",
+    text_style=ts,
+    style=@style.BoxStyle::default()
+      .with_position(@style.Position::Absolute)
+      .with_min_width(@style.Dimension::px(200.0)),
+  )
+  assert_true(tree.append_child(c1, t1))
+  ignore(
+    tree.compute_incremental(
+      c1,
+      @style.AvailableSpace::definite(100.0),
+      @style.AvailableSpace::definite(100.0),
+      solver,
+      measurer,
+    ),
+  )
+  assert_rect(tree.committed_frame(t1), 0.0, 0.0, 200.0, 20.0)
+  assert_eq(measurer.measure_calls(), 1)
+
+  // 2. Single-edge left offset makes imcb_w = 200 - 120 = 80 < min_width = 160
+  //    152px text must fit on 1 line at 160.0 x 20.0 with +1 measure call!
+  let calls_before_2 = measurer.measure_calls()
+  let c2 = tree.create_node(
+    style=@style.BoxStyle::default().with_size(
+      @style.Dimension::px(200.0),
+      @style.Dimension::px(100.0),
+    ),
+  )
+  let t2 = tree.create_text_node(
+    "Hello world foo bar",
+    text_style=ts,
+    style=@style.BoxStyle::default()
+      .with_position(@style.Position::Absolute)
+      .with_min_width(@style.Dimension::px(160.0))
+      .with_inset(
+        @style.DimensionEdges::new(
+          @style.Dimension::zero(),
+          @style.Dimension::auto(),
+          @style.Dimension::auto(),
+          @style.Dimension::px(120.0),
+        ),
+      ),
+  )
+  assert_true(tree.append_child(c2, t2))
+  ignore(
+    tree.compute_incremental(
+      c2,
+      @style.AvailableSpace::definite(200.0),
+      @style.AvailableSpace::definite(100.0),
+      solver,
+      measurer,
+    ),
+  )
+  assert_rect(tree.committed_frame(t2), 120.0, 0.0, 160.0, 20.0)
+  assert_eq(measurer.measure_calls() - calls_before_2, 1)
+
+  // 3. CSS min_width > max_width (min wins) + BoxSizing::ContentBox + padding=10 (h_inset=20)
+  //    cb_w = 100, min_width = 160 ContentBox (outer=180), max_width = 100 ContentBox (outer=120)
+  //    Effective inner width = 160 >= 152 => single line outer 180.0 x 40.0 with +1 measure call!
+  let calls_before_3 = measurer.measure_calls()
+  let c3 = tree.create_node(
+    style=@style.BoxStyle::default().with_size(
+      @style.Dimension::px(100.0),
+      @style.Dimension::px(100.0),
+    ),
+  )
+  let t3 = tree.create_text_node(
+    "Hello world foo bar",
+    text_style=ts,
+    style=@style.BoxStyle::default()
+      .with_position(@style.Position::Absolute)
+      .with_box_sizing(@style.BoxSizing::ContentBox)
+      .with_padding(
+        @style.LengthPercentageEdges::uniform(@style.LengthPercentage::px(10.0)),
+      )
+      .with_min_width(@style.Dimension::px(160.0))
+      .with_max_width(@style.Dimension::px(100.0)),
+  )
+  assert_true(tree.append_child(c3, t3))
+  ignore(
+    tree.compute_incremental(
+      c3,
+      @style.AvailableSpace::definite(100.0),
+      @style.AvailableSpace::definite(100.0),
+      solver,
+      measurer,
+    ),
+  )
+  assert_rect(tree.committed_frame(t3), 0.0, 0.0, 180.0, 40.0)
+  assert_eq(measurer.measure_calls() - calls_before_3, 1)
+
+  // 4. Short text with min_width <= imcb_w (cb_w=244, min_width=80, "Badge" = 40px)
+  //    Must clamp width to 80.0 x 20.0 and hit MeasureCache (+1 measure call)!
+  let calls_before_4 = measurer.measure_calls()
+  let c4 = tree.create_node(
+    style=@style.BoxStyle::default().with_size(
+      @style.Dimension::px(244.0),
+      @style.Dimension::px(100.0),
+    ),
+  )
+  let t4 = tree.create_text_node(
+    "Badge",
+    text_style=ts,
+    style=@style.BoxStyle::default()
+      .with_position(@style.Position::Absolute)
+      .with_min_width(@style.Dimension::px(80.0)),
+  )
+  assert_true(tree.append_child(c4, t4))
+  ignore(
+    tree.compute_incremental(
+      c4,
+      @style.AvailableSpace::definite(244.0),
+      @style.AvailableSpace::definite(100.0),
+      solver,
+      measurer,
+    ),
+  )
+  assert_rect(tree.committed_frame(t4), 0.0, 0.0, 80.0, 20.0)
+  assert_eq(measurer.measure_calls() - calls_before_4, 1)
+
+  // 5. Nested container (Wrap Row) as Position::Absolute with width:Auto, height:Auto, min_width=160 > cb_w=100
+  //    Two 70x20 items wrap to 2 lines (h=40) at w=100, but fit on 1 line (h=20) at min_width=160!
+  let c5 = tree.create_node(
+    style=@style.BoxStyle::default().with_size(
+      @style.Dimension::px(100.0),
+      @style.Dimension::px(100.0),
+    ),
+  )
+  let abs_wrap = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_position(@style.Position::Absolute)
+      .with_flex_wrap(@style.FlexWrap::Wrap)
+      .with_min_width(@style.Dimension::px(160.0)),
+  )
+  let w_a = tree.create_node(
+    style=@style.BoxStyle::default().with_size(
+      @style.Dimension::px(70.0),
+      @style.Dimension::px(20.0),
+    ),
+  )
+  let w_b = tree.create_node(
+    style=@style.BoxStyle::default().with_size(
+      @style.Dimension::px(70.0),
+      @style.Dimension::px(20.0),
+    ),
+  )
+  assert_true(tree.set_children(abs_wrap, [w_a, w_b]))
+  assert_true(tree.append_child(c5, abs_wrap))
+  ignore(
+    tree.compute_incremental(
+      c5,
+      @style.AvailableSpace::definite(100.0),
+      @style.AvailableSpace::definite(100.0),
+      solver,
+      measurer,
+    ),
+  )
+  assert_rect(tree.committed_frame(abs_wrap), 0.0, 0.0, 160.0, 20.0)
+
+  assert_true(tree.remove_node(c1))
+  assert_true(tree.remove_node(c2))
+  assert_true(tree.remove_node(c3))
+  assert_true(tree.remove_node(c4))
+  assert_true(tree.remove_node(c5))
+  assert_triple_clean(tree, rt, measurer)
+}
+
+///|
+test "M-02 DEF-05 regression: Auto-width Row/Column consistent parent_width across sizing, baseline, text MeasureCache, and definite-width non-regression" {
+  let rt = @delta.Runtime::new()
+  let tree = @tree.LayoutTree::new(rt)
+  let solver = @flex.FlexSolver::new()
+  let measurer = @text.VirtualTextMeasurer::new()
+  let ts = @text.TextStyle::default()
+    .with_font_size(16.0)
+    .with_line_height(@text.LineHeight::px(20.0))
+
+  // 1. DEF-05a: Auto-width Row(AlignItems::Baseline) > [Box(100x60, pad.top=20%) > Text("A"), Text("B")]
+  //    Container width is Auto (node_inner_w == None), so % padding on Box resolves consistently to 0.0 across
+  //    ALL stages: Box.padding.top == 0.0, box0_y + box0_bl == row_bl == tb_y + tb_bl!
+  let row_bl = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_flex_direction(@style.FlexDirection::Row)
+      .with_align_items(@style.AlignItems::Baseline),
+  )
+  let box0 = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_size(@style.Dimension::px(100.0), @style.Dimension::px(60.0))
+      .with_padding(
+        @style.LengthPercentageEdges::new(
+          @style.LengthPercentage::percent(0.2),
+          @style.LengthPercentage::zero(),
+          @style.LengthPercentage::zero(),
+          @style.LengthPercentage::zero(),
+        ),
+      )
+      .with_align_items(@style.AlignItems::FlexStart),
+  )
+  let ta = tree.create_text_node("A", text_style=ts)
+  let tb = tree.create_text_node("B", text_style=ts)
+  assert_true(tree.append_child(box0, ta))
+  assert_true(tree.set_children(row_bl, [box0, tb]))
+  ignore(
+    tree.compute_incremental(
+      row_bl,
+      @style.AvailableSpace::max_content(),
+      @style.AvailableSpace::max_content(),
+      solver,
+      measurer,
+    ),
+  )
+  let f_row_bl = tree.committed_frame(row_bl).unwrap()
+  let f_box0 = tree.committed_frame(box0).unwrap()
+  let f_tb = tree.committed_frame(tb).unwrap()
+  let rbl = f_row_bl.first_baseline().unwrap()
+  assert_approx(f_box0.padding().top(), 0.0)
+  assert_approx(f_box0.rect().y() + f_box0.first_baseline().unwrap(), rbl)
+  assert_approx(f_tb.rect().y() + f_tb.first_baseline().unwrap(), rbl)
+  assert_eq(measurer.measure_calls(), 2)
+
+  // 2. DEF-05b: Auto-width Row > Text("Hello world", padding=20%)
+  //    Consistent parent_width=None => padding=0.0 across sizing & PerformLayout,
+  //    outer=88x20, content_size=(88, 20), and single MeasureCache hit (+1 call)!
+  let calls_before_5b = measurer.measure_calls()
+  let row_txt = tree.create_node(
+    style=@style.BoxStyle::default().with_align_items(
+      @style.AlignItems::FlexStart,
+    ),
+  )
+  let txt_pct = tree.create_text_node(
+    "Hello world",
+    text_style=ts,
+    style=@style.BoxStyle::default().with_padding(
+      @style.LengthPercentageEdges::uniform(
+        @style.LengthPercentage::percent(0.2),
+      ),
+    ),
+  )
+  assert_true(tree.append_child(row_txt, txt_pct))
+  ignore(
+    tree.compute_incremental(
+      row_txt,
+      @style.AvailableSpace::max_content(),
+      @style.AvailableSpace::max_content(),
+      solver,
+      measurer,
+    ),
+  )
+  let f_tp = tree.committed_frame(txt_pct).unwrap()
+  assert_rect(Some(f_tp), 0.0, 0.0, 88.0, 20.0)
+  assert_approx(f_tp.padding().left(), 0.0)
+  assert_approx(f_tp.content_size().width(), 88.0)
+  assert_approx(f_tp.content_size().height(), 20.0)
+  assert_eq(measurer.measure_calls() - calls_before_5b, 1)
+
+  // 3. Column(width: Auto) with % border + % padding text leaf and nested child box
+  let calls_before_col = measurer.measure_calls()
+  let col_auto = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_flex_direction(@style.FlexDirection::Column)
+      .with_align_items(@style.AlignItems::FlexStart),
+  )
+  let col_txt = tree.create_text_node(
+    "Hello world",
+    text_style=ts,
+    style=@style.BoxStyle::default()
+      .with_padding(
+        @style.LengthPercentageEdges::uniform(
+          @style.LengthPercentage::percent(0.15),
+        ),
+      )
+      .with_border(
+        @style.LengthPercentageEdges::uniform(
+          @style.LengthPercentage::percent(0.05),
+        ),
+      ),
+  )
+  assert_true(tree.append_child(col_auto, col_txt))
+  ignore(
+    tree.compute_incremental(
+      col_auto,
+      @style.AvailableSpace::max_content(),
+      @style.AvailableSpace::max_content(),
+      solver,
+      measurer,
+    ),
+  )
+  let f_ct = tree.committed_frame(col_txt).unwrap()
+  assert_rect(Some(f_ct), 0.0, 0.0, 88.0, 20.0)
+  assert_approx(f_ct.padding().left(), 0.0)
+  assert_approx(f_ct.border().left(), 0.0)
+  assert_approx(f_ct.content_size().width(), 88.0)
+  assert_approx(f_ct.content_size().height(), 20.0)
+  assert_eq(measurer.measure_calls() - calls_before_col, 1)
+
+  // 4. Non-regression: Definite-width Row (width=200, AlignItems::Baseline) with % padding child box
+  //    AND grandchildren inside Auto-width parent's definite-size child still resolve % against child's inner width!
+  let def_row = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_width(@style.Dimension::px(200.0))
+      .with_align_items(@style.AlignItems::Baseline),
+  )
+  let def_box = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_size(@style.Dimension::px(100.0), @style.Dimension::px(60.0))
+      .with_padding(
+        @style.LengthPercentageEdges::new(
+          @style.LengthPercentage::percent(0.1),
+          @style.LengthPercentage::zero(),
+          @style.LengthPercentage::zero(),
+          @style.LengthPercentage::zero(),
+        ),
+      )
+      .with_align_items(@style.AlignItems::FlexStart),
+  )
+  let def_ta = tree.create_text_node("A", text_style=ts)
+  let def_tb = tree.create_text_node("B", text_style=ts)
+  assert_true(tree.append_child(def_box, def_ta))
+  assert_true(tree.set_children(def_row, [def_box, def_tb]))
+  ignore(
+    tree.compute_incremental(
+      def_row,
+      @style.AvailableSpace::definite(200.0),
+      @style.AvailableSpace::max_content(),
+      solver,
+      measurer,
+    ),
+  )
+  let f_dr = tree.committed_frame(def_row).unwrap()
+  let f_db = tree.committed_frame(def_box).unwrap()
+  let f_dtb = tree.committed_frame(def_tb).unwrap()
+  // 10% of definite 200 = 20px padding.top! And baselines MUST align identically!
+  assert_approx(f_db.padding().top(), 20.0)
+  assert_approx(
+    f_db.rect().y() + f_db.first_baseline().unwrap(),
+    f_dr.first_baseline().unwrap(),
+  )
+  assert_approx(
+    f_dtb.rect().y() + f_dtb.first_baseline().unwrap(),
+    f_dr.first_baseline().unwrap(),
+  )
+  assert_approx(f_dtb.rect().y(), 20.0)
+
+  assert_true(tree.remove_node(row_bl))
+  assert_true(tree.remove_node(row_txt))
+  assert_true(tree.remove_node(col_auto))
+  assert_true(tree.remove_node(def_row))
+  assert_triple_clean(tree, rt, measurer)
+}
