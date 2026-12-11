@@ -124,3 +124,75 @@
 - **本轮用量**：无
 - **活动墙钟**：约 5 分钟
 - **下一步**：交由主 agent 派发 Cycle 1 验收者对 `M-01` 进行独立复验。
+
+---
+
+## Cycle 1 · 主 agent（核对工作者交付并派发 Cycle 1 验收者）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已核对 `M-01 Step 1` 工作者交付完整（代码检查点 `495b51ed8a0373c29862bdc8a675cda6ee47a8fc` 与文档证据检查点 `c05c2de` 均已推送至 `origin/layout-arena-tree`，工作区干净，`M-01` 已标 `待审`，验收记录末尾已写「工作者提案」），现派发 Cycle 1 验收者在干净克隆上独立复验。
+- **上一轮预期核对**：无（本圈预期由独立验收者核对）。
+- **本轮预期与预计投入**：预计验收者在约 2.5–4 分钟内于干净克隆上完成 Cycle 1 独立复验并给出二元结论。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-arena-tree/layout-arena-tree-acceptance.md`、`docs/layout-arena-tree/evidence/cycle-1/`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待 Cycle 1 验收者返回结论。
+
+
+---
+
+## Cycle 1 · 验收者（`M-01 Step 1` 独立验收）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`不接受`（在代码检查点 `495b51ed8a0373c29862bdc8a675cda6ee47a8fc` 干净克隆上标准 CI 门禁与静态隔离全绿，但对抗性审查检出范围内阻塞实现缺陷 `DEF-01`：`bind_children` 在非 1:1 脱节状态下继续对 `RxList` 执行 `Reorder`/`Splice` 时静默破坏子节点顺序；`M-01` 恢复为 `开放`，`R-03` 保持 `开放`，`cycle` 推进至 `1/5`，`progress` 追加实测值 `3`，`next-step` 保持 `M-01 Step 1`）。
+- **上一轮预期核对**：
+  - 预期 1（`d1` 独立评审 / Cycle 1 推进预期 1：`src/tree/` 完成 `M-01` 全部功能与测试、同步 `.mbti` 后 `bash scripts/ci.sh` 三后端全绿零警告）：**命中**（干净克隆 `495b51ed8a0373c29862bdc8a675cda6ee47a8fc` 运行 `bash scripts/ci.sh` 在 `native`/`js`/`wasm-gc` 均 `65/65` 通过、0 警告、`.mbti` 零漂移；证据：`docs/layout-arena-tree/evidence/cycle-1/acceptor-verify.txt`）。
+  - 预期 2（`d1` 独立评审 / Cycle 1 推进预期 2：零 `extern`、路径隔离校验全通过、`moon.pkg` 仅依赖 4 包且 `R-03` 具备退休证据）：**未命中**（静态隔离与依赖边界全部通过，但对抗性审查在 `bind_children` 脱节增量同步路径复现 5/5 阻塞失败 `DEF-01`，其中 `repro 3`/`repro 4` 直接命中 `R-03` 提前手动 `remove_node` + `RxList` 5 类 `ListPatch` 交错场景，`R-03` 尚不可退休；证据：`docs/layout-arena-tree/evidence/cycle-1/acceptor-verify.txt`）。
+  - 预期 3（预计投入：工作者 4–6 分钟、验收者 2.5–4 分钟）：工作者实测约 5 分钟、验收者实测约 4 分钟；但因主要推进预期 2 未命中，按「可核对的预期」不判投入预期完全准确。
+  - 偏离核对：工作者与前序独立评审均无偏离记录。
+- **本轮预期与预计投入**：
+  - 推进预期 1：`DEF-01` 彻底闭合——干净克隆上全部 5 组原复现场景及扩展脱节矩阵测试（过滤脱节、提前 `remove_node`/子 `OwnerScope::dispose()`、外部手动改树含同长度脱节、跨父偷取、`QueueScheduler` 延迟脱节 × 5 类 `ListPatch`，以及 `R-03` 压测顺序断言）全部通过，且 1:1 正常路径保持 `O(|Δ|)` 与兄弟节点不重建；
+  - 推进预期 2：`M-01` 全部门禁（`bash scripts/ci.sh` 三后端全绿零警告、零 `extern`、路径隔离与 `.deps/delta` 零改动）通过，无新阻塞缺陷，`M-01` 标为 `已完成` 并退休 `R-03`（`remaining-milestones` 降至 `2`）；
+  - 预计投入：工作者续用修复与补测约 `2–4 分钟`，Cycle 2 验收者干净克隆复验约 `2–3 分钟`。
+- **偏离说明**：无。
+- **证据位置**：
+  - `docs/layout-arena-tree/evidence/cycle-1/acceptor-verify.txt`
+  - `docs/layout-arena-tree/layout-arena-tree-acceptance.md`
+  - `docs/layout-arena-tree/layout-arena-tree.md`（状态头 `cycle: 1/5`、`progress: 3, 3`、`M-01` 恢复 `开放`）
+- **本轮用量**：无
+- **活动墙钟**：约 4 分钟
+- **下一步**：主 agent 按 `不接受`（同一步 `M-01 Step 1`）续用同一工作者，转述验收记录「下一步要达成的结果」与「未闭合缺陷（`DEF-01`）」修复并补测后再行 Cycle 2 验收。
+
+---
+
+## Cycle 2 · 主 agent（处理 Cycle 1 不接受结论并续用工作者修复 `DEF-01`）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：Cycle 1 验收结论为 `不接受`（检出范围内阻塞实现缺陷 `DEF-01`：`bind_children` 脱节态下 `Reorder`/`Splice` 未检测脱节静默错排，`M-01` 恢复为 `开放`，`cycle: 1/5`）；现按「派发一步」规则第 1 次续用同一 `M-01 Step 1` 工作者，转述验收记录「未闭合缺陷（`DEF-01`）」与「下一步要达成的结果」。
+- **上一轮预期核对**：Cycle 1 验收者实测墙钟约 4 分钟，精准拦截 `DEF-01`（`M-01` 推进预期未命中，按规程进入同一步续用修复）。
+- **本轮预期与预计投入**：沿用验收记录写入的 Cycle 2 预期（工作者续用约 2–4 分钟闭合 `DEF-01`、补齐脱节矩阵与 `R-03` 顺序断言、推送检查点并重新标 `M-01` 为 `待审`）。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-arena-tree/layout-arena-tree-acceptance.md`、`docs/layout-arena-tree/evidence/cycle-1/acceptor-verify.txt`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待续用的 `M-01 Step 1` 工作者完成修复并返回。
+
+---
+
+## Cycle 2 · 工作者（续做 `M-01 Step 1`：修复 `DEF-01`）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已按先红后绿流程闭合 `DEF-01`——先建立 5 组原复现、`4 类脱节源 × 5 类 ListPatch` 完整矩阵与 `R-03` 顺序等价断言确认 3 组测试先红，再在 `NodeSlot` 引入 `children_synced : Bool` 状态维度并在底层拓扑写原语统一失效、仅在 `bind_children`/`apply_children_patches` 精确 1:1 同步时置 `true`，同时补齐白盒 `children_synced` 跃迁与双向链表自洽断言；`bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端全部 `68/68` 通过且零警告，零 `extern` 与路径隔离通过，已将 `M-01` 重新标为 `待审` 并提交推送检查点。
+- **上一轮预期核对**：本角色为工作者，不作最终判定（对照 Cycle 2 预期已完成全部修复、补测与门禁自检，交由 Cycle 2 验收者干净克隆独立判定）。
+- **本轮预期与预计投入**：已于「工作者提案」建议验收通过 `M-01` 并退休 `R-03` 后进入 `M-02 Step 1`。
+- **偏离说明**：无。
+- **证据位置**：
+  - 修复检查点提交：`04345415addc4a4fef6e68b8ee0011d10d4f846e`
+  - `docs/layout-arena-tree/evidence/cycle-2/def01-red.txt`
+  - `docs/layout-arena-tree/evidence/cycle-2/ci.txt`
+  - `docs/layout-arena-tree/evidence/cycle-2/isolation-check.txt`
+  - `docs/layout-arena-tree/layout-arena-tree-acceptance.md`（「工作者提案」段）
+- **本轮用量**：无
+- **活动墙钟**：约 3 分钟
+- **下一步**：交由主 agent 派发 Cycle 2 验收者在干净克隆上复验 `DEF-01` 与 `M-01`。

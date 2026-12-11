@@ -1,0 +1,74 @@
+=== Cycle 1 Independent Acceptance Verification ===
+Verified commit: 495b51ed8a0373c29862bdc8a675cda6ee47a8fc (clean clone /tmp/verify-layout-arena-tree-c1)
+
+--- 1. Standard M-01 Gates on Clean Clone ---
+bash scripts/ci.sh: PASS (native 65/65, js 65/65, wasm-gc 65/65, 0 warnings, .mbti clean)
+extern scan src/tree: PASS (0 matches)
+path isolation ec7f8eb..495b51e: PASS (only src/tree/*)
+path isolation 495b51e..c05c2de: PASS (only docs/layout-arena-tree/*)
+.deps/delta git status: PASS (clean)
+
+--- 2. Adversarial Repro for DEF-01 (run on clean clone 495b51e) ---
+[fluxionlab/layout] test tree/acceptor_repro_test.mbt:2 ("repro 1: RxList with invalid handle followed by reposition corrupts child order") failed: src/tree/acceptor_repro_test.mbt:15:5-15:45@fluxionlab/layout FAILED: `[{ index: 2, generation: 1 }, { index: 1, generation: 1 }] != [{ index: 1, generation: 1 }, { index: 2, generation: 1 }]`
+diff:
+[{ index: -2 +1, generation: 1 }, { index: -1 +2, generation: 1 }]
+[fluxionlab/layout] test tree/acceptor_repro_test.mbt:21 ("repro 2: RxList with invalid handle followed by Splice inserts at wrong index") failed: src/tree/acceptor_repro_test.mbt:36:5-36:51@fluxionlab/layout FAILED: `[
+  { index: 1, generation: 1 },
+  { index: 2, generation: 1 },
+  { index: 4, generation: 1 },
+  { index: 3, generation: 1 },
+] != [
+  { index: 1, generation: 1 },
+  { index: 4, generation: 1 },
+  { index: 2, generation: 1 },
+  { index: 3, generation: 1 },
+]`
+diff:
+[
+  { index: 1, generation: 1 },
+  { index: -2 +4, generation: 1 },
+  { index: -4 +2, generation: 1 },
+  { index: 3, generation: 1 },
+]
+[fluxionlab/layout] test tree/acceptor_repro_test.mbt:42 ("repro 3: early manual remove_node followed by RxList reposition/swap/reorder corrupts sibling order") failed: src/tree/acceptor_repro_test.mbt:60:5-60:48@fluxionlab/layout FAILED: `[
+  { index: 3, generation: 1 },
+  { index: 4, generation: 1 },
+  { index: 2, generation: 1 },
+] != [
+  { index: 2, generation: 1 },
+  { index: 3, generation: 1 },
+  { index: 4, generation: 1 },
+]`
+diff:
+[
+  { index: -3 +2, generation: 1 },
+  { index: -4 +3, generation: 1 },
+  { index: -2 +4, generation: 1 },
+]
+[fluxionlab/layout] test tree/acceptor_repro_test.mbt:66 ("repro 4: early manual remove_node followed by RxList swap & explicit reorder corrupts sibling order") failed: src/tree/acceptor_repro_test.mbt:81:5-81:48@fluxionlab/layout FAILED: `[
+  { index: 3, generation: 1 },
+  { index: 2, generation: 1 },
+  { index: 4, generation: 1 },
+] != [
+  { index: 2, generation: 1 },
+  { index: 3, generation: 1 },
+  { index: 4, generation: 1 },
+]`
+diff:
+[
+  { index: -3 +2, generation: 1 },
+  { index: -2 +3, generation: 1 },
+  { index: 4, generation: 1 },
+]
+[fluxionlab/layout] test tree/acceptor_repro_test.mbt:90 ("repro 5: external remove_child desync followed by swap corrupts sibling order") failed: src/tree/acceptor_repro_test.mbt:104:5-104:48@fluxionlab/layout FAILED: `[{ index: 3, generation: 1 }, { index: 2, generation: 1 }] != [
+  { index: 2, generation: 1 },
+  { index: 1, generation: 1 },
+  { index: 3, generation: 1 },
+]`
+diff:
+[
+  { index: -3 +2, generation: 1 },
+  { index: -2 +1, generation: 1 },
+  +{ index: 3, generation: 1 },
+]
+Total tests: 16, passed: 11, failed: 5.
