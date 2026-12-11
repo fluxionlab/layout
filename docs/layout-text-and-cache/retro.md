@@ -230,3 +230,56 @@
 - **本轮用量**：无
 - **活动墙钟**：约 5 分钟
 - **下一步**：交由主 agent 派发 Cycle 2「验收者」在干净克隆上独立核验 `M-02` 与 `R-03`。
+
+---
+
+## Cycle 2 · 主 agent（核对工作者交付并派发 Cycle 2 验收者）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已核对 `M-02 Step 1` 工作者交付完整（代码检查点 `290cb92f8c409192e54be04cbd7146b480e4a551` 与文档证据检查点 `77dadabadf83fa1d65842a4865a0ec5f17ad1bb9` 均已推送至 `origin/layout-text-and-cache`，工作区干净，`M-02` 已标 `待审`，验收记录末尾已写「工作者提案」），现派发 Cycle 2 验收者在干净克隆上独立复验。
+- **上一轮预期核对**：无（本圈预期由独立验收者核对）。
+- **本轮预期与预计投入**：预计验收者在约 2–3 分钟内于干净克隆上完成 Cycle 2 独立复验并给出二元结论。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-text-and-cache/layout-text-and-cache-acceptance.md`、`docs/layout-text-and-cache/evidence/cycle-2/`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待 Cycle 2 验收者返回结论。
+
+---
+
+## Cycle 2 · 验收者（`M-02 Step 1` 独立核验与 `R-03` 退休）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`接受`（`M-02` 已由 `待审` 转为 `已完成`，`R-03` 已退休，`milestones: 2/3`，`risks: 3/4`，`current-milestone: M-03`，`cycle: 2/5`，`progress: remaining-milestones(down): 3, 2, 1`，`next-step` 推进至 `M-03 Step 1`）。
+- **上一轮预期核对**：
+  - 预期 1（`M-02 Step 1` 完成 `MeasureCache` 与 `ShapedTextId` 互斥去重退役账本交付及 `.mbti` 同步，三后端 `bash scripts/ci.sh` 全绿且零越界文件、零 `extern` 声明）：**命中**（在独立临时干净克隆 `77dadab` / 代码提交 `290cb92` 上运行 `bash scripts/ci.sh`，三后端均为 `45/45` 通过、0 警告、`.mbti` 零漂移、墙钟 3s；`grep -rnE '\bextern\b' src/text` 0 匹配；`src/text/moon.pkg` 仅导入 `geom`/`style`；相对基线 `c2dd7f2` 0 越界文件；`.deps/delta` 0 改动；证据：`docs/layout-text-and-cache/evidence/cycle-2/acceptance-verify.txt`）。
+  - 预期 2（新增确定性正反对照、4 类溢出/临界带重复查询切片及含 `B-01` 场景与 >= 200 步伪随机交错的状态机测试全部通过，由验收者在干净克隆上独立复验零早释/零泄漏/零重复释放并确认 `R-03` 退休）：**命中**（11 项新增黑盒/白盒测试逐项核对覆盖 `M-02` 全部完成条件；额外在临时干净克隆追加 4 组独立对抗性探针——跨轴溢出与零上浮矩阵、`font_size=0`/净化 `NaN`/`Inf`/`-10` 与 `1.1e8` 超大坐标量级、`strict_abort=true` 500 步 `cap=1` 压测 + 跨键同 ID 撤销待退役、以及 9 组尾随/前导空格×6 样式×21 宽阶梯冷暖一致性扫描——三后端 24/24 全部通过，确认 `R-03` 退休；证据：`docs/layout-text-and-cache/evidence/cycle-2/acceptance-verify.txt`）。
+  - 预期 3（`M-02` 在 Cycle 2 验收通过转为 `已完成`，`risks` 推进至 `3/4`，`remaining-milestones(down)` 推进至 `1`）：**命中**（本圈验收通过并已落盘状态头、风险表与里程碑状态）。
+  - 预计投入核对：预计工作者 4–6 分钟 + 验收者 2–3 分钟；实测工作者约 5 分钟 + 验收者约 3 分钟，准确命中。
+- **本轮预期与预计投入**：
+  - 预期 1：`M-03 Step 1` 完成 `origin/main` 普通合并（无 rebase）、本地全量三后端 `bash scripts/ci.sh` 全绿与 PR 合入 `main`（`MERGED`），无源码/接口冲突且提交证据与提案完整；
+  - 预期 2：Cycle 3 验收者在临时干净克隆的 `origin/main`（`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）独立运行 `bash scripts/ci.sh` 三后端零警告全绿，并核实 `<merge_commit>^1..<merge_commit>` 严格限于 `src/text/` 与 `docs/layout-text-and-cache/`、零 `extern`、`.deps/delta` 零改动；
+  - 预期 3：`M-03` 在 Cycle 3 验收通过转为 `已完成`，`R-04` 退休（`risks: 4/4`、`milestones: 3/3`），进度量 `remaining-milestones(down)` 归 `0`，任务状态转为 `已完成`；
+  - 预计投入：工作者约 2–4 分钟（1 步）+ 验收者约 2–3 分钟（Cycle 3 `origin/main` 干净克隆独立终验）。
+- **偏离说明**：无（Cycle 2 工作者、此前独立评审及本圈验收者均无偏离）。
+- **证据位置**：
+  - `docs/layout-text-and-cache/evidence/cycle-2/acceptance-verify.txt`
+  - `docs/layout-text-and-cache/layout-text-and-cache-acceptance.md`
+  - `docs/layout-text-and-cache/layout-text-and-cache.md`
+- **本轮用量**：无
+- **活动墙钟**：约 3 分钟
+- **下一步**：主 agent 派发新工作者执行 `M-03 Step 1`（见状态头 `next-step` 与验收记录「下一步要达成的结果」）。
+
+---
+
+## Cycle 3 · 主 agent（处理 Cycle 2 结论并派发工作者 `M-03 Step 1`）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：Cycle 2 验收结论为 `接受`（`M-02` 已标 `已完成`，`R-03` 已退休，`milestones: 2/3`，`risks: 3/4`，`cycle: 2/5`，`progress: remaining-milestones(down): 3, 2, 1`）；已核对状态头与验收记录「下一步要达成的结果」完全一致，现新起工作者执行 `M-03 Step 1`（派发时间：2026-12-11T15:42Z）。
+- **上一轮预期核对**：Cycle 2 验收者 3/3 预期全部命中（耗时 ~3 分钟，符合预计 2–3 分钟）。
+- **本轮预期与预计投入**：沿用验收记录写入的 Cycle 3 预期（工作者约 2–4 分钟完成 `origin/main` 合并、本地全量 `bash scripts/ci.sh`、PR 创建与合入 `main`、提交检查点并将 `M-03` 标为 `待审`）。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-text-and-cache/layout-text-and-cache-acceptance.md`、`docs/layout-text-and-cache/evidence/cycle-2/acceptance-verify.txt`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待工作者完成 `M-03 Step 1` 返回。
