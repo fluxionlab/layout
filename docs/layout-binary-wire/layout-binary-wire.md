@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 0/3
-cycle: 0/3
-current-milestone: M-01
-milestones: 0/2
-risks: 2/3
-progress: remaining-milestones(down): 2
+cycle: 1/3
+current-milestone: M-02
+milestones: 1/2
+risks: 3/3
+progress: remaining-milestones(down): 2, 1
 reentries: 0
-next-step: M-01 / Step 1
+next-step: M-02 / Step 1
 ```
 
 # 设计文档：layout-binary-wire
@@ -128,7 +128,7 @@ next-step: M-01 / Step 1
 |---|---|---|---|---|
 | R-01 | 已退休 | MoonBit 1.0 `Double::reinterpret_as_uint64`/`UInt64::reinterpret_as_double` 与 `FixedArray::unsafe_write_uint*_le` 在 `native`/`js`/`wasm-gc` 三后端对次正规数（`5e-324`）、千万级大坐标（`1.0e7 + 0.125`）及原始 `UInt64` NaN/Inf 掩码是否逐比特一致且 `--deny-warn` 零警告 | D-02、D-03、D-04 | 立项期已通过三后端实测实验（`docs/layout-binary-wire/evidence/d0/wire-primitives-exp.txt`，`native`/`js`/`wasm-gc` 均 `--deny-warn` 零警告、`3/3` 全绿）退休。 |
 | R-02 | 已退休 | `#derive(Eq, Debug) pub suberror WireError` 跨包黑盒模式匹配、`Int64` 长度溢出防 32 位回绕与 16/16/152 字节对齐公式在三后端是否零警告成立 | D-02、D-04 | 立项期已通过三后端实测实验（`docs/layout-binary-wire/evidence/d0/wire-primitives-exp.txt`）退休。 |
-| R-03 | 开放 | 包内私有 `ByteSource` 共享解码核（同时支持 `BytesView` 与 `ArrayView[Byte]`）与 `WireEncoder` 1,000 帧稳态零重分配在真实 `fluxionlab/layout/wire` 子包下三后端 `--deny-warn` 编译、`update-mbti.sh` 产物与测试表现 | D-03、D-04 | 在 `M-01 / Step 1` 端到端竖切实现并运行 `bash scripts/ci.sh` 实测消除；若私有 trait 针对 `BytesView`/`ArrayView[Byte]` 触发 MoonBit 孤儿 impl 或 `--deny-warn` 限制，分支方案为使用无分配内部封装结构（`struct ByteSliceView` 枚举包装 `BytesView` / `ArrayView[Byte]`）共享唯一解码函数，仍保持零副本与零额外分配。 |
+| R-03 | 已退休 | 包内私有 `ByteSource` 共享解码核（同时支持 `BytesView` 与 `ArrayView[Byte]`）与 `WireEncoder` 1,000 帧稳态零重分配在真实 `fluxionlab/layout/wire` 子包下三后端 `--deny-warn` 编译、`update-mbti.sh` 产物与测试表现 | D-03、D-04 | 已在 `M-01 / Step 1` 端到端实现并经 Cycle 1 独立验收在干净克隆上通过 `bash scripts/ci.sh` 三后端 `--deny-warn` `34/34` 全绿、`.mbti` 零漂移与对抗性测试实测退休（证据：`docs/layout-binary-wire/evidence/cycle-1/acceptance-c1-verify.txt`）。 |
 
 ## 5. 验收契约
 
@@ -173,7 +173,7 @@ next-step: M-01 / Step 1
 
 ### M-01（竖切核心：`src/wire/` 8 字节自然对齐二进制协议、`WireEncoder`、安全解码与三后端测试矩阵）
 
-- **状态**：`待审`
+- **状态**：`已完成`
 - **前置里程碑**：无
 - **覆盖要求**：核心目标 1、核心目标 2、核心目标 3（分支验证部分）、REQ-01、REQ-02、REQ-03、REQ-04、REQ-05
 - **可观察结果**：

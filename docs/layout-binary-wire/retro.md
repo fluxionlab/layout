@@ -70,3 +70,52 @@
 - **本轮用量**：无
 - **活动墙钟**：约 4 分钟
 - **下一步**：提交文档记录并推送 `origin layout-binary-wire`，由主 agent 派发 Cycle 1 独立验收者。
+
+---
+
+## Cycle 1 派发验收者前 · 主 agent
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：核对工作者已完成 `M-01 / Step 1` 检查点提交与推送（`2db39cb`、`fbbcd07`）并写入「工作者提案」，工作区干净，现派发 Cycle 1 独立验收者（模型 Gemini 4 Neon / High）。
+- **上一轮预期核对**：无（由独立验收者核对本圈预期）。
+- **本轮预期与预计投入**：预计验收者在干净克隆上完成 Cycle 1 独立复验约 `2–3` 分钟。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-binary-wire/layout-binary-wire-acceptance.md`、`docs/layout-binary-wire/evidence/cycle-1/m01-step1-ci.txt`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待 Cycle 1 验收者返回结论。
+
+---
+
+## Cycle 1 · 验收者
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`接受`（`M-01` 标记为 `已完成`，`R-03` 标记为 `已退休`，实现缺陷 `0`、验证缺口 `0`；进度量 `remaining-milestones(down)` 记为 `1`，`cycle` 推进至 `1/3`，`current-milestone` 切换为 `M-02`，`next-step` 设为 `M-02 / Step 1`）。
+- **上一轮预期核对**：
+  - 预期 1（`src/wire/` 源码、`.mbti` 与测试矩阵提交推送至 `origin layout-binary-wire`，干净克隆运行 `bash scripts/ci.sh` 三后端零警告 100% 通过且既有 `25` 项零退化）：**命中**（独立干净克隆 `fbbcd07` 运行 `bash scripts/ci.sh` 在 `native`/`js`/`wasm-gc` 均 `34/34` 通过、0 警告、`.mbti` 零漂移、`.deps/delta` 零改动，证据：`docs/layout-binary-wire/evidence/cycle-1/acceptance-c1-verify.txt`）。
+  - 预期 2（满足 `M-01` 全部 5 项不变量与 4 项量反映不了的完成条件、路径变更严格限于 `src/wire/` 与 `docs/layout-binary-wire/` 且零 `extern "`）：**命中**（经源码逐行审查、路径隔离与依赖检查、三后端额外对抗性边界测试、`WireError` 外部伪造封装拒绝探针 Error `[4036]` 及 3 组故障注入变异测试全部转红核验成立，证据：`docs/layout-binary-wire/evidence/cycle-1/acceptance-c1-verify.txt`）。
+  - 预期 3（风险 `R-03` 在三后端实测退休，`M-01` 达到 `已完成`）：**命中**（`priv trait ByteSource` 零副本共享解码核与 1,000 帧稳态零重分配 `WireEncoder` 三后端实测全绿，`R-03` 退休、`risks` 达 `3/3`；估算核对：工作者实际 `4` 分钟、验收者实际约 `3` 分钟，均命中 `4–6` / `2–3` 分钟预期且 `M-01` 1 圈收敛）。
+- **本轮预期与预计投入**：
+  - 预期 1：`M-02 / Step 1` 同步最新 `origin/main`（`merge` 非 `rebase`）、本地全量 `bash scripts/ci.sh` 通过并经 GitHub PR 将 `layout-binary-wire` 合入 `main`（`gh pr view` 为 `MERGED`）；
+  - 预期 2：Cycle 2 验收者在临时目录干净克隆 `origin/main` 运行 `bash scripts/ci.sh` 三后端零警告 100% 通过；
+  - 预期 3：`<merge_commit>^1..<merge_commit>` 严格仅含 `src/wire/` 与 `docs/layout-binary-wire/`，零 `extern "`、`.deps/delta` 零改动，`M-02` 达到 `已完成` 且任务状态头转入 `已完成`；
+  - 预计投入：工作者 `M-02 / Step 1` 约 `3–4` 分钟，验收者 Cycle 2 约 `2–3` 分钟。
+- **偏离说明**：无（核对工作者与 `d0` 独立评审记录亦无偏离）。
+- **证据位置**：`docs/layout-binary-wire/evidence/cycle-1/acceptance-c1-verify.txt`、`docs/layout-binary-wire/layout-binary-wire.md`、`docs/layout-binary-wire/layout-binary-wire-acceptance.md`。
+- **本轮用量**：无
+- **活动墙钟**：约 3 分钟
+- **下一步**：主 agent 派发新工作者执行 `M-02 / Step 1`。
+
+---
+
+## Cycle 2 派发前 · 主 agent
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：收到 Cycle 1 验收结论 `接受`（`M-01` 已完成、`R-03` 已退休、`milestones: 1/2`、`risks: 3/3`、`cycle: 1/3`、`progress: remaining-milestones(down): 2, 1`），核对状态头与验收记录「下一步要达成的结果」完全一致，现派发新工作者（模型 Gemini 4 Neon / High）执行 `M-02 / Step 1`。
+- **上一轮预期核对**：Cycle 1 全部预期由独立验收者核对命中（证据：`docs/layout-binary-wire/evidence/cycle-1/acceptance-c1-verify.txt`）。
+- **本轮预期与预计投入**：按验收记录，预计工作者约 `3–4` 分钟完成 `M-02 / Step 1`（合并 `origin/main`、本地全量门禁、PR 合入 `main`、干净克隆自查与检查点提交）。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-binary-wire/layout-binary-wire-acceptance.md`、`docs/layout-binary-wire/evidence/cycle-1/acceptance-c1-verify.txt`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待工作者完成 `M-02 / Step 1`（或回复其提问）。
