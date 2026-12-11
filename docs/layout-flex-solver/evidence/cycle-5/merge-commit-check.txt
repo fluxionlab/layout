@@ -1,0 +1,49 @@
+=== pr-merge.json ===
+{"baseRefName":"main","headRefName":"layout-flex-solver","mergeCommit":{"oid":"e83777a628dda22fd32cab4b19a4c149e2b374c9"},"number":6,"state":"MERGED","url":"https://github.com/fluxionlab/layout/pull/6"}
+
+=== origin/main commit & parents ===
+e83777a628dda22fd32cab4b19a4c149e2b374c9
+commit=e83777a628dda22fd32cab4b19a4c149e2b374c9
+parents=223587c7531f6a2c379d7aa3469580dd5bb731ea 361e4ecf19de786de1b0ee894d6b1d3c5ee2d54e
+subject=Merge pull request #6 from fluxionlab/layout-flex-solver
+=== Path isolation on merge_commit^1..merge_commit ===
+docs/layout-flex-solver/evidence/cycle-1/accept-c1.txt
+docs/layout-flex-solver/evidence/cycle-1/c02-static.txt
+docs/layout-flex-solver/evidence/cycle-1/ci.txt
+docs/layout-flex-solver/evidence/cycle-2/accept-c2.txt
+docs/layout-flex-solver/evidence/cycle-2/c02-static.txt
+docs/layout-flex-solver/evidence/cycle-2/ci.txt
+docs/layout-flex-solver/evidence/cycle-2/red-repro.txt
+docs/layout-flex-solver/evidence/cycle-3/accept-c3.txt
+docs/layout-flex-solver/evidence/cycle-3/c02-static.txt
+docs/layout-flex-solver/evidence/cycle-3/ci.txt
+docs/layout-flex-solver/evidence/cycle-4/accept-c4.txt
+docs/layout-flex-solver/evidence/cycle-4/c02-static.txt
+docs/layout-flex-solver/evidence/cycle-4/ci.txt
+docs/layout-flex-solver/evidence/cycle-4/red-repro.txt
+docs/layout-flex-solver/evidence/cycle-5/c02-static.txt
+docs/layout-flex-solver/evidence/cycle-5/ci.txt
+docs/layout-flex-solver/evidence/d0/baseline-ci.txt
+docs/layout-flex-solver/evidence/d0/contract-slice-run.txt
+docs/layout-flex-solver/evidence/d0/review-d0-verify.txt
+docs/layout-flex-solver/evidence/d0/tree-seam-audit.txt
+docs/layout-flex-solver/evidence/d1/c02-qualification.txt
+docs/layout-flex-solver/evidence/d1/review-d1-verify.txt
+docs/layout-flex-solver/evidence/snapshots/design-d1/layout-flex-solver-review.md
+docs/layout-flex-solver/evidence/snapshots/design-d1/layout-flex-solver.md
+docs/layout-flex-solver/layout-flex-solver-acceptance.md
+docs/layout-flex-solver/layout-flex-solver-review.md
+docs/layout-flex-solver/layout-flex-solver-task.md
+docs/layout-flex-solver/layout-flex-solver.md
+docs/layout-flex-solver/retro.md
+src/flex/absolute.mbt
+src/flex/axis.mbt
+src/flex/flex.mbt
+src/flex/flex_test.mbt
+src/flex/flex_wbtest.mbt
+src/flex/moon.pkg
+src/flex/pkg.generated.mbti
+src/flex/sizing.mbt
+PASS: merge_commit^1..merge_commit contains only src/flex/ and docs/layout-flex-solver/
+=== .deps/delta status ===
+PASS: .deps/delta clean

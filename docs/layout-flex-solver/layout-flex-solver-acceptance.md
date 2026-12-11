@@ -60,4 +60,32 @@
 
 ## 工作者提案
 
-（待 `M-03 Step 1` 工作者填写）
+### 本步做了什么（`M-03 Step 1`）
+1. **普通合并最新 `origin/main`（禁用 rebase）**：在隔离 worktree `/Users/draco/Work/fluxionlab/layout/layout-flex-solver`（分支 `layout-flex-solver`）执行 `git fetch origin && git merge --no-edit origin/main`，将包含 Q-06（`src/grid/`）的最新 `origin/main`（`223587c`）以普通合并策略（`ort`）零冲突合入，生成合并提交 `9de0a12`（无 rebase 篡改历史）。
+2. **合并后本地全量门禁与静态隔离复验（`C-01` & `C-02`）**：
+   - 运行 `bash scripts/ci.sh`：`moon fmt --check`、`.mbti` 零漂移、`moon check --deny-warn` 三后端零警告、`moon test` 在 `native` / `js` / `wasm-gc` 三后端全部 **`144/144`** 通过（覆盖全部前置包、新合入 `src/grid/` 与 `src/flex/` 全部单测），输出留存至 `docs/layout-flex-solver/evidence/cycle-5/ci.txt`；
+   - 运行完整 `C-02` 静态隔离检查：`src/flex/` 全部 6 个 `.mbt` 文件全形态 `extern` 扫描 `0` 命中、`src/flex/moon.pkg` 导入严格在白名单内、`git diff --name-only origin/main..HEAD` 仅含 `src/flex/` 与 `docs/layout-flex-solver/`（`0` 越界）、`.deps/delta` 零改动，输出留存至 `docs/layout-flex-solver/evidence/cycle-5/c02-static.txt`。
+3. **推送分支并经 GitHub PR 正式合入 `main`**：
+   - 提交合并后证据检查点 `361e4ec` 并推送至 `origin layout-flex-solver`；
+   - 执行 `gh pr create --base main --head layout-flex-solver --fill` 创建 PR #6（`https://github.com/fluxionlab/layout/pull/6`），随即执行 `gh pr merge layout-flex-solver --merge` 正式合入 `main`，生成合并提交 `e83777a628dda22fd32cab4b19a4c149e2b374c9`；
+   - 留存 `gh pr view layout-flex-solver --json number,url,state,mergeCommit,baseRefName,headRefName` 输出至 `docs/layout-flex-solver/evidence/cycle-5/pr-merge.json`（核实 `state == "MERGED"`、`baseRefName == "main"`、`headRefName == "layout-flex-solver"`）。
+4. **交接前自查**：执行 `git fetch origin` 后核对 `origin/main` 已指向 `e83777a628dda22fd32cab4b19a4c149e2b374c9`（双亲 `223587c` 与 `361e4ec`，真实普通合并），且 `git diff --name-only e83777a628dda22fd32cab4b19a4c149e2b374c9^1..e83777a628dda22fd32cab4b19a4c149e2b374c9` 仅含 `src/flex/` 与 `docs/layout-flex-solver/`（`0` 越界），`.deps/delta` 零改动，证据留存至 `docs/layout-flex-solver/evidence/cycle-5/merge-commit-check.txt`。已将 `M-03` 标为 `待审`。
+
+### 实际投入
+- 活动墙钟：约 `2 分钟`（预计 `2–4 分钟`）；付费验证已用量：`0 美元`。
+
+### 对照预期的完成情况
+- **推进预期 1（普通合并最新 `origin/main`、经 PR 合入 `main`、`state == "MERGED"` 且 `<merge_commit>^1..<merge_commit>` 零越界/零 `extern`/`moon.pkg` 合规/`.deps/delta` 零改动）**：工作者本地复验与自查全部通过（PR #6 `MERGED`、合并提交 `e83777a` 零越界、`bash scripts/ci.sh` 三后端 `144/144` 全绿、`.deps/delta` 零改动），待 Cycle 5 独立验收者复核。
+- **质量预期 2（`origin/main` 临时干净克隆终验）**：已就绪待 Cycle 5 独立验收者在 `origin/main`（`e83777a`）独立临时干净克隆（`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）上执行最终核验。
+
+### 进度量的本步值及来源
+- 当前进度量：`remaining-milestones(down)` 仍为 **`1`**（`M-03` 已标 `待审`，尚待 Cycle 5 独立验收者核验后标为 `已完成` 并由验收者记录终值 `0`；来源：`docs/layout-flex-solver/layout-flex-solver.md` 圈计划表）。
+
+### 下一步提案及理由
+- 提请主 agent 派发 **Cycle 5 独立验收者** 在 `origin/main`（`e83777a628dda22fd32cab4b19a4c149e2b374c9`）独立 `/tmp` 干净克隆（设置 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）上完整核验 `C-01`、`C-02`（含 `<merge_commit>^1..<merge_commit>` 路径边界）与 `C-03`（PR #6 合并态与干净克隆 `bash scripts/ci.sh`）；若全部通过则退休最终风险 `R-05`、将 `M-03` 标为 `已完成` 并宣布任务 `已完成`。
+
+### 复评或换量提案
+- 无复评提案，无换量提案（`remaining-milestones(down)` 准确反映剩余唯一终验里程碑，所有设计决定与估算均正常成立）。
+
+### 向主 agent 提过的问题及得到的回答
+- 本步未向主 agent 提问（全部步骤、命令与合并口径在任务文档、设计文档与 Cycle 4 验收记录中均已明确无歧义）。
