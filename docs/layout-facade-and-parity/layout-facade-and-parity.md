@@ -1,13 +1,13 @@
 ```text
-status: 实现中
+status: 已完成
 design-round: 0/3
-cycle: 2/4
+cycle: 3/4
 current-milestone: M-03
-milestones: 2/3
-risks: 4/5
-progress: remaining-milestones(down): 3, 2, 1
+milestones: 3/3
+risks: 5/5
+progress: remaining-milestones(down): 3, 2, 1, 0
 reentries: 0
-next-step: M-03 Step 1：普通合并最新 origin/main（不用 rebase）、本地通过 bash scripts/ci.sh 与三后端 --release 及静态门禁、推送并经 gh pr create/merge --merge 合入 main、在 origin/main 独立干净克隆自查并标待审
+next-step: 已完成（全部里程碑已完成、全部风险已退休；交主 agent 补充终态总结、回推文档提交至 main 并执行队列接力）
 ```
 
 # 统一布局引擎门面与全栈跨模块一致性门禁（`layout-facade-and-parity` / Q-07）设计文档
@@ -166,7 +166,7 @@ next-step: M-03 Step 1：普通合并最新 origin/main（不用 rebase）、本
 | **R-02** | 已退休 | 仓库当前基线在三后端 debug 与 `--release` 下是否全绿、纯 MoonBit 扫描与 `.deps/delta` 是否干净 | `D-05`, `D-06` | **立项期已退休**：`evidence/d0/baseline-ci.txt` 与 `evidence/d0/pure-moonbit-qual.txt` 实测 `bash scripts/ci.sh` 144/144（`454 ms`）、三后端 `--release` 144/144（`74/139/89 ms`）、55 `.mbt` 0 `extern`（负向探针检出 2）、`.deps/delta` 0 改动。 |
 | **R-03** | 已退休 | `Flex <-> Grid <-> Block <-> Text` 4+ 层真实交替嵌套时，跨求解器 `ComputeSize` / `PerformLayout` 协商是否会触发冗余 `TextMeasurer::measure` 调用、基线偏移错误或 `LayoutCache` 误命中 | `D-02`, `D-03`, `D-06` | **Cycle 1（`M-01`）已退休**：干净克隆 `0c783db` 实跑 `src/facade_nesting_test.mbt`（5 层工作台零重复 `(text, constraint)` 塑形、`LayoutCache` 命中、UTF-16 代理对不切裂、退役归零）与 6 层交替嵌套独立对抗探针均 100% 通过，无需改动下层子包（证据：`evidence/cycle-1/acceptance-clean-clone.txt`）。 |
 | **R-04** | 已退休 | 5,000+ 节点树在 `RelayoutBoundary` 内更新 / `RxList` `splice`+`reorder` 时是否存在意外 `O(N)` 扫描，以及 2,000+ 轮 `Display` 切换与 `OwnerScope` 混合销毁在三后端 `--release` 下是否存在 `ShapedTextId` 或 `@delta` 订阅残留/超时 | `D-05`, `D-06` | **Cycle 2（`M-02`）已退休**：干净克隆 `7a1dabf` 实跑 `src/parity_stress_test.mbt`（`5,201` 节点 `RelayoutBoundary` 静态 `0` 访问 / 局部 `< 50` 访问 / 二进制往返 / `RxList` `splice`+`reorder` 且 `Remove` 严格先于 `Upsert`；`2,048` 轮混合卸载三重归零；四档高分屏无裂缝嵌套闭合，按 `D-06` 先红后绿修复 `src/flex/sizing.mbt` 与 `src/geom/pixel_grid.mbt` 两处 ULP 根因），三后端 debug 与 `--release`（`native 8.82s` / `js 0.81s` / `wasm-gc 0.71s`）均 `158/158` 全绿且通过 200 视口扫频与负原点/嵌套子树 splice 对抗探针（证据：`evidence/cycle-2/acceptance-clean-clone.txt`）。 |
-| **R-05** | 开放 | 分支合入 `origin/main` 后在全新独立干净克隆（外部 `DELTA_DIR`）上运行 `bash scripts/ci.sh` 与三后端 `--release` 测试是否存在路径假设、`.mbti` 漂移或并发合入冲突 | `D-06` | **消除里程碑：`M-03`**。普通合并 `origin/main` + PR 合入 + 验收者在独立临时克隆 `origin/main` 实跑全部门禁。触发分支：遇并发冲突按仓库规则解冲并重跑全量门禁后再合并。 |
+| **R-05** | 已退休 | 分支合入 `origin/main` 后在全新独立干净克隆（外部 `DELTA_DIR`）上运行 `bash scripts/ci.sh` 与三后端 `--release` 测试是否存在路径假设、`.mbti` 漂移或并发合入冲突 | `D-06` | **Cycle 3（`M-03`）已退休**：[PR #7](https://github.com/fluxionlab/layout/pull/7) 已以双父普通合并提交 `3dbf0b508af52fd1db133dd6d6e951f21e11f891`（父提交 `60ad0db` + `a7beab8`）合入 `main`，验收者在全新临时克隆 `origin/main`（`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）独立复跑 `bash scripts/ci.sh`（`4.145s`，三后端 `158/158`）、三后端 `--release`（`native 9.067s` / `js 0.842s` / `wasm-gc 0.728s`，均 `158/158`）与 `C-01`/`C-03` 全部静态门禁均 0 警告、0 泄漏、0 `extern`、0 `.mbti` 漂移、`.deps/delta` 与队列文档 0 改动（证据：`evidence/cycle-3/acceptance-clean-clone.txt`）。 |
 
 ## 5. 验收契约
 
@@ -265,7 +265,7 @@ next-step: M-03 Step 1：普通合并最新 origin/main（不用 rebase）、本
 
 ### M-03：普通合并 `origin/main`、PR 合入 `main` 与 `origin/main` 干净克隆独立终验
 
-- **状态**：待审
+- **状态**：已完成
 - **可观察结果**：
   - 分支 `layout-facade-and-parity` 普通合并最新 `origin/main`（不用 rebase），本地 `bash scripts/ci.sh`、三后端 `--release` `moon test` 与 `C-01`/`C-03` 静态检查全绿；
   - 推送分支并通过 `gh pr create --base main --head layout-facade-and-parity --fill` 与 `gh pr merge layout-facade-and-parity --merge` 正式合入 `main`；

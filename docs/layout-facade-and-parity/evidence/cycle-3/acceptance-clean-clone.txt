@@ -1,0 +1,75 @@
+=== Cycle 3 Independent Acceptor Clean-Clone Verification ===
+Timestamp: 2026-12-11T20:00:44Z
+Remote: git@github.com:fluxionlab/layout.git
+CloneDir: /tmp/layout-cycle3-accept-5uofI2
+DELTA_DIR: /Users/draco/Work/fluxionlab/delta
+
+Cloning into '/tmp/layout-cycle3-accept-5uofI2'...
+=== Cloned HEAD & Parents ===
+3dbf0b508af52fd1db133dd6d6e951f21e11f891
+3dbf0b508af52fd1db133dd6d6e951f21e11f891 60ad0dbdce1af151e6312b1c25a3a2b23e6e16e3 a7beab84177391721bec0f4d1f674be2e6a3057c
+
+=== Changed Files vs Baseline 60ad0db (excluding docs/layout-facade-and-parity/) ===
+M	README.mbt.md
+A	src/builders.mbt
+A	src/dispatcher.mbt
+A	src/dispatcher_wbtest.mbt
+A	src/engine.mbt
+A	src/facade_nesting_test.mbt
+M	src/flex/flex_test.mbt
+M	src/flex/sizing.mbt
+M	src/geom/geom_test.mbt
+M	src/geom/pixel_grid.mbt
+M	src/moon.pkg
+A	src/parity_stress_test.mbt
+M	src/pkg.generated.mbti
+A	src/reexports.mbt
+
+=== 1. bash scripts/ci.sh ===
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: ran 10 tasks, now up to date
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 26 tasks, now up to date
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 34 tasks, now up to date
+Finished. moon: ran 34 tasks, now up to date
+Finished. moon: ran 34 tasks, now up to date
+==> [4/6] Running test suite on native backend...
+Total tests: 158, passed: 158, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 158, passed: 158, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 158, passed: 158, failed: 0.
+==> All CI gates passed.
+ci.sh exit_code=0 elapsed_ms=4145
+
+=== 2. Three-backend --release full test suite (all src pkgs + README.mbt.md) ===
+PKGS (8): ./src ./src/flex ./src/geom ./src/grid ./src/style ./src/text ./src/tree ./src/wire
+--- moon test --target native --release ---
+Total tests: 158, passed: 158, failed: 0.
+target=native exit_code=0 elapsed_ms=9067
+--- moon test --target js --release ---
+Total tests: 158, passed: 158, failed: 0.
+target=js exit_code=0 elapsed_ms=842
+--- moon test --target wasm-gc --release ---
+Total tests: 158, passed: 158, failed: 0.
+target=wasm-gc exit_code=0 elapsed_ms=728
+
+=== 3. C-01 / C-03 Static Checks ===
+-- 3a. Forbidden internal symbols in src/pkg.generated.mbti --
+forbidden_hits_count=0
+-- 3b. Required core exports in src/pkg.generated.mbti --
+required_core_exports=ALL_PRESENT
+-- 3c. Direct subpackage references in black-box tests & README.mbt.md --
+subpkg_direct_ref_count=0
+-- 3d. Pure MoonBit zero extern scan across all src/**/*.mbt --
+mbt_files_scanned=62 extern_hits=0
+-- 3e. .deps/delta zero modifications --
+delta_dirty_files=0
+-- 3f. Queue doc docs/layout/layout.md zero diff --
+queue_doc_diff_lines=0
+-- 3g. Clean clone git status after full run (zero .mbti/untracked drift) --
+clone_dirty_files=0
+
+=== ALL CHECKS PASSED ===

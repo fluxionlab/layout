@@ -243,3 +243,58 @@
 - **本轮用量**：无（付费验证已用量 `0 美元`）
 - **活动墙钟**：< 1 分钟
 - **下一步**：等待 Cycle 3 验收者返回最终结论。
+
+---
+
+## Cycle 3 · 验收者（`M-03` 与全任务 `origin/main` 独立干净克隆终验）
+
+- **模型与强度**：Gemini 4 Neon / High（继承主会话）
+- **结论**：`已完成`（`M-03` 标为 `已完成`，`milestones: 3/3`；最终风险 `R-05` 标为 `已退休`，`risks: 5/5`；进度量 `remaining-milestones(down)` 推进为 `3, 2, 1, 0`；`cycle` 推进为 `3/4`；状态头置为 `status: 已完成`；0 项实现缺陷、0 项验证缺口、0 项阻塞问题；全部核心目标 1–3、`REQ-01..REQ-09` 与契约 `C-01..C-03` 终验 100% 通过）。
+- **上一轮预期核对**（核对 Cycle 2 验收者写入验收记录的 Cycle 3 三条预期）：
+  1. 预期 1（GitHub PR `layout-facade-and-parity` 状态为 `MERGED` 且 `mergeCommit` 为双父普通合并提交，`origin/main` 包含完整 Q-07 实现与全部门禁测试）：**命中**（独立核验 [PR #7](https://github.com/fluxionlab/layout/pull/7) `state: MERGED`，`mergeCommit: 3dbf0b508af52fd1db133dd6d6e951f21e11f891`，双父 `60ad0db` + `a7beab8`；`origin/main` 与 `mergeCommit` 一致且非文档代码树与 Cycle 2 已验收提交 `7a1dabf` 完全一致；证据：`docs/layout-facade-and-parity/evidence/cycle-3/acceptance-clean-clone.txt`）。
+  2. 预期 2（验收者在最新 `origin/main` 独立临时干净克隆复跑 `C-01`/`C-02`/`C-03` 全绿、零警告、`.mbti` 零漂移、0 内部符号泄漏、0 `extern`、`.deps/delta` 与队列文档零改动）：**命中**（全新克隆 `origin/main` `3dbf0b5` 至 `/tmp/layout-cycle3-accept-5uofI2` 并设置 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta` 独立实跑：`bash scripts/ci.sh` 退出 `0`、`4.145s`、三后端均 `158/158`；三后端 `--release` 全包 + `README.mbt.md` 均 `158/158`——`native 9.067s`、`js 0.842s`、`wasm-gc 0.728s`；0 项禁用内部符号泄漏、全部核心导出符号存在、0 处黑盒/README 子包直接引用、62 个 `.mbt` 文件 0 `extern`、`.deps/delta` 0 改动、`docs/layout/layout.md` 0 改动、克隆目录 0 脏文件且临时目录已清理；证据：`docs/layout-facade-and-parity/evidence/cycle-3/acceptance-clean-clone.txt`）。
+  3. 预期 3（工作者完成 `origin/main` 干净克隆自查、留证于 `evidence/cycle-3/`、推送文档检查点至 `origin layout-facade-and-parity` 并将 `M-03` 标为 `待审`）：**命中**（`evidence/cycle-3/` 留证齐全，检查点 `cd573d9` 已推送至 `origin/layout-facade-and-parity`，`M-03` 已标 `待审`，无 `/tmp/layout-*` 残留目录）。
+  - 投入核对：工作者预计 `3–4 分钟`、实测约 `3 分钟`；验收者预计 `2–3 分钟`、实测约 `2 分钟`；硬预算消耗 `0 美元`（吻合）。
+- **本轮预期与预计投入**：任务已达终态 `已完成`，无后续实现圈（交主 agent 补充终态总结、回推终态文档提交至 `main`、向用户报告并执行队列接力）。
+- **偏离说明**：无（工作者与本圈终验均无偏离）。
+- **证据位置**：
+  - `docs/layout-facade-and-parity/evidence/cycle-3/acceptance-clean-clone.txt`
+  - `docs/layout-facade-and-parity/layout-facade-and-parity.md`（状态头 `status: 已完成`、`cycle: 3/4`、`milestones: 3/3`、`risks: 5/5`、`progress: remaining-milestones(down): 3, 2, 1, 0`、`R-05` 已退休、`M-03` 已完成）
+  - `docs/layout-facade-and-parity/layout-facade-and-parity-acceptance.md`
+- **本轮用量**：无（付费验证已用量 `0 美元`）
+- **活动墙钟**：约 2 分钟
+- **下一步**：由主 agent 补充任务终态总结、提交并回推 `docs/layout-facade-and-parity/` 终态记录至 `main`、向用户报告并执行队列接力。
+
+---
+
+## 终态总结 · 主 agent
+
+- **终止状态与原因**：`已完成`——核心目标 1–3、`REQ-01..REQ-09`、契约 `C-01..C-03`、风险 `R-01..R-05`（`5/5`）与里程碑 `M-01..M-03`（`3/3`）全部经独立评审与独立干净克隆验收一次通过；分支 `layout-facade-and-parity` 经 GitHub PR #7（`https://github.com/fluxionlab/layout/pull/7`，双父普通合并提交 `3dbf0b508af52fd1db133dd6d6e951f21e11f891`）正式合入 `main`，Cycle 3 验收者在 `origin/main` 全新临时干净克隆（`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）独立复跑 `bash scripts/ci.sh`（`4.145s`，三后端 `158/158`）与三后端 `--release` 全包 + `README.mbt.md` 测试（`native 9.067s`、`js 0.842s`、`wasm-gc 0.728s`，均 `158/158`）全部退出码 `0`、零警告、`.mbti` 零漂移、0 项内部符号泄漏、0 处黑盒/README 子包直接引用、62 个 `.mbt` 文件 0 `extern`、`.deps/delta` 与队列文档零改动。
+- **立项轮数、圈数与各里程碑最终状态**：
+  - 立项轮数：`design-round: 0/3`（`d0` 一次通过）。
+  - 实现圈数：`cycle: 3/4`（初始估算 `C = 4`，实测 3 圈一次收口，零退回返工）。
+  - 里程碑最终状态：`M-01` 已完成、`M-02` 已完成、`M-03` 已完成。
+- **预期核对命中情况**：
+  - 立项期：`d0` 命中（`2/2`）；
+  - 实现与验收期：Cycle 1 命中（`3/3`，`M-01` 完成并退休 `R-03`）、Cycle 2 命中（`3/3`，`M-02` 完成并退休 `R-04`）、Cycle 3 命中（`3/3`，`M-03` 完成并退休 `R-05` 终验通过）；全任务 `11/11` 条预期全部命中。
+- **账本统计**：阻塞问题 `0` 项；注意事项 `4` 项（`N-01..N-04`，全部在实现期有效参考）；驳回 `0` 项；转换为风险 `0` 项；范围外项 `0` 项。
+- **再入次数与原因**：`0` 次（`reentries: 0`）。
+- **实现缺陷与验证缺口**：
+  - 逃逸到独立验收的实现缺陷：`0` 项（无缺陷卡片，无逃逸类别分布；Cycle 1 独立追加 8 项对抗探针全绿，Cycle 2 独立追加 3 项对抗探针含 200 视口扫频全绿）；
+  - 实现期工作步主动暴露并按 `D-06` 先红后绿完成根因修复的 2 处既有跨模块高分屏 ULP 缺陷：`src/flex/sizing.mbt`（`flex_grow`/`flex_shrink` 单次除法消除双重舍入）与 `src/geom/pixel_grid.mbt`（`snap_px` 相对半像素稳定项消除嵌套 `.5` 边界 `1px` 裂隙），均已纳入子包回归测试并通过 Cycle 2 独立对抗复核；
+  - 验证缺口：`0` 项。
+- **进度量完整序列**：`remaining-milestones(down): 3, 2, 1, 0`。
+- **主干既有缺陷及登记**：无（基线 `60ad0db` 全绿 `144/144`，合入后全绿 `158/158`）。
+- **对编号要求的全部取舍、理由与证据**：无任何核心目标或编号要求放宽/删减，`REQ-01..REQ-09` 全部按原口径 100% 达成（证据：`docs/layout-facade-and-parity/evidence/cycle-{1,2,3}/acceptance-clean-clone.txt`）。
+- **各角色用量合计与实测单位成本**：
+  - token / 费用：执行环境不向主 agent 暴露，统一记「无」；硬预算付费验证已用量：`0 美元`（上限 `0 美元`）。
+  - 实测单位墙钟：
+    - 主 agent：任务生成与 `d0` 立项约 `4 分钟`，三圈派发/核对/终态归档约 `4 分钟`（合计约 `8 分钟`）；
+    - 独立评审（1 次 `d0`）：约 `3 分钟`（**平均每次约 `3.0 分钟`**）；
+    - 工作者（3 步：Cycle 1 ~8m、Cycle 2 ~11m、Cycle 3 ~3m）：合计约 `22 分钟`（**平均每步约 `7.3 分钟`**）；
+    - 验收者（3 圈：Cycle 1 ~4m、Cycle 2 ~4m、Cycle 3 ~2m）：合计约 `10 分钟`（**平均每圈约 `3.3 分钟`**）；
+    - 运行期复评次数与圈数之比：`0 / 3 = 0.0`。
+- **人工介入次数**：`0` 次。
+- **对协议的改进建议**：
+  1. 在 `d0` 评审账本用非阻塞注意事项（如 `N-01..N-04`）提前提示高分屏半像素边界口径、跨模块 `SizingMode` 与测量计数语义，显著减少了实现返工并帮助工作者在 `M-02` 主动发现 2 处真实高分屏 ULP 根因缺陷，建议在集成类任务中延续（证据：`docs/layout-facade-and-parity/layout-facade-and-parity-review.md`、`docs/layout-facade-and-parity/evidence/cycle-2/self-check.txt`）。
+  2. 工作者在标 `待审` 前执行跨目录负向变异自查（如禁用 `RelayoutBoundary` 截断或跳过 `release_retired_shaped_texts` 验证测试能精准变红），当场暴露并补强了 `REQ-07` 中 `is_dirty(root)` 与 `layout_cache_hits` 断言盲区，使三圈验收实现 0 缺陷一次通过（证据：`docs/layout-facade-and-parity/evidence/cycle-2/self-check.txt`）。
