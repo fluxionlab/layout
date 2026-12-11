@@ -83,3 +83,17 @@
 - **本轮用量**：无（付费验证已用量 `0 美元`）
 - **活动墙钟**：约 8 分钟
 - **下一步**：交 Cycle 1 验收者独立复验 `M-01`（及退休 `R-03`）。
+
+---
+
+## Cycle 1 · 主 agent（核对 `M-01 Step 1` 交付并派发 Cycle 1 验收者）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已核对 `M-01 Step 1` 工作者交付完整（代码检查点 `0c783db` 与文档证据提案提交 `90feb4a` 均已推送至 `origin/layout-facade-and-parity`，工作区干净，`M-01` 已标 `待审`，验收记录末尾已写好「工作者提案」与 `evidence/cycle-1/` 留证）；现新起 Cycle 1 验收者在最后代码提交 `0c783db` 的干净克隆上独立复验 `M-01` 与 `R-03`。
+- **上一轮预期核对**：无（本圈预期由 Cycle 1 独立验收者核对）。
+- **本轮预期与预计投入**：预计验收者在约 `4 分钟`内于干净克隆上完成 Cycle 1 独立复验与对抗性审查并给出二元结论。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-facade-and-parity/layout-facade-and-parity-acceptance.md`、`docs/layout-facade-and-parity/evidence/cycle-1/`。
+- **本轮用量**：无（付费验证已用量 `0 美元`）
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待 Cycle 1 验收者返回结论。
