@@ -186,7 +186,7 @@ next-step: M-03 / Step 1：合并最新 origin/main、通过本地全量 bash sc
 |---|---|---|---|---|---|---|
 | M-01 | 已完成 | 无 | 核心目标 1 / REQ-01..REQ-04 | R-02 | `remaining-milestones(down)` | 1–2 圈 |
 | M-02 | 已完成 | M-01 | 核心目标 2 / REQ-05..REQ-07 | R-03 | `remaining-milestones(down)` | 1–2 圈 |
-| M-03 | 开放 | M-02 | 核心目标 3 / REQ-08 | 无 | `remaining-milestones(down)` | 1 圈 |
+| M-03 | 待审 | M-02 | 核心目标 3 / REQ-08 | 无 | `remaining-milestones(down)` | 1 圈 |
 
 ### M-01（竖切片：`src/geom/` 基础几何、句柄、帧/Patch 契约与无裂缝像素对齐）
 - **可观察结果**：`src/geom/` 子包建立，包含 `moon.pkg`、全部公开类型与算法、`pkg.generated.mbti` 与完备单元测试，三后端 `bash scripts/ci.sh` 零警告全绿。

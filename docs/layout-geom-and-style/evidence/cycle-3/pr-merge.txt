@@ -1,0 +1,64 @@
+=== gh pr view 1 ===
+{"baseRefName":"main","headRefName":"layout-geom-and-style","mergeCommit":{"oid":"7ce7dd4578fd61a8597566504c68dc6f3e100f34"},"mergedAt":"2026-12-11T14:40:57Z","number":1,"state":"MERGED","url":"https://github.com/fluxionlab/layout/pull/1"}
+=== origin/main SHA ===
+7ce7dd4578fd61a8597566504c68dc6f3e100f34
+=== Pre-merge main baseline SHA ===
+deec6dc2505cf6832249f6a794cd0cb808d8b6b4
+=== git diff --name-only deec6dc2505cf6832249f6a794cd0cb808d8b6b4..origin/main ===
+docs/layout-geom-and-style/evidence/cycle-1/acceptor-verify.txt
+docs/layout-geom-and-style/evidence/cycle-1/boundary-check.txt
+docs/layout-geom-and-style/evidence/cycle-1/ci.txt
+docs/layout-geom-and-style/evidence/cycle-2/acceptor-verify.txt
+docs/layout-geom-and-style/evidence/cycle-2/boundary-check.txt
+docs/layout-geom-and-style/evidence/cycle-2/ci.txt
+docs/layout-geom-and-style/evidence/cycle-3/boundary-check.txt
+docs/layout-geom-and-style/evidence/cycle-3/ci.txt
+docs/layout-geom-and-style/evidence/d0/baseline-ci.txt
+docs/layout-geom-and-style/evidence/d0/pixel-grid-ieee754-exp.txt
+docs/layout-geom-and-style/evidence/d0/review-d0-verify.txt
+docs/layout-geom-and-style/evidence/d1/pixel-grid-r01-reverify.txt
+docs/layout-geom-and-style/evidence/d1/review-d1-verify.txt
+docs/layout-geom-and-style/evidence/snapshots/design-d1/layout-geom-and-style-review.md
+docs/layout-geom-and-style/evidence/snapshots/design-d1/layout-geom-and-style.md
+docs/layout-geom-and-style/layout-geom-and-style-acceptance.md
+docs/layout-geom-and-style/layout-geom-and-style-review.md
+docs/layout-geom-and-style/layout-geom-and-style-task.md
+docs/layout-geom-and-style/layout-geom-and-style.md
+docs/layout-geom-and-style/retro.md
+src/geom/frame.mbt
+src/geom/geom_test.mbt
+src/geom/ids.mbt
+src/geom/ids_wbtest.mbt
+src/geom/moon.pkg
+src/geom/pixel_grid.mbt
+src/geom/pkg.generated.mbti
+src/geom/primitives.mbt
+src/geom/sanitize.mbt
+src/style/box_style.mbt
+src/style/dimension.mbt
+src/style/flex.mbt
+src/style/grid.mbt
+src/style/moon.pkg
+src/style/pkg.generated.mbti
+src/style/style_test.mbt
+src/style/style_wbtest.mbt
+=== Disallowed path check on origin/main merge diff (must be empty) ===
+<NONE>
+=== origin/main delivered files under src/geom and src/style ===
+src/geom/frame.mbt
+src/geom/geom_test.mbt
+src/geom/ids.mbt
+src/geom/ids_wbtest.mbt
+src/geom/moon.pkg
+src/geom/pixel_grid.mbt
+src/geom/pkg.generated.mbti
+src/geom/primitives.mbt
+src/geom/sanitize.mbt
+src/style/box_style.mbt
+src/style/dimension.mbt
+src/style/flex.mbt
+src/style/grid.mbt
+src/style/moon.pkg
+src/style/pkg.generated.mbti
+src/style/style_test.mbt
+src/style/style_wbtest.mbt

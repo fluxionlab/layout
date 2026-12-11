@@ -226,3 +226,17 @@
 - **本轮用量**：无
 - **活动墙钟**：< 1 分钟
 - **下一步**：等待工作者完成 `M-03 / Step 1`。
+
+---
+
+## Cycle 3 · 工作者（M-03 / Step 1）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：完成最新 `origin/main` 同步检查（基线 `deec6dc`）、本地全量 `bash scripts/ci.sh` 三后端 25/25 零警告通过与目录/依赖隔离边界总检（合入前检查点提交 `b363777`），推送分支并通过 GitHub PR #1（`https://github.com/fluxionlab/layout/pull/1`）合入 `main`（状态 `MERGED`，合入提交 `7ce7dd4578fd61a8597566504c68dc6f3e100f34`），完成 `origin/main` 临时干净克隆 `bash scripts/ci.sh` 自查，已标 `M-03` 为 `待审`、写入「工作者提案」并提交推送检查点至 `origin layout-geom-and-style`，等待 Cycle 3 独立验收。
+- **上一轮预期核对**：本角色为工作者，不作完成判定；对照验收记录「下一步要达成的结果」全部 3 项不变量与 4 项完成条件均已执行并留存证据。
+- **本轮预期与预计投入**：预期 Cycle 3 独立验收者在 `origin/main` 干净克隆上复验 `bash scripts/ci.sh` 与隔离边界通过、`M-03` 达成 `已完成` 且任务以 `status: 已完成` 终结；预计验收墙钟 1–2 分钟。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-geom-and-style/evidence/cycle-3/ci.txt`、`docs/layout-geom-and-style/evidence/cycle-3/boundary-check.txt`、`docs/layout-geom-and-style/evidence/cycle-3/pr-merge.txt`、`docs/layout-geom-and-style/evidence/cycle-3/selfcheck-origin-main-ci.txt`、`docs/layout-geom-and-style/layout-geom-and-style-acceptance.md`（工作者提案段）。
+- **本轮用量**：无
+- **活动墙钟**：约 3 分钟
+- **下一步**：提交给 Cycle 3 独立验收者核验 `M-03`（在 `origin/main` 干净克隆上终验）。
