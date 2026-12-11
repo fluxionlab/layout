@@ -1,0 +1,263 @@
+=== Cycle 3 Independent Acceptance Verification (origin/main clean clone) ===
+Timestamp: 2026-12-11T15:46:11Z
+Remote URL: git@github.com:fluxionlab/layout.git
+Expected merge commit: 217049471f9f76dc9043e6ad69951c9fb09c180e
+Temp clone dir: /tmp/layout-cycle3-verify-NJTSkD
+
+--- 1. PR Status (gh pr view) ---
+{"baseRefName":"main","headRefName":"layout-text-and-cache","mergeCommit":{"oid":"217049471f9f76dc9043e6ad69951c9fb09c180e"},"mergedAt":"2026-12-11T15:43:53Z","number":3,"state":"MERGED","url":"https://github.com/fluxionlab/layout/pull/3"}
+
+--- 2. Clean Clone of origin/main ---
+Cloning into '/tmp/layout-cycle3-verify-NJTSkD/repo'...
+Clean clone HEAD: 217049471f9f76dc9043e6ad69951c9fb09c180e
+HEAD == MERGE_SHA: OK
+
+--- 3. Merge Commit Path Isolation (<merge_commit>^1..<merge_commit>) ---
+docs/layout-text-and-cache/evidence/cycle-1/acceptance-verify.txt
+docs/layout-text-and-cache/evidence/cycle-1/ci.txt
+docs/layout-text-and-cache/evidence/cycle-1/static-checks.txt
+docs/layout-text-and-cache/evidence/cycle-2/acceptance-verify.txt
+docs/layout-text-and-cache/evidence/cycle-2/ci.txt
+docs/layout-text-and-cache/evidence/cycle-2/static-checks.txt
+docs/layout-text-and-cache/evidence/cycle-3/ci.txt
+docs/layout-text-and-cache/evidence/cycle-3/static-checks.txt
+docs/layout-text-and-cache/evidence/d0/baseline-ci.txt
+docs/layout-text-and-cache/evidence/d0/cache-containment-exp.txt
+docs/layout-text-and-cache/evidence/d0/moonbit-utf16-trait-exp.txt
+docs/layout-text-and-cache/evidence/d0/review-d0-verify.txt
+docs/layout-text-and-cache/evidence/d1/d1-reverify.txt
+docs/layout-text-and-cache/evidence/d1/review-d1-verify.txt
+docs/layout-text-and-cache/evidence/d1/verify_d1_invariants.mjs
+docs/layout-text-and-cache/evidence/d2/d2-reverify.txt
+docs/layout-text-and-cache/evidence/d2/review-d2-verify.txt
+docs/layout-text-and-cache/evidence/d2/verify_d2_invariants.mjs
+docs/layout-text-and-cache/evidence/snapshots/design-d1/layout-text-and-cache-review.md
+docs/layout-text-and-cache/evidence/snapshots/design-d1/layout-text-and-cache.md
+docs/layout-text-and-cache/evidence/snapshots/design-d2/layout-text-and-cache-review.md
+docs/layout-text-and-cache/evidence/snapshots/design-d2/layout-text-and-cache.md
+docs/layout-text-and-cache/layout-text-and-cache-acceptance.md
+docs/layout-text-and-cache/layout-text-and-cache-review.md
+docs/layout-text-and-cache/layout-text-and-cache-task.md
+docs/layout-text-and-cache/layout-text-and-cache.md
+docs/layout-text-and-cache/retro.md
+src/text/measure_cache.mbt
+src/text/measure_cache_test.mbt
+src/text/moon.pkg
+src/text/pkg.generated.mbti
+src/text/text_test.mbt
+src/text/text_wbtest.mbt
+src/text/traits.mbt
+src/text/types.mbt
+src/text/virtual_measurer.mbt
+Out-of-bounds files: 0 (PASS)
+
+--- 4. Merge Commit Second-Parent Diff (<merge_commit>^2..<merge_commit>) ---
+Changed files from branch head to merge commit: <none>
+
+--- 5. Verify src/text matches worktree byte-for-byte ---
+src/text matches worktree: OK
+
+--- 6. Package Boundary & Pure MoonBit Static Checks ---
+[src/text/moon.pkg]
+import {
+  "fluxionlab/layout/geom",
+  "fluxionlab/layout/style",
+}
+
+[extern scan in src/text]
+grep -rnE 'extern' src/text: 0 matches (PASS)
+
+--- 7. Full CI Gate on origin/main Clean Clone (bash scripts/ci.sh) ---
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: ran 3 tasks, now up to date
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 10 tasks, now up to date
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 24 tasks, now up to date
+Finished. moon: ran 24 tasks, now up to date
+Finished. moon: ran 24 tasks, now up to date
+==> [4/6] Running test suite on native backend...
+Total tests: 54, passed: 54, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 54, passed: 54, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 54, passed: 54, failed: 0.
+==> All CI gates passed.
+CI wall-clock: 3s
+
+--- 8. Post-CI Cleanliness & Read-only Upstream Check ---
+[clean clone git status --porcelain]
+<clean>
+[upstream DELTA_DIR git status --porcelain]
+<clean>
+
+--- 9. Public API Surface (src/text/pkg.generated.mbti) ---
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/layout/text"
+
+import {
+  "fluxionlab/layout/geom",
+  "fluxionlab/layout/style",
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub suberror TextMeasurerError {
+  DoubleRelease(@geom.ShapedTextId)
+  UnknownShapedTextId(@geom.ShapedTextId)
+  NoneShapedTextId
+  LeakedShapedTexts(Int32)
+  InvalidReleases(Int32)
+}
+
+// Types and methods
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum FontStyle {
+  Normal
+  Italic
+}
+pub fn FontStyle::default() -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct FontWeight {
+  // private fields
+}
+pub fn FontWeight::bold() -> Self
+pub fn FontWeight::new(Int32) -> Self
+pub fn FontWeight::normal() -> Self
+pub fn FontWeight::try_new(Int32) -> Self?
+pub fn FontWeight::value(Self) -> Int32
+
+#derive(Eq, Hash, @debug.Debug)
+pub enum LineHeight {
+  Normal
+  Multiple(Double)
+  Px(Double)
+}
+pub fn LineHeight::multiple(Double) -> Self
+pub fn LineHeight::normal() -> Self
+pub fn LineHeight::px(Double) -> Self
+pub fn LineHeight::resolve(Self, Double) -> Double
+pub fn LineHeight::try_multiple(Double) -> Self?
+pub fn LineHeight::try_px(Double) -> Self?
+
+pub struct MeasureCache {
+  // private fields
+}
+pub fn MeasureCache::adopt(Self, @geom.ShapedTextId) -> Unit
+pub fn MeasureCache::adopted_shaped_text_id(Self) -> @geom.ShapedTextId
+pub fn MeasureCache::cache_hits(Self) -> Int32
+pub fn MeasureCache::cache_misses(Self) -> Int32
+pub fn MeasureCache::cached_entry_count(Self) -> Int32
+pub fn MeasureCache::clear_all(Self) -> Unit
+pub fn MeasureCache::drain_retired(Self) -> Array[@geom.ShapedTextId]
+pub fn MeasureCache::drain_retired_into(Self, Array[@geom.ShapedTextId]) -> Unit
+pub fn MeasureCache::invalidate(Self) -> Unit
+pub fn MeasureCache::live_shaped_count(Self) -> Int32
+pub fn MeasureCache::max_definite_slots(Self) -> Int32
+pub fn MeasureCache::measure(Self, &TextMeasurer, String, TextStyle, @style.AvailableSpace, @style.AvailableSpace) -> TextMeasureResult
+pub fn MeasureCache::new(max_definite_slots? : Int32) -> Self
+pub fn MeasureCache::pending_retirement_count(Self) -> Int32
+pub fn MeasureCache::release_retired(Self, &TextMeasurer) -> Int32
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum TextAffinity {
+  Leading
+  Trailing
+}
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct TextHitResult {
+  // private fields
+}
+pub fn TextHitResult::affinity(Self) -> TextAffinity
+pub fn TextHitResult::line_index(Self) -> Int32
+pub fn TextHitResult::new(Int32, TextAffinity, Int32) -> Self
+pub fn TextHitResult::utf16_offset(Self) -> Int32
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct TextMeasureResult {
+  // private fields
+}
+pub fn TextMeasureResult::empty() -> Self
+pub fn TextMeasureResult::first_baseline(Self) -> Double
+pub fn TextMeasureResult::last_baseline(Self) -> Double
+pub fn TextMeasureResult::line_count(Self) -> Int32
+pub fn TextMeasureResult::new(size~ : @geom.Size, first_baseline? : Double, last_baseline? : Double, line_count? : Int32, shaped_text_id? : @geom.ShapedTextId) -> Self
+pub fn TextMeasureResult::shaped_text_id(Self) -> @geom.ShapedTextId
+pub fn TextMeasureResult::size(Self) -> @geom.Size
+pub fn TextMeasureResult::with_shaped_text_id(Self, @geom.ShapedTextId) -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct TextStyle {
+  // private fields
+}
+pub fn TextStyle::default() -> Self
+pub fn TextStyle::font_family(Self) -> String
+pub fn TextStyle::font_size(Self) -> Double
+pub fn TextStyle::font_style(Self) -> FontStyle
+pub fn TextStyle::font_weight(Self) -> FontWeight
+pub fn TextStyle::is_italic(Self) -> Bool
+pub fn TextStyle::line_height(Self) -> LineHeight
+pub fn TextStyle::max_lines(Self) -> Int32?
+pub fn TextStyle::new(font_family? : String, font_size? : Double, line_height? : LineHeight, font_weight? : FontWeight, font_style? : FontStyle, wrap? : TextWrap, max_lines? : Int32?) -> Self
+pub fn TextStyle::try_with_font_size(Self, Double) -> Self?
+pub fn TextStyle::with_font_family(Self, String) -> Self
+pub fn TextStyle::with_font_size(Self, Double) -> Self
+pub fn TextStyle::with_font_style(Self, FontStyle) -> Self
+pub fn TextStyle::with_font_weight(Self, FontWeight) -> Self
+pub fn TextStyle::with_italic(Self, Bool) -> Self
+pub fn TextStyle::with_line_height(Self, LineHeight) -> Self
+pub fn TextStyle::with_max_lines(Self, Int32?) -> Self
+pub fn TextStyle::with_wrap(Self, TextWrap) -> Self
+pub fn TextStyle::wrap(Self) -> TextWrap
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum TextWrap {
+  Wrap
+  NoWrap
+  BreakWord
+}
+pub fn TextWrap::default() -> Self
+
+pub struct VirtualTextMeasurer {
+  // private fields
+}
+pub fn VirtualTextMeasurer::active_shaped_count(Self) -> Int32
+pub fn VirtualTextMeasurer::assert_clean(Self) -> Unit raise TextMeasurerError
+pub fn VirtualTextMeasurer::assert_no_invalid_releases(Self) -> Unit raise TextMeasurerError
+pub fn VirtualTextMeasurer::caret_rect(Self, @geom.ShapedTextId, Int32) -> @geom.Rect?
+pub fn VirtualTextMeasurer::double_release_calls(Self) -> Int32
+pub fn VirtualTextMeasurer::hit_test_point(Self, @geom.ShapedTextId, @geom.Point) -> TextHitResult?
+pub fn VirtualTextMeasurer::invalid_release_calls(Self) -> Int32
+pub fn VirtualTextMeasurer::is_active(Self, @geom.ShapedTextId) -> Bool
+pub fn VirtualTextMeasurer::measure(Self, String, TextStyle, @style.AvailableSpace, @style.AvailableSpace) -> TextMeasureResult
+pub fn VirtualTextMeasurer::measure_calls(Self) -> Int32
+pub fn VirtualTextMeasurer::new(strict_abort? : Bool) -> Self
+pub fn VirtualTextMeasurer::none_release_calls(Self) -> Int32
+pub fn VirtualTextMeasurer::release(Self, @geom.ShapedTextId) -> Unit
+pub fn VirtualTextMeasurer::release_calls(Self) -> Int32
+pub fn VirtualTextMeasurer::selection_rects(Self, @geom.ShapedTextId, Int32, Int32) -> Array[@geom.Rect]
+pub fn VirtualTextMeasurer::unknown_release_calls(Self) -> Int32
+pub impl TextLayoutQuery for VirtualTextMeasurer
+pub impl TextMeasurer for VirtualTextMeasurer
+
+// Type aliases
+
+// Traits
+pub(open) trait TextLayoutQuery {
+  fn caret_rect(Self, @geom.ShapedTextId, Int32) -> @geom.Rect?
+  fn selection_rects(Self, @geom.ShapedTextId, Int32, Int32) -> Array[@geom.Rect]
+  fn hit_test_point(Self, @geom.ShapedTextId, @geom.Point) -> TextHitResult?
+}
+
+pub(open) trait TextMeasurer {
+  fn measure(Self, String, TextStyle, @style.AvailableSpace, @style.AvailableSpace) -> TextMeasureResult
+  fn release(Self, @geom.ShapedTextId) -> Unit
+}
+
+=== ALL CHECKS PASSED ===

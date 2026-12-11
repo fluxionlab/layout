@@ -1,13 +1,13 @@
 ```text
-status: 实现中
+status: 已完成
 design-round: 2/3
-cycle: 2/5
+cycle: 3/5
 current-milestone: M-03
-milestones: 2/3
-risks: 3/4
-progress: remaining-milestones(down): 3, 2, 1
+milestones: 3/3
+risks: 4/4
+progress: remaining-milestones(down): 3, 2, 1, 0
 reentries: 0
-next-step: M-03 Step 1：合并最新 origin/main（禁用 rebase），本地全量门禁 bash scripts/ci.sh 通过后推送分支并创建/合入 PR 至 main，交付 Cycle 3 验收者在 origin/main 干净克隆独立终验并退休 R-04
+next-step: 无（任务已完成，由主 agent 补充终态总结、合入终态记录至 main 并执行队列接力）
 ```
 
 # 设计文档：layout-text-and-cache
@@ -148,7 +148,7 @@ next-step: M-03 Step 1：合并最新 origin/main（禁用 rebase），本地全
 | **R-01** | **已退休**（d2 重验通过） | `MeasureCache` 宽/高包含复用规则在多行贪心折行、`max_lines`、`MinContent`、紧高度、`w_max`/`w_crit` 临界抖动、`1.0e7` 大坐标量级及宽/高溢出与临界带重复查询下是否存在误命中、分歧或 LRU 槽位挤占 | `D-04`、`D-06` | 已在 d2 运行可复核脚本 `docs/layout-text-and-cache/evidence/d2/verify_d2_invariants.mjs`（输出：`docs/layout-text-and-cache/evidence/d2/d2-reverify.txt`）：验证 `100..1.0e8` 全量程 `cache_tol <= wrap_tol` 且稳定拒绝 `>= 0.001 px` 收窄；`w_max`/`w_crit` 边界抖动 `132` 组、`1.1e7` 大坐标 `72` 组、常规区间 `118` 组全数 `0` 偏差，3 组关键反例全部精确未命中；4 类溢出/临界带（超宽 Emoji、`NoWrap`、不截断多行高、`[w_max-wrap_tol, w_max-cache_tol]` 临界带）各连续 8 次重复查询均保持 `measure_calls == 1`、`lru_slots == 1` 且严格拒绝上浮放宽。若未来发现非贪心宿主测量器需关闭宽包含，可通过配置开关降级，但首期标准贪心契约成立。 |
 | **R-02** | **已退休**（d0） | MoonBit 1.0 `String::at`/`length` 对 UTF-16 代理对在 `native`/`js`/`wasm-gc` 三后端的表现及 `pub(open) trait` + `&Trait` 特征对象编译兼容性 | `D-03`、`D-06` | 已在 d0 运行独立三后端探针（证据：`docs/layout-text-and-cache/evidence/d0/moonbit-utf16-trait-exp.txt`）：`"A中😀"` 在三后端均返回 `length == 4`、`at(2) == 0xD83D`、`at(3) == 0xDE00`、`cp == 0x1F600`，`&MeasurerProbe` 三后端 `--deny-warn` 零警告通过。 |
 | **R-03** | **已退休**（Cycle 2 验收通过） | `MeasureCache` 中 `ShapedTextId` 引用计数与待退役集合在复杂交错操作（LRU 淘汰命中当前采纳帧、同帧内淘汰或 `invalidate` 后再 `adopt(evicted_id)`、同 ID 槽位覆写、未排空前 `dec_ref -> retain -> dec_ref` 去重、宿主对不同查询返回同一 ID、重复 `adopt` 同一 ID、`adopt(none())` 与 `clear_all()`）下是否存在早释、泄漏或重复释放 | `D-05` | 已在 `M-02` 真实 MoonBit 实现上完成确定性交错矩阵（含 `B-01` 淘汰/`invalidate` 后再 `adopt` 复现）、300 步黑盒 + 260 步白盒伪随机交错状态机及 Cycle 2 独立干净克隆 500 步 `strict_abort=true` 压测（证据：`docs/layout-text-and-cache/evidence/cycle-2/acceptance-verify.txt`），全程零早释、零重复释放、零泄漏且终态 `active_shaped_count() == 0`、`assert_clean()` 通过。 |
-| **R-04** | 开放（排入 `M-03` 退休） | 与并行运行的 `Q-03`（`src/wire/`）先后合入 `main` 时可能产生的并发合入与 `.mbti`/路径隔离冲突 | `D-01`、`D-08` | 在 `M-03` 执行 `git fetch origin && git merge --no-edit origin/main`，核实零源码与 `.mbti` 冲突并在本地及 `origin/main` 干净克隆均通过 `bash scripts/ci.sh`。若并发修改同一非源码共享文件则按仓库规则合并取并集。 |
+| **R-04** | **已退休**（Cycle 3 验收通过） | 与并行运行的 `Q-03`（`src/wire/`）先后合入 `main` 时可能产生的并发合入与 `.mbti`/路径隔离冲突 | `D-01`、`D-08` | 已在 `M-03` 通过普通合并 `0890c5570faa9195033a80ebfe79851c49292182` 零源码与零 `.mbti` 冲突纳入并发合入的 `Q-03`（`src/wire/`），PR #3 已 `MERGED` 至 `main`（`217049471f9f76dc9043e6ad69951c9fb09c180e`），Cycle 3 验收者在 `origin/main` 独立干净克隆运行 `bash scripts/ci.sh` 三后端 `54/54` 全绿、0 警告、0 越界文件、`.deps/delta` 零改动（证据：`docs/layout-text-and-cache/evidence/cycle-3/acceptance-verify.txt`）。 |
 
 ## 5. 验收契约
 
@@ -209,7 +209,7 @@ next-step: M-03 Step 1：合并最新 origin/main（禁用 rebase），本地全
 |---|---|---|---|---|---|
 | **M-01（竖切片：文本测量/查询契约 + `VirtualTextMeasurer` 与 UTF-16 代理对安全）** | 已完成 | REQ-01, REQ-02, REQ-03, REQ-06, REQ-07 | 无 | 无（R-01/R-02 已于 d0 退休） | 1–2 圈（标称 1 圈） |
 | **M-02（`MeasureCache` 多槽位宽/高包含复用 + `ShapedTextId` 确定性退役账本）** | 已完成 | REQ-01, REQ-04, REQ-05, REQ-07 | M-01 | R-03 | 1–2 圈（标称 1 圈） |
-| **M-03（合并最新 `origin/main`、PR 合入 `main` 与干净克隆独立终验）** | 待审 | REQ-01, REQ-08 | M-02 | R-04 | 1 圈 |
+| **M-03（合并最新 `origin/main`、PR 合入 `main` 与干净克隆独立终验）** | 已完成 | REQ-01, REQ-08 | M-02 | R-04 | 1 圈 |
 
 ### M-01 详细定义
 

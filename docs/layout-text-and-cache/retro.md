@@ -306,3 +306,69 @@
 - **本轮用量**：无
 - **活动墙钟**：约 3 分钟
 - **下一步**：交由主 agent 派发 Cycle 3「验收者」在 `origin/main` 干净克隆上独立终验 `M-03` 与 `R-04`。
+
+---
+
+## Cycle 3 · 主 agent（核对工作者交付并派发 Cycle 3 验收者）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已核对 `M-03 Step 1` 工作者交付完整（合并 `origin/main` 提交 `0890c55` 零冲突纳入并行 `Q-03` `src/wire/`，PR #3 已 `MERGED` 至 `main`，合并提交 `217049471f9f76dc9043e6ad69951c9fb09c180e`，文档提案检查点 `135a9fd` 已推送 `origin/layout-text-and-cache`，工作区干净，`M-03` 已标 `待审`），现派发 Cycle 3 验收者在 `origin/main` 干净克隆上独立终验。
+- **上一轮预期核对**：无（由独立验收者核对本圈预期）。
+- **本轮预期与预计投入**：预计验收者在约 2–3 分钟内于 `origin/main` 临时干净克隆完成最终独立核验并给出终态判定。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-text-and-cache/layout-text-and-cache-acceptance.md`、`docs/layout-text-and-cache/evidence/cycle-3/`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待 Cycle 3 验收者返回最终结论。
+
+---
+
+## Cycle 3 · 验收者（`M-03 Step 1` 独立终验、`R-04` 退休与任务终态判定）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`已完成`（`M-03` 已由 `待审` 转为 `已完成`，`R-04` 已退休，`milestones: 3/3`，`risks: 4/4`，`cycle: 3/5`，`progress: remaining-milestones(down): 3, 2, 1, 0`，`status: 已完成`）。
+- **上一轮预期核对**：
+  - 预期 1（`M-03 Step 1` 完成 `origin/main` 普通合并无 rebase、本地全量三后端 `bash scripts/ci.sh` 全绿与 PR 合入 `main` `MERGED`，无源码/接口冲突且提交证据与提案完整）：**命中**（独立核查 `git log --graph` 确认为普通合并 `0890c5570faa9195033a80ebfe79851c49292182` 零冲突纳入并行 `Q-03` `src/wire/`，`gh pr view 3` 确认为 `MERGED`、合并提交 `217049471f9f76dc9043e6ad69951c9fb09c180e`，`evidence/cycle-3/` 证据与提案完整；证据：`docs/layout-text-and-cache/evidence/cycle-3/acceptance-verify.txt`）。
+  - 预期 2（Cycle 3 验收者在临时干净克隆的 `origin/main` 设置 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta` 独立运行 `bash scripts/ci.sh` 三后端零警告全绿，并核实 `<merge_commit>^1..<merge_commit>` 严格限于 `src/text/` 与 `docs/layout-text-and-cache/`、零 `extern`、`.deps/delta` 零改动）：**命中**（在独立临时干净克隆 `git clone --branch main git@github.com:fluxionlab/layout.git` 检出 `217049471f9f76dc9043e6ad69951c9fb09c180e` 上独立运行 `bash scripts/ci.sh` 墙钟 `3s`，`native`/`js`/`wasm-gc` 三后端全部 `54/54` 通过且 `src/text` `20/20` 零警告、`.mbti` 零漂移；`2170494^1..2170494` 越界文件 `0`、`2170494^2..2170494` 变更 `0`、`src/text/` 与工作树逐字节一致；`src/text/moon.pkg` 仅导入 `geom`/`style`；`grep -rnE '\bextern\b' src/text` 匹配 `0`；干净克隆与 `.deps/delta` 均零脏文件；证据：`docs/layout-text-and-cache/evidence/cycle-3/acceptance-verify.txt`）。
+  - 预期 3（`M-03` 在 Cycle 3 验收通过转为 `已完成`，`R-04` 退休、`milestones: 3/3`、`risks: 4/4`，`remaining-milestones(down)` 归 `0`，任务状态转为 `已完成`）：**命中**（全部核心目标契约 `C-01..C-03`、`REQ-01..REQ-08`、风险 `R-01..R-04` 与里程碑 `M-01..M-03` 最终核验全部通过，硬预算已用量 `0 美元`，已落盘 `status: 已完成`）。
+  - 预计投入核对：预计工作者 2–4 分钟 + 验收者 2–3 分钟；实测工作者约 3 分钟 + 验收者约 2 分钟，准确命中。
+- **本轮预期与预计投入**：无（任务已进入终态 `已完成`，后续仅余主 agent 补充终态总结、合入终态记录至 `main`、向用户报告并执行队列接力）。
+- **偏离说明**：无（Cycle 3 工作者及本圈验收者均无偏离）。
+- **证据位置**：
+  - `docs/layout-text-and-cache/evidence/cycle-3/acceptance-verify.txt`
+  - `docs/layout-text-and-cache/layout-text-and-cache-acceptance.md`
+  - `docs/layout-text-and-cache/layout-text-and-cache.md`
+- **本轮用量**：无
+- **活动墙钟**：约 2 分钟
+- **下一步**：主 agent 补充终态总结、提交并合入终态记录至 `main`、向用户报告并执行队列接力条款。
+
+---
+
+## 终态总结 · 主 agent
+
+- **终止状态与原因**：`已完成`——核心目标 1–3、`REQ-01..REQ-08`、契约 `C-01..C-03`、风险 `R-01..R-04`（`4/4`）与里程碑 `M-01..M-03`（`3/3`）全部经独立验收通过；普通合并最新 `origin/main`（`0890c55`，零冲突纳入并行 `Q-03` `src/wire/`），PR #3（`https://github.com/fluxionlab/layout/pull/3`，合并提交 `217049471f9f76dc9043e6ad69951c9fb09c180e`）已合入 `main`，验收者在 `origin/main` 临时干净克隆独立运行 `bash scripts/ci.sh` 三后端均 `54/54`（含 `src/text` `20/20`）通过、0 警告、零越界修改。
+- **立项轮数、圈数与各里程碑最终状态**：
+  - 立项轮数：`design-round: 2/3`（`d0` 评审检出 `B-01`/`B-02` `需要修订`，`d1` 确认 `B-01`/`B-02` 关闭并检出 `B-03` `需要修订`，`d2` 评审 `通过`）。
+  - 实现圈数：`cycle: 3/5`（预计 `C = 5`，实测 3 圈收敛）。
+  - 里程碑最终状态：`M-01` 已完成、`M-02` 已完成、`M-03` 已完成。
+- **预期核对命中情况**：
+  - 立项期：`d0` 命中、`d1` 未命中 `通过`（独立评审精准拦截 `B-03` 溢出重复查询回归）、`d2` 命中 `通过`；
+  - 实现与验收期：Cycle 1（`3/3`）、Cycle 2（`3/3`）、Cycle 3（`3/3`）及各圈预计投入全部**命中**（实现期预期命中率 100%）。
+- **账本统计**：阻塞问题 `3` 项（`B-01`、`B-02`、`B-03`，全部在立项期修订并经独立复核 `closed`）；注意事项 `4` 项（`N-01..N-04`）；驳回 `0` 项；转换为风险 `0` 项。
+- **再入次数与原因**：`0` 次（`reentries: 0`）。
+- **实现缺陷与验证缺口**：实现缺陷 `0`、验证缺口 `0`、逃逸类别分布：无、复发「机制·模块」与结构性修改：`0`（`B-01..B-03` 均在立项评审阶段提前拦截并结构性闭环）。
+- **进度量完整序列**：`remaining-milestones(down): 3, 2, 1, 0`。
+- **主干既有缺陷及登记**：无（基线 `c2dd7f2` 全绿 `25/25`，并发合入 `Q-03` 后全绿 `54/54`）。
+- **编号要求取舍与证据**：无任何核心目标或编号要求放宽/删减；`REQ-01..REQ-08` 全部按原口径达成。注：立项期 `d1`/`d2` 针对 `D-04` 与 `D-05` 确立了两项结构性加强口径——非对称单向容差 `cache_tol <= wrap_tol` + `Definite` 严格相等命中零上浮松弛（证据：`docs/layout-text-and-cache/evidence/d2/verify_d2_invariants.mjs`、`d2-reverify.txt`）以及 `ref_counts` 与 `pending_set` 严格互斥去重不变量（证据同上），使实现期三圈零缺陷通过。
+- **各角色用量合计与实测单位成本**：
+  - token / 费用：执行环境不向主 agent 暴露，统一记「无」；付费验证已用量：`0 美元`（硬预算 `0 美元`）。
+  - 实测单位墙钟（可供下游任务 `Q-04..Q-07` 估算引用）：
+    - 主 agent：任务生成、立项与两轮再设计约 `9 分钟`，三圈派发/核对/终态汇总约 `4 分钟`；
+    - 独立评审（首次立项 3 次：`d0` ~3 分钟、`d1` ~3 分钟、`d2` ~3 分钟）：合计约 `9 分钟`（**平均每次约 `3.0 分钟`**）；
+    - 工作者（3 步：`M-01` ~5 分钟、`M-02` ~5 分钟、`M-03` ~3 分钟）：合计约 `13 分钟`（**平均每步约 `4.3 分钟`**）；
+    - 验收者（3 圈：Cycle 1 ~3 分钟、Cycle 2 ~3 分钟、Cycle 3 ~2 分钟）：合计约 `8 分钟`（**平均每圈约 `2.7 分钟`**）；
+    - 运行期复评次数与圈数之比：`0 / 3 = 0.0`。
+- **人工介入次数**：`0` 次。
+- **对协议的改进建议**：
+  1. `prompt/skill/cycle.mjs` 的 `ledger set` 在解析 Markdown 表格行时直接按 `|` 切分，若评审账本正文包含绝对值符号 `|a|` 或转义 `\|a\|` 会导致列错位（证据：`d1` 主 agent 运行记录偏离说明）；建议后续 runner 升级支持忽略 `\|` 转义或改用 `abs(a)` 约定。
+  2. 涉及数值容差与缓存/裁剪双层耦合的设计决定，在 `d0` 最小验证脚本中建议默认覆盖「溢出容器重复查询 + 临界带抖动 + `1.0e7` 大坐标」三类切片，可进一步缩短立项收敛轮数（证据：`B-02`、`B-03` 及 `evidence/d2/verify_d2_invariants.mjs`）。
