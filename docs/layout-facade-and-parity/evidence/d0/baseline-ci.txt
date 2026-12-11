@@ -1,0 +1,31 @@
+=== Git Baseline ===
+60ad0dbdce1af151e6312b1c25a3a2b23e6e16e3
+layout-facade-and-parity
+?? docs/layout-facade-and-parity/
+=== CI Gate (debug 3 targets) ===
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+==> [3/6] Typechecking all packages & README doctests across targets...
+==> [4/6] Running test suite on native backend...
+Total tests: 144, passed: 144, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 144, passed: 144, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 144, passed: 144, failed: 0.
+==> All CI gates passed.
+ci.sh wall_ms=454
+=== Release Gate (3 targets) ===
+--- moon test --target native --release ---
+Total tests: 144, passed: 144, failed: 0.
+release_native wall_ms=74
+--- moon test --target js --release ---
+Total tests: 144, passed: 144, failed: 0.
+release_js wall_ms=139
+--- moon test --target wasm-gc --release ---
+Total tests: 144, passed: 144, failed: 0.
+release_wasm-gc wall_ms=89
+=== Static Pure-MoonBit Check ===
+FOUND_EXTERN=0
+=== Upstream .deps/delta Clean Check ===
+delta_dirty_files=0
