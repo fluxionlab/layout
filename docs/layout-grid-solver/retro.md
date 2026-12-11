@@ -96,3 +96,20 @@
 - **本轮用量**：无
 - **活动墙钟**：< 1 分钟
 - **下一步**：等待 `M-01 Step 1` 工作者完成检查点提交与「工作者提案」返回（若工作者提问按「对话边界」及时回答）。
+
+---
+
+## Cycle 1 · 工作者（`M-01 Step 1`）
+
+- **模型与强度**：Gemini 4 Neon / High（继承主会话）
+- **结论**：已完成 `M-01 Step 1` 竖切片全部产出并标 `M-01` 为 `待审`——新建 `src/grid/` 包（`moon.pkg`、`types.mbt`、`placement.mbt`、`track_sizing.mbt`、`alignment.mbt`、`solver.mbt`、`placement_wbtest.mbt`、`grid_test.mbt` 及 `bash scripts/update-mbti.sh` 自动生成的 `pkg.generated.mbti`），全仓 `bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端 `100/100` 通过（含 `src/grid` 新增 `16/16` 测试）、零警告、`.mbti` 零漂移、零 `extern`、零路径越界、`.deps/delta` 零改动；代码检查点提交 `da542ded63a1536de7918f9c00b77be004713401` 已落盘并推送至 `origin layout-grid-solver`，已在验收记录末尾写好「工作者提案」。
+- **上一轮预期核对**：不适用（工作者不判预期，由验收者核对）。
+- **本轮预期与预计投入**：不适用（下一步预期由验收者写入）。
+- **偏离说明**：`src/grid/moon.pkg` 将 `fluxionlab/layout/text` 放在 `import { ... } for "test"` 而非生产 `import`，因为生产代码通过 `LayoutContext::compute_child` 复用 `src/tree` 的集中式文本测量/缓存管线而未直接引用 `@text`，MoonBit `--deny-warn` 会对未使用的生产包导入报错；生产依赖仍严格是允许的 4 个包之子集（`geom`/`style`/`tree`），完全满足 `REQ-01` 与零警告门禁目的。
+- **证据位置**：
+  - `docs/layout-grid-solver/evidence/cycle-1/m01-step1-verify.txt`
+  - `docs/layout-grid-solver/layout-grid-solver-acceptance.md`（「工作者提案」段）
+  - 代码检查点提交：`da542ded63a1536de7918f9c00b77be004713401`
+- **本轮用量**：无（付费验证已用量 `0 美元`）
+- **活动墙钟**：约 7 分钟
+- **下一步**：交由主 agent 核对检查点与提案后派发 Cycle 1 验收者独立复验 `M-01`。

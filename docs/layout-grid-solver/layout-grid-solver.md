@@ -168,7 +168,7 @@ next-step: M-01 Step 1：竖切片——建立 src/grid/ 包骨架、显隐式�
 
 全局进度量：`remaining-milestones(down)`，立项初值 `3`（待完成里程碑数 `M-01..M-03`）。
 
-### M-01：竖切片——`src/grid/` 包骨架、显隐式拓扑、W3C §8 放置与基础端到端 Grid 求解（状态：`开放`）
+### M-01：竖切片——`src/grid/` 包骨架、显隐式拓扑、W3C §8 放置与基础端到端 Grid 求解（状态：`待审`）
 - **可观察结果**：`src/grid/` 完整建包并通过 `bash scripts/update-mbti.sh` 生成 `src/grid/pkg.generated.mbti`；公开 `compute_grid_layout` 与 `GridSolver`（实现 `@tree.ChildSolver`）；端到端接入 `LayoutTree::compute_incremental`，支持显隐式轨道展开与正负越界归一化、W3C §8 四步放置与 4 种 `GridAutoFlow` 占用矩阵、`order` 排序与 `Display::None` 过滤，以及定长/百分比/基础 `Auto`/`Fr` 轨道与 `gap` 的基础端到端布局定位。
 - **覆盖要求**：`REQ-01`、`REQ-02`、`REQ-03`，以及 `REQ-04`/`REQ-05`/`REQ-06` 的基础端到端竖切。
 - **前置里程碑**：无。

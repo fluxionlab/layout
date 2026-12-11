@@ -1,0 +1,53 @@
+=== 1. bash scripts/ci.sh ===
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: ran 3 tasks, now up to date
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: no work to do
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 3 tasks, now up to date
+Finished. moon: ran 3 tasks, now up to date
+Finished. moon: ran 3 tasks, now up to date
+==> [4/6] Running test suite on native backend...
+Total tests: 100, passed: 100, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 100, passed: 100, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 100, passed: 100, failed: 0.
+==> All CI gates passed.
+
+=== 2. src/grid tests on native/js/wasm-gc ===
+Total tests: 16, passed: 16, failed: 0.
+Total tests: 16, passed: 16, failed: 0.
+Total tests: 16, passed: 16, failed: 0.
+
+=== 3. Zero extern check ===
+PASS: 0 extern matches in src/grid
+
+=== 4. src/grid/moon.pkg check ===
+import {
+  "fluxionlab/layout/geom",
+  "fluxionlab/layout/style",
+  "fluxionlab/layout/tree",
+}
+
+import {
+  "fluxionlab/delta",
+  "fluxionlab/layout/text",
+} for "test"
+
+=== 5. .deps/delta clean check ===
+PASS: .deps/delta clean
+
+=== 6. Path isolation check (git status + diff vs origin/main) ===
+A  src/grid/pkg.generated.mbti
+?? docs/layout-grid-solver/evidence/cycle-1/
+?? src/grid/alignment.mbt
+?? src/grid/grid_test.mbt
+?? src/grid/moon.pkg
+?? src/grid/placement.mbt
+?? src/grid/placement_wbtest.mbt
+?? src/grid/solver.mbt
+?? src/grid/track_sizing.mbt
+?? src/grid/types.mbt
+PASS: all tracked changes within src/grid/ and docs/layout-grid-solver/
