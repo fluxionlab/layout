@@ -1,0 +1,31 @@
+=== Cycle 3 Independent Acceptor Verification (Final) ===
+Verified origin/main SHA: 7ce7dd4578fd61a8597566504c68dc6f3e100f34
+Baseline pre-merge SHA (origin/main^1): deec6dc2505cf6832249f6a794cd0cb808d8b6b4
+Branch HEAD / origin/layout-geom-and-style: 03aed0261fbb7bc0b7263e3124f7a4d9cfcab5a4
+GitHub PR #1: https://github.com/fluxionlab/layout/pull/1 (base=main, head=layout-geom-and-style, state=MERGED, mergedAt=2026-12-11T14:40:57Z, mergeCommit=7ce7dd4578fd61a8597566504c68dc6f3e100f34)
+
+1. Path whitelist, parity & isolation verification:
+- git diff --name-only 7ce7dd4^1..7ce7dd4 & deec6dc..7ce7dd4 strictly within src/geom/, src/style/, docs/layout-geom-and-style/ (zero out-of-bounds files): PASS
+- git diff --stat origin/main..HEAD -- src/ is empty (origin/main carries exact src/ tree of branch HEAD; only docs/layout-geom-and-style/ post-merge records differ): PASS
+- src/geom/moon.pkg is 0 bytes (zero internal/external package dependencies): PASS
+- src/style/moon.pkg imports only "fluxionlab/layout/geom": PASS
+- grep -rn 'extern "' src/geom/ src/style/ returned no matches (100% pure MoonBit): PASS
+- Upstream .deps/delta (/Users/draco/Work/fluxionlab/delta) git status --porcelain empty: PASS
+
+2. Independent clean clone of origin/main (git clone --branch main --single-branch git@github.com:fluxionlab/layout.git) with DELTA_DIR=/Users/draco/Work/fluxionlab/delta:
+- Cloned HEAD matched 7ce7dd4578fd61a8597566504c68dc6f3e100f34: PASS
+- [0/6] Ensuring local workspace dependencies (.deps/delta): PASS
+- [1/6] moon fmt --check ./src: PASS
+- [2/6] moon info & .mbti zero drift / zero untracked: PASS
+- [3/6] moon check --deny-warn (native, js, wasm-gc) + README.mbt.md: PASS (0 warnings)
+- [4/6] moon test --target native: Total tests: 25, passed: 25, failed: 0
+- [5/6] moon test --target js: Total tests: 25, passed: 25, failed: 0
+- [6/6] moon test --target wasm-gc: Total tests: 25, passed: 25, failed: 0
+- Post-CI clean clone git status --porcelain empty, .deps/delta git status --porcelain empty: PASS
+
+3. Final cross-check of Core Goals 1..3, REQ-01..REQ-08, Contracts C-01..C-03, Milestones M-01..M-03, Risks R-01..R-03:
+- Core Goal 1 / C-01 / M-01 (REQ-01..REQ-04): LayoutNodeId (#valtype, private fields, NodeIdAllocator, 64-bit codec), ShapedTextId (#valtype), NaN-sanitized Point/Size/Edges/Rect/LayoutFrame/LayoutPatch, pixel-grid rounding & tests verified via src/geom/ids.mbt, src/geom/pkg.generated.mbti, and origin/main CI: PASS
+- Core Goal 2 / C-02 / M-02 (REQ-05..REQ-07): Box model/Flexbox/Grid types, BoxStyle defaults/modifiers/RelayoutBoundary predicates verified via src/style/pkg.generated.mbti and origin/main CI: PASS
+- Core Goal 3 / C-03 / M-03 (REQ-08): Strict isolation, pure MoonBit, PR #1 MERGED to main, clean clone CI all-green on native/js/wasm-gc: PASS
+- Risks: R-01, R-02, R-03 all retired (3/3).
+- Verdict: M-03 -> 已完成, milestones -> 3/3, status -> 已完成.

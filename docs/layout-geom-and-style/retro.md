@@ -240,3 +240,65 @@
 - **本轮用量**：无
 - **活动墙钟**：约 3 分钟
 - **下一步**：提交给 Cycle 3 独立验收者核验 `M-03`（在 `origin/main` 干净克隆上终验）。
+
+---
+
+## Cycle 3 派发验收者前 · 主 agent
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：核对工作者已完成 `M-03 / Step 1` 检查点提交与推送（`b363777`、`03aed02`）、PR #1 合入 `main`（`7ce7dd4`）并写入「工作者提案」，工作区干净，现派发 Cycle 3 独立验收者（模型 Gemini 4 Neon / High）。
+- **上一轮预期核对**：无（由独立验收者核对本圈预期）。
+- **本轮预期与预计投入**：预计验收者在 `origin/main` 干净克隆上完成 Cycle 3 最终独立核验约 1–2 分钟。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-geom-and-style/layout-geom-and-style-acceptance.md`、`docs/layout-geom-and-style/evidence/cycle-3/`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待 Cycle 3 验收者返回最终结论。
+
+---
+
+## Cycle 3 · 验收者（M-03 独立终验）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`已完成`（`M-03` 标为 `已完成`，`milestones: 3/3`，`risks: 3/3`，`progress: remaining-milestones(down): 3, 2, 1, 0`，`cycle: 3/5`，`status: 已完成`，`next-step: 无（任务已完成）`）。
+- **上一轮预期核对**：
+  - 预期 1（GitHub PR `layout-geom-and-style -> main` 状态为 `MERGED`，且 `origin/main` 合入变更路径严格限于 `src/geom/`、`src/style/` 与 `docs/layout-geom-and-style/`，零越界、零 `extern "`、`.deps/delta` 零改动）：**命中**（独立运行 `gh pr view 1` 核实 `state == "MERGED"`、`mergedAt: 2026-12-11T14:40:57Z`、`mergeCommit: 7ce7dd4578fd61a8597566504c68dc6f3e100f34`；核实 `7ce7dd4^1..7ce7dd4` 与 `deec6dc..7ce7dd4` 零越界、`git diff --stat origin/main..HEAD -- src/` 为空、`src/geom/moon.pkg` 为 0 字节、`src/style/moon.pkg` 仅导入 `"fluxionlab/layout/geom"`、零 `extern "`、`.deps/delta` 干净；证据：`docs/layout-geom-and-style/evidence/cycle-3/acceptor-verify.txt`）。
+  - 预期 2（验收者在 `origin/main` 临时干净克隆上独立执行 `bash scripts/ci.sh`，三后端编译零警告、`.mbti` 零漂移且全部测试 100% 通过）：**命中**（从 `git@github.com:fluxionlab/layout.git` 独立克隆 `main` 分支并核实 `HEAD == 7ce7dd4578fd61a8597566504c68dc6f3e100f34`，设置 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta` 运行 `bash scripts/ci.sh` 退出码 0，`native`/`js`/`wasm-gc` 均 `25/25` 通过、0 警告、`.mbti` 零漂移、克隆与 `.deps/delta` 工作区均干净；证据：`docs/layout-geom-and-style/evidence/cycle-3/acceptor-verify.txt`）。
+  - 预期 3（里程碑 `M-03` 达到 `已完成`，全部里程碑 `3/3` 完成且全部风险 `3/3` 退休，任务以 `status: 已完成` 终结）：**命中**（已完成全部核心目标 1–3、`REQ-01..REQ-08`、`C-01..C-03`、`M-01..M-03` 与 `R-01..R-03` 的最终核验）。
+  - 预计投入核对（工作者 2–4 分钟、验收者 1–2 分钟）：**命中**（工作者实测约 3 分钟，验收者实测约 2 分钟）。
+  - 历史偏离核对（Cycle 2 验收者关于沿用 `remaining-milestones(down)` 连续序列的偏离说明）：已核对，`3, 2, 1, 0` 准确反映剩余里程碑工作量，满足「进度量」目的。
+- **本轮预期与预计投入**：无（任务已进入终态 `已完成`，后续由主 agent 完成终态总结、终态文档提交合入 `main` 与队列接力）。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-geom-and-style/evidence/cycle-3/acceptor-verify.txt`、`docs/layout-geom-and-style/layout-geom-and-style-acceptance.md`、`docs/layout-geom-and-style/layout-geom-and-style.md`。
+- **本轮用量**：无
+- **活动墙钟**：约 2 分钟
+- **下一步**：交主 agent 补充终止总结、提交 `docs/layout-geom-and-style/` 终态记录合入 `main`、向用户报告并执行队列接力。
+
+---
+
+## 终态总结 · 主 agent
+
+- **终止状态与原因**：`已完成`——核心目标 1–3、`REQ-01..REQ-08`、契约 `C-01..C-03`、风险 `R-01..R-03`（`3/3`）与里程碑 `M-01..M-03`（`3/3`）全部经独立验收通过；PR #1（`https://github.com/fluxionlab/layout/pull/1`，合入提交 `7ce7dd4578fd61a8597566504c68dc6f3e100f34`）已合入 `main`，且验收者在 `origin/main` 临时干净克隆上运行 `bash scripts/ci.sh` 三后端均 `25/25` 通过、0 警告、零隔离越界。
+- **立项轮数、圈数与各里程碑最终状态**：
+  - 立项轮数：`design-round: 1/3`（`d0` 评审 `需要修订`，`d1` 评审 `通过`）。
+  - 实现圈数：`cycle: 3/5`（预计 `C = 5`，实测 3 圈收敛）。
+  - 里程碑最终状态：`M-01` 已完成、`M-02` 已完成、`M-03` 已完成。
+- **预期核对命中情况**：`d0`、`d1`、Cycle 1（3/3）、Cycle 2（3/3）、Cycle 3（3/3）及各轮投入预期全部**命中**（命中率 100%）。
+- **账本统计**：阻塞问题 `3` 项（`B-01`、`B-02`、`B-03`，全部在 `d1` 修订并验证 `closed`）；注意事项 `4` 项（`N-01..N-04`）；驳回 `0` 项；转换为风险 `0` 项。
+- **再入次数与原因**：`0` 次（`reentries: 0`）。
+- **实现缺陷与验证缺口**：实现缺陷 `0`、验证缺口 `0`、逃逸类别分布：无、复发「机制·模块」与结构性修改：`0`。
+- **进度量完整序列**：`remaining-milestones(down): 3, 2, 1, 0`。
+- **主干既有缺陷及登记**：无（基线 `deec6dc` 全绿）。
+- **编号要求取舍与证据**：无任何要求放宽或删减；`REQ-01..REQ-08` 全部按原口径达成。注：`D-04` 针对 `REQ-04` 在非 2 的幂次缩放因子下通过 IEEE-754 数学反例确立「物理像素严格 0 裂缝 + 逻辑误差 `<= 4 * DBL_EPSILON * max(|left_i|, |left_{i+1}|, 1.0)`（2 的幂次缩放严格 `== 0.0`）」双层断言口径（证据：`docs/layout-geom-and-style/evidence/d0/pixel-grid-ieee754-exp.txt`、`evidence/d1/pixel-grid-r01-reverify.txt`、`evidence/d1/review-d1-verify.txt`）；`D-10` 回答工作者提问明确 `round_layout_frame_to_pixel_grid` 仅对齐 `frame.rect` 保留其余逻辑度量原样。
+- **各角色用量合计与实测单位成本**：
+  - token / 费用：执行环境不向主 agent 暴露，统一记「无」；付费验证已用量：`0 美元`（硬预算 `0 美元`）。
+  - 实测单位墙钟（可供下游任务 `Q-02..Q-07` 估算引用）：
+    - 主 agent：立项与再设计约 7 分钟，派发/问答/终态汇总约 4 分钟；
+    - 独立评审（首次立项 2 次：`d0` + `d1`）：合计约 6 分钟（单次约 3 分钟）；
+    - 工作者（3 步：`M-01` ~4 分钟、`M-02` ~5 分钟、`M-03` ~3 分钟）：**平均每步约 4.0 分钟**；
+    - 验收者（3 圈：Cycle 1 ~3 分钟、Cycle 2 ~2 分钟、Cycle 3 ~2 分钟）：**平均每圈约 2.3 分钟**；
+    - 运行期复评次数与圈数之比：`0 / 3 = 0.0`。
+- **人工介入次数**：`0` 次。
+- **对协议的改进建议**：
+  1. 涉及浮点几何与坐标对齐的任务在立项期实验时，建议默认纳入非零偏移（`ox != 0`）与目标量级大坐标（如 `1.0e7`）两类切片，以在 `d0` 一次暴露浮点结合律与绝对误差阈值问题（证据：`d0` 评审 `B-01` 在 `evidence/d0/review-d0-verify.txt` 中检出左结合 353 处裂缝与 `1.0e7` 绝对阈值击穿）。
+  2. 涉及「PR 合入 `main`」的最终里程碑在设计契约中建议明确写明合并后路径核验应使用 `<merge_commit>^1..<merge_commit>` 或 `<base>..<merge_commit>` 而非 `origin/main...HEAD`（证据：`N-04` 与 `evidence/cycle-3/acceptor-verify.txt`）。

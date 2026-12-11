@@ -1,13 +1,13 @@
 ```text
-status: 实现中
+status: 已完成
 design-round: 1/3
-cycle: 2/5
+cycle: 3/5
 current-milestone: M-03
-milestones: 2/3
+milestones: 3/3
 risks: 3/3
-progress: remaining-milestones(down): 3, 2, 1
+progress: remaining-milestones(down): 3, 2, 1, 0
 reentries: 0
-next-step: M-03 / Step 1：合并最新 origin/main、通过本地全量 bash scripts/ci.sh、推送分支并通过 gh pr create / gh pr merge 合入 main，保存证据并提交检查点，标 M-03 为待审
+next-step: 无（任务已完成）
 ```
 
 # 设计文档：layout-geom-and-style
@@ -186,7 +186,7 @@ next-step: M-03 / Step 1：合并最新 origin/main、通过本地全量 bash sc
 |---|---|---|---|---|---|---|
 | M-01 | 已完成 | 无 | 核心目标 1 / REQ-01..REQ-04 | R-02 | `remaining-milestones(down)` | 1–2 圈 |
 | M-02 | 已完成 | M-01 | 核心目标 2 / REQ-05..REQ-07 | R-03 | `remaining-milestones(down)` | 1–2 圈 |
-| M-03 | 待审 | M-02 | 核心目标 3 / REQ-08 | 无 | `remaining-milestones(down)` | 1 圈 |
+| M-03 | 已完成 | M-02 | 核心目标 3 / REQ-08 | 无 | `remaining-milestones(down)` | 1 圈 |
 
 ### M-01（竖切片：`src/geom/` 基础几何、句柄、帧/Patch 契约与无裂缝像素对齐）
 - **可观察结果**：`src/geom/` 子包建立，包含 `moon.pkg`、全部公开类型与算法、`pkg.generated.mbti` 与完备单元测试，三后端 `bash scripts/ci.sh` 零警告全绿。
