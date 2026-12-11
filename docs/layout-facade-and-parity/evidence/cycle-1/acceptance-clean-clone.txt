@@ -1,0 +1,39 @@
+Cycle 1 Independent Acceptor Verification (Clean Clone)
+Target code commit: 0c783db (origin/layout-facade-and-parity)
+Temp clone path: /tmp/layout-cycle1-accept-CwxDha (cleaned up after verification)
+DELTA_DIR: /Users/draco/Work/fluxionlab/delta
+
+1. C-01 / C-02 Debug 3-target CI (bash scripts/ci.sh):
+   - moon fmt --check ./src: PASS
+   - .mbti zero drift: PASS
+   - moon check --deny-warn (native, js, wasm-gc, incl. README.mbt.md): PASS
+   - moon test --target native: Total tests: 153, passed: 153, failed: 0.
+   - moon test --target js: Total tests: 153, passed: 153, failed: 0.
+   - moon test --target wasm-gc: Total tests: 153, passed: 153, failed: 0.
+
+2. C-02 Release 3-target full test suite (PKGS + README.mbt.md):
+   - moon test --target native --release: Total tests: 153, passed: 153, failed: 0.
+   - moon test --target js --release: Total tests: 153, passed: 153, failed: 0.
+   - moon test --target wasm-gc --release: Total tests: 153, passed: 153, failed: 0.
+   - Total duration (clone + debug CI + 3-target release + static gates): 14s
+
+3. C-01 Facade cleanliness & single-package black-box gates:
+   - Forbidden internal symbols in src/pkg.generated.mbti: 0 matches (PASS)
+   - Direct subpackage references in src/facade_nesting_test.mbt & README.mbt.md: 0 matches (PASS)
+   - Export parity vs D-04 & LayoutTree 47-method forwarding vs D-03: 100% matched
+
+4. C-03 Static pure-MoonBit & read-only gates:
+   - extern declarations across 61 .mbt files: 0 matches (PASS)
+   - git -C .deps/delta status --porcelain: empty (PASS)
+   - git diff origin/main...HEAD -- docs/layout/layout.md: empty (PASS)
+   - Subpackages src/{geom,style,text,wire,tree,flex,grid}/ modified: 0 files
+
+5. Adversarial probes executed in temp clean clone (all passed, 0 defects found):
+   - Auto-width Block vs Flex(Column) parity for indefinite-parent percent width/margin (matches W3C CSS Sizing L3 §5.3 & src/flex)
+   - Block min_width ComputeSize vs PerformLayout consistency and definite-parent percent width/height + aspect_ratio
+   - Display::None hiding text node -> caret_rect/selection_rects/hit_test_point safely return None/[]
+   - Full Display cycle None -> Block -> Flex -> Grid -> None on same node with text leaf + triple diagnostics clean
+   - Block with only Position::Absolute children (zero in-flow children)
+   - Block with ContentBox + aspect_ratio + padding + border
+   - Block with leading Display::None child + row_gap
+   - 6-layer alternating Grid -> Flex -> Block -> Grid -> Flex -> Text baseline propagation + triple diagnostics clean

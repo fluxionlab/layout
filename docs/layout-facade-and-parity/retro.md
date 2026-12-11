@@ -97,3 +97,42 @@
 - **本轮用量**：无（付费验证已用量 `0 美元`）
 - **活动墙钟**：< 1 分钟
 - **下一步**：等待 Cycle 1 验收者返回结论。
+
+---
+
+## Cycle 1 · 验收者（`M-01` 独立干净克隆复验与对抗审查）
+
+- **模型与强度**：Gemini 4 Neon / High（继承主会话）
+- **结论**：`接受`（`M-01` 标为 `已完成`，`milestones: 1/3`；风险 `R-03` 标为 `已退休`，`risks: 3/5`；进度量 `remaining-milestones(down)` 推进为 `3, 2`；`current-milestone` 切换至 `M-02`；`cycle` 推进为 `1/4`；0 项实现缺陷、0 项验证缺口、0 项阻塞问题）。
+- **上一轮预期核对**（核对 `d0` 独立评审写入验收记录的 Cycle 1 三条预期）：
+  1. 预期 1（`bash scripts/ci.sh` 与三后端 `--release` 全包测试含 `README.mbt.md` 退出 `0`、零警告、`.mbti` 零漂移、0 `extern`、`.deps/delta` 零改动）：**命中**（在代码提交 `0c783db` 的独立干净克隆实跑 `bash scripts/ci.sh` 与三后端 `--release` 全部 `153/153` 通过，61 个 `.mbt` 文件 0 `extern`，`.deps/delta` 0 改动，`docs/layout/layout.md` 0 改动；证据：`docs/layout-facade-and-parity/evidence/cycle-1/acceptance-clean-clone.txt`）。
+  2. 预期 2（`src/pkg.generated.mbti` 洁净门禁 0 项禁用内部符号，`src/facade_nesting_test.mbt` 与 `README.mbt.md` 仅使用 `@layout` + `@delta` 通过 4+ 层嵌套、零冗余塑形、UTF-16 代理对、退役释放与三重诊断归零，支持退休 `R-03`）：**命中**（0 项内部符号泄漏、0 处子包直接引用；逐文件对照 `D-01..D-06` 与 `REQ-01..REQ-05` 审查并运行 8 项独立对抗探针——含 auto-width `Block` vs `Flex(Column)` 百分比语义一致性、`min_width` `ComputeSize`/`PerformLayout` 一致性、`Display::None` 隐藏后 UTF-16 查询安全性、`Display::None -> Block -> Flex -> Grid -> None` 全循环切换、纯 `Position::Absolute` 子项、`ContentBox + aspect_ratio`、前导 `Display::None + row_gap` 与 6 层交替嵌套基线传播，全部通过且三重归零；证据：`docs/layout-facade-and-parity/evidence/cycle-1/acceptance-clean-clone.txt`）。
+  3. 预期 3（工作者完成自查、检查点推送至 `origin layout-facade-and-parity` 并将 `M-01` 标为 `待审`）：**命中**（检查点 `0c783db` 与文档提交 `90feb4a` 均已推送至 `origin/layout-facade-and-parity`，`evidence/cycle-1/self-check.txt` 留证完整，`M-01` 已标 `待审`）。
+  - 投入核对：工作者预计 `7–10 分钟`、实测约 `8 分钟`；验收者预计 `4 分钟`、实测约 `4 分钟`；硬预算消耗 `0 美元`（全部吻合）。
+- **本轮预期与预计投入**（写入 `docs/layout-facade-and-parity/layout-facade-and-parity-acceptance.md` 供 Cycle 2 核对）：
+  1. `src/parity_stress_test.mbt`（仅使用 `@layout` + `@delta`）真实覆盖 `REQ-06`（四档高分屏无裂缝嵌套）、`REQ-07`（`>= 5,000` 节点静态 `0` 访问 / 局部 `< 50` 访问 / 二进制往返 / `RxList` `splice`+`reorder` 且 `Remove` 先于 `Upsert`）与 `REQ-08`（`>= 2,000` 轮混合卸载三重归零），支持退休风险 `R-04`。
+  2. `bash scripts/ci.sh` 与三后端 `--release` 全包测试（含 `README.mbt.md` doctest）全部退出码 `0`、零警告、`.mbti` 零漂移、0 项内部符号泄漏、0 `extern`、`.deps/delta` 与 `docs/layout/layout.md` 零改动。
+  3. 工作者完成负向变异自查、留证于 `docs/layout-facade-and-parity/evidence/cycle-2/`、检查点推送至 `origin layout-facade-and-parity` 并将 `M-02` 标为 `待审`。
+  - 预计投入：工作者约 `8–10 分钟`（1 步），验收者约 `4–5 分钟`（1 圈），硬预算消耗 `0 美元`。
+- **偏离说明**：无（工作者与本圈验收均无偏离）。
+- **证据位置**：
+  - `docs/layout-facade-and-parity/evidence/cycle-1/acceptance-clean-clone.txt`
+  - `docs/layout-facade-and-parity/layout-facade-and-parity.md`（状态头 `cycle: 1/4`、`current-milestone: M-02`、`milestones: 1/3`、`risks: 3/5`、`progress: remaining-milestones(down): 3, 2`、`R-03` 已退休、`M-01` 已完成）
+  - `docs/layout-facade-and-parity/layout-facade-and-parity-acceptance.md`
+- **本轮用量**：无（付费验证已用量 `0 美元`）
+- **活动墙钟**：约 4 分钟
+- **下一步**：由主 agent 派发新工作者执行 `M-02 Step 1`。
+
+---
+
+## Cycle 2 · 主 agent（处理 Cycle 1 接受结论并派发新工作者 `M-02 Step 1`）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：Cycle 1 独立验收结论为 `接受`（干净克隆 `0c783db` 三后端 debug & `--release` `153/153` 全绿、0 内部符号泄漏、0 `extern`、8 项独立对抗探针全绿零缺陷，`M-01` 标为 `已完成`，`R-03` 标为 `已退休`，状态头更新为 `cycle: 1/4`、`current-milestone: M-02`、`milestones: 1/3`、`risks: 3/5`、`progress: remaining-milestones(down): 3, 2`、`next-step: M-02 Step 1：...`）；已核对状态头与验收记录「下一步要达成的结果」完全一致并提交推送 Cycle 1 验收文档检查点；现新起工作者子 agent 执行 `M-02 Step 1`。
+- **上一轮预期核对**：Cycle 1 独立验收全部 3 条预期均**命中**（零实现缺陷、零验证缺口）。
+- **本轮预期与预计投入**：沿用验收记录写入的 Cycle 2 预期（工作者约 `8–10 分钟` 完成 `src/parity_stress_test.mbt` 全套 `REQ-06..REQ-08` 门禁及必要的下层根因修复、自查、留证于 `evidence/cycle-2/`、推送检查点并标 `M-02` 为 `待审`）。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-facade-and-parity/layout-facade-and-parity-acceptance.md`、`docs/layout-facade-and-parity/evidence/cycle-1/acceptance-clean-clone.txt`。
+- **本轮用量**：无（付费验证已用量 `0 美元`）
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待 `M-02 Step 1` 工作者完成检查点提交与「工作者提案」返回（若提问按「对话边界」及时回答）。
