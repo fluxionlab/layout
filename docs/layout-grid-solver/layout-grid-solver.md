@@ -1,13 +1,13 @@
 ```text
-status: 实现中
+status: 已完成
 design-round: 1/3
-cycle: 2/5
+cycle: 3/5
 current-milestone: M-03
-milestones: 2/3
-risks: 4/5
-progress: remaining-milestones(down): 3, 2, 1
+milestones: 3/3
+risks: 5/5
+progress: remaining-milestones(down): 3, 2, 1, 0
 reentries: 0
-next-step: M-03 Step 1：路径隔离核验、普通合并 origin/main、全量门禁、PR 合入 main 与 origin/main 干净克隆自查并标待审
+next-step: 已完成：全部里程碑 M-01..M-03 已完成、全部风险 R-01..R-05 已退休，交主 agent 补充终态总结、合入终态文档至 main 并执行队列接力
 ```
 
 # CSS Grid 核心轨道与自动放置求解器设计文档（`layout-grid-solver`）
@@ -121,7 +121,7 @@ next-step: M-03 Step 1：路径隔离核验、普通合并 origin/main、全量�
 | `R-02` | 极端越界放置（负索引 `-5`、空显式模板、`span > explicit_cols`、`RowDense`/`ColumnDense` 多洞回填）下有符号占用矩阵与原点归一化是否零越界零错位 | `D-02`, `D-03` | **`M-01` 退休**：已在 `placement_wbtest.mbt` / `grid_test.mbt` 及 Cycle 1 干净克隆对抗探针（`evidence/cycle-1/c1-acceptance-verify.txt`）全量验证通过，三后端零越界零错位。 | **已退休** |
 | `R-03` | W3C §11 跨 2~4 轨固有尺寸分摊、`Fr` 迭代冻结与不定容器 `fr` 反推及文本折行多趟协商是否存在无限膨胀、`NaN` 泄漏或冗余 `TextMeasurer::measure` 调用 | `D-04` | **`M-02` 退休**：已在 `track_sizing_wbtest.mbt` / `grid_m02_test.mbt` 及 Cycle 2 干净克隆对抗探针（`evidence/cycle-2/c2-acceptance-verify.txt`）全量验证通过，跨 2~4 轨分摊、微小/混合 `fr` 冻结与反推及长文本折行 `MeasureCache` 精确计数三后端全绿零 `NaN` 零冗余。 | **已退休** |
 | `R-04` | `Position::Absolute` 带 `gap` 网格线锚定、`Baseline` 行基线传播以及与 `LayoutTree` `RelayoutBoundary`/高分屏对齐/双重 `RetainedDiagnostics` 协同是否存在像素偏移或句柄泄漏 | `D-05`, `D-06` | **`M-02` 退休**：已在 `grid_m02_test.mbt` 及 Cycle 2 干净克隆对抗探针（`evidence/cycle-2/c2-acceptance-verify.txt`）全量验证通过，覆盖绝对定位 `gap`/`extra_gap` 起止边区分、多行基线对齐与向上传播、1,101 节点 `RelayoutBoundary` 局部重排 + `1.5x` 像素对齐与三重诊断归零。 | **已退休** |
-| `R-05` | 并行 worktree 普通合并最新 `origin/main` 与 PR 合入后是否与 Q-05（`src/flex/`）零冲突且在 `origin/main` 独立干净克隆三后端全绿 | `D-01` | **`M-03` 退休**：`git fetch origin && git merge --no-edit origin/main`（无 rebase）后验证 `git diff` 零越界、PR 合入 `main`，并由验收者在 `origin/main` 独立临时干净克隆（`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）运行 `bash scripts/ci.sh` 核验通过。 | 开放 |
+| `R-05` | 并行 worktree 普通合并最新 `origin/main` 与 PR 合入后是否与 Q-05（`src/flex/`）零冲突且在 `origin/main` 独立干净克隆三后端全绿 | `D-01` | **`M-03` 退休**：PR #5（双父普通合并提交 `9688c913758e4fa8e26b04bab764321eaa4a780d`，无 rebase）已合入 `main` 且 `<merge_commit>^1..<merge_commit>` 0 越界；Cycle 3 验收者在 `origin/main` 独立临时干净克隆（`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）实跑 `bash scripts/ci.sh` 三后端 `116/116`（含 `src/grid` `32/32`）全绿零警告、`.mbti` 零漂移、0 `extern`、`.deps/delta` 零改动（证据：`evidence/cycle-3/c3-acceptance-verify.txt`）。 | **已退休** |
 
 ## 5. 验收契约
 
@@ -190,7 +190,7 @@ next-step: M-03 Step 1：路径隔离核验、普通合并 origin/main、全量�
 - **估算圈数及依据**：预计 `1–2` 圈（引用 `Q-04 M-02` 实测工作者 ~8 分钟、验收 ~3–5 分钟，预留 1 圈对抗审查缓冲）。
 - **初始步划分**：`M-02 Step 1`（在 `M-01` 骨架上完整实现 W3C §11 轨道求解、区域对齐/基线、绝对定位与全维度测试矩阵，更新 `.mbti`，跑通三后端全量 CI 并标 `待审`）。
 
-### M-03：路径隔离核验、普通合并 `origin/main`、PR 合入 `main` 与干净克隆终验（状态：`待审`）
+### M-03：路径隔离核验、普通合并 `origin/main`、PR 合入 `main` 与干净克隆终验（状态：`已完成`）
 - **可观察结果**：将最新 `origin/main` 普通合并进 `layout-grid-solver`（无 rebase），分支全量 `bash scripts/ci.sh` 与静态隔离检查全绿后推送并创建合并 PR 到 `main`，并在 `origin/main` 独立临时干净克隆（`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）独立运行 `bash scripts/ci.sh` 全绿通过。
 - **覆盖要求**：`REQ-09`（及全量 `REQ-01..REQ-08` 回归）。
 - **前置里程碑**：`M-02`。

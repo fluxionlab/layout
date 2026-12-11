@@ -254,3 +254,70 @@
 - **本轮用量**：无（付费验证已用量 `0 美元`）
 - **活动墙钟**：约 3 分钟
 - **下一步**：交由主 agent 核对检查点与提案后派发 Cycle 3 验收者在 `origin/main` 干净克隆上独立终验 `M-03` 与退休 `R-05`。
+
+---
+
+## Cycle 3 · 主 agent（核对 `M-03 Step 1` 交付并派发 Cycle 3 验收者）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已核对 `M-03 Step 1` 工作者交付完整（PR #5 `https://github.com/fluxionlab/layout/pull/5` 已 `MERGED` 至 `main`，普通双父合并提交 `9688c913758e4fa8e26b04bab764321eaa4a780d`，文档证据提案检查点 `afe97282993dfa7cd2654a96257efc82e08dfe9f` 已推送至 `origin/layout-grid-solver`，工作区干净，`M-03` 已标 `待审`，验收记录末尾已写「工作者提案」）；现新起 Cycle 3 验收者在 `origin/main` 独立临时干净克隆上完成 `M-03`、`R-05` 与全任务最终核验。
+- **上一轮预期核对**：无（本圈预期由 Cycle 3 独立验收者核对）。
+- **本轮预期与预计投入**：预计验收者在约 `2–3 分钟`内于 `origin/main` 独立临时干净克隆上完成终验并给出结论。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-grid-solver/layout-grid-solver-acceptance.md`、`docs/layout-grid-solver/evidence/cycle-3/m03-step1-verify.txt`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待 Cycle 3 验收者返回最终结论。
+
+---
+
+## Cycle 3 · 验收者（`M-03` 独立复验与全任务终验）
+
+- **模型与强度**：Gemini 4 Neon / High（继承主会话）
+- **结论**：`已完成`（`M-03` 标为 `已完成`，`R-05` 标为 `已退休`；全部里程碑 `M-01..M-03` 均已 `已完成`、全部风险 `R-01..R-05` 均已 `已退休`、契约 `C-01..C-03` 与核心目标 1–3 及 `REQ-01..REQ-09` 最终核验全部通过；状态头已更新为 `status: 已完成`、`cycle: 3/5`、`current-milestone: M-03`、`milestones: 3/3`、`risks: 5/5`、`progress: remaining-milestones(down): 3, 2, 1, 0`、`next-step: 已完成：全部里程碑 M-01..M-03 已完成、全部风险 R-01..R-05 已退休，交主 agent 补充终态总结、合入终态文档至 main 并执行队列接力`）。
+- **上一轮预期核对**（核对 Cycle 2 验收者写入验收记录的三条预期及主 agent 预期）：
+  1. 预期 1（分支 `layout-grid-solver` 已通过普通合并最新 `origin/main` 无 rebase 与 `gh pr merge --merge` 合入 `main`，且 `<merge_commit>^1..<merge_commit>` 改动路径严格限于 `src/grid/` 与 `docs/layout-grid-solver/` 0 越界）：**命中** — 独立核验 `gh pr view layout-grid-solver` 确认 PR #5（`https://github.com/fluxionlab/layout/pull/5`）为 `MERGED`，`mergeCommit: 9688c913758e4fa8e26b04bab764321eaa4a780d` 为双父普通合并提交（父提交 `da149df` 与 `8be94b7`，无 rebase），`9688c91^1..9688c91` 全部 23 个改动文件 0 越界，且 `git diff a472718..9688c91 -- src/grid` 与 `9688c91..HEAD -- src/grid` 均为空（合入代码与 Cycle 2 验收代码逐字节一致；证据：`docs/layout-grid-solver/evidence/cycle-3/c3-acceptance-verify.txt`）。
+  2. 预期 2（在最新 `origin/main` 独立临时干净克隆运行 `bash scripts/ci.sh`，`native`/`js`/`wasm-gc` 三后端全部通过含 `src/grid` 全部 `32` 项及全仓其余子包测试、零警告、`.mbti` 零漂移、0 `extern`、`.deps/delta` 零改动，支持退休 `R-05`）：**命中** — 独立克隆 `git@github.com:fluxionlab/layout.git` `main` 分支（`HEAD == 9688c913758e4fa8e26b04bab764321eaa4a780d`，`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`），实跑 `bash scripts/ci.sh`（耗时 `3,265 ms`）退出码 `0`，三后端 `116/116` 全绿、三后端 `moon test ./src/grid` 均 `32/32` 全绿、0 警告、`.mbti` 0 漂移、0 `extern`、`src/grid/moon.pkg` 生产依赖 `{geom, style, tree}`、CI 后克隆工作树与 `.deps/delta` 均完全干净，支持退休 `R-05`（证据：`docs/layout-grid-solver/evidence/cycle-3/c3-acceptance-verify.txt`）。
+  3. 预期 3（工作者完成自查、保存 `evidence/cycle-3/` 证据、写好「工作者提案」并将 `M-03` 标为 `待审`）：**命中** — `docs/layout-grid-solver/evidence/cycle-3/m03-step1-verify.txt`、`layout-grid-solver-acceptance.md` 提案与 `M-03` `待审` 检查点 `afe9728` 均齐全；工作者实测约 `3 分钟`（符合预计 `3–5 分钟`），验收者实测约 `2 分钟`（符合预计 `2–3 分钟`），全任务 3 圈完成（提前于预计 `C = 5`）。
+- **本轮预期与预计投入**：不适用（任务已达终态 `status: 已完成`，无需下一圈；交由主 agent 完成终态总结、归档 `docs/layout-grid-solver/` 至 `main` 与队列接力，硬预算总已用量 `0 美元`）。
+- **偏离说明**：无。
+- **证据位置**：
+  - `docs/layout-grid-solver/evidence/cycle-3/c3-acceptance-verify.txt`
+  - `docs/layout-grid-solver/layout-grid-solver-acceptance.md`
+  - `docs/layout-grid-solver/layout-grid-solver.md`（状态头 `status: 已完成`、`M-03` `已完成`、`R-05` `已退休`）
+- **本轮用量**：无（付费验证已用量 `0 美元`）
+- **活动墙钟**：约 2 分钟
+- **下一步**：交由主 agent 按「运行记录」补充终态总结并向用户报告，提交并合入 `docs/layout-grid-solver/` 终态记录至 `main`，再按队列接力条款启动新会话执行队列文档。
+
+---
+
+## 终态总结 · 主 agent
+
+- **终止状态与原因**：`已完成`——核心目标 1–3、`REQ-01..REQ-09`、契约 `C-01..C-03`、风险 `R-01..R-05`（`5/5`）与里程碑 `M-01..M-03`（`3/3`）全部经独立验收一次通过；分支 `layout-grid-solver` 普通合并最新 `origin/main`（无 rebase）后经 GitHub PR #5（`https://github.com/fluxionlab/layout/pull/5`，双父合并提交 `9688c913758e4fa8e26b04bab764321eaa4a780d`）正式合入 `main`，Cycle 3 验收者在 `origin/main` 独立临时干净克隆（`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）运行 `bash scripts/ci.sh` 退出码 `0`（耗时 `3,265 ms`），`native` / `js` / `wasm-gc` 三后端全部 `116/116`（含 `src/grid` `32/32`）通过、零警告、`.mbti` 零漂移、`src/grid/` 零 `extern`、`src/grid/moon.pkg` 生产依赖严格为 `{geom, style, tree}`、合并提交改动路径零越界、`.deps/delta` 零改动。
+- **立项轮数、圈数与各里程碑最终状态**：
+  - 立项轮数：`design-round: 1/3`（`d0` 评审检出 `B-01`/`B-02` `需要修订`，`d1` 评审确认闭合成立并 `通过`）。
+  - 实现圈数：`cycle: 3/5`（初始估算 `C = 5`，实测 3 圈一次收口，零退回返工）。
+  - 里程碑最终状态：`M-01` 已完成、`M-02` 已完成、`M-03` 已完成。
+- **预期核对命中情况**：
+  - 立项期：`d0` 命中、`d1` 命中（2/2）；
+  - 实现与验收期：Cycle 1 命中（3/3，`M-01` 完成并退休 `R-02`）、Cycle 2 命中（3/3，`M-02` 完成并退休 `R-03`/`R-04`）、Cycle 3 命中（3/3，`M-03` 完成并退休 `R-05` 终验通过）；全任务 11/11 条预期全部命中。
+- **账本统计**：阻塞问题 `2` 项（`B-01`、`B-02`，全部在立项 `d1` 修订并经独立复核 `closed`）；注意事项 `4` 项（`N-01..N-04`）；驳回 `0` 项；转换为风险 `0` 项；范围外项 `0` 项。
+- **再入次数与原因**：`0` 次（`reentries: 0`）。
+- **实现缺陷与验证缺口**：
+  - 实现缺陷：`0` 项（无逃逸类别、无返工卡片；Cycle 1 独立追加 4 项对抗探针 `20/20` 全绿，Cycle 2 独立追加 6 项对抗探针 `C2-ADV-1..6` `38/38` 全绿）；
+  - 验证缺口：`0` 项。
+- **进度量完整序列**：`remaining-milestones(down): 3, 2, 1, 0`。
+- **主干既有缺陷及登记**：无（基线 `da149df` 全绿 `84/84`，合入后全绿 `116/116`）。
+- **编号要求取舍与证据**：无任何核心目标或编号要求放宽/删减；`REQ-01..REQ-09` 全部按原口径达成（唯一运行偏离为 `src/grid/moon.pkg` 将 `fluxionlab/layout/text` 移至 `for "test"` 而生产 `import` 保留允许 4 包的真子集 `{geom, style, tree}`，经 Cycle 1 验收者核验满足 `REQ-01` 与 `--deny-warn` 零警告目的；证据：`docs/layout-grid-solver/evidence/cycle-{1,2,3}/c{1,2,3}-acceptance-verify.txt`）。
+- **各角色用量合计与实测单位成本**：
+  - token / 费用：执行环境不向主 agent 暴露，统一记「无」；付费验证已用量：`0 美元`（硬预算 `0 美元`）。
+  - 实测单位墙钟（供后续任务 `Q-07` 估算引用）：
+    - 主 agent：任务生成、立项与 `d1` 再设计约 `6 分钟`，三圈派发/核对/终态收尾约 `4 分钟`（合计约 `10 分钟`）；
+    - 独立评审（首次立项 2 次：`d0` ~3.5 分钟、`d1` ~2.5 分钟）：合计约 `6 分钟`（**平均每次约 `3.0 分钟`**）；
+    - 工作者（3 步：Cycle 1 ~7m、Cycle 2 ~10m、Cycle 3 ~3m）：合计约 `20 分钟`（**平均每步约 `6.7 分钟`**）；
+    - 验收者（3 圈：Cycle 1 ~4m、Cycle 2 ~4m、Cycle 3 ~2m）：合计约 `10 分钟`（**平均每圈约 `3.3 分钟`**）；
+    - 运行期复评次数与圈数之比：`0 / 3 = 0.0`。
+- **人工介入次数**：`0` 次。
+- **对协议的改进建议**：
+  1. 在 `M-01` 验收记录「下一步要达成的结果」中由验收者提前列出 `M-02` 骨架的细粒度语义边界（如本次 Cycle 1 验收者在核验 `M-01` 时顺带把 4 项 `M-02` 边界写入下步不变量），使 `M-02 Step 1` 一次实现即通过 6 项独立对抗探针零缺陷收口，建议在多里程碑演进型求解器任务中保持这一实践（证据：`docs/layout-grid-solver/evidence/cycle-1/c1-acceptance-verify.txt`、`docs/layout-grid-solver/evidence/cycle-2/c2-acceptance-verify.txt`）。
+  2. MoonBit 1.0 在 `--deny-warn` 下会对未直接引用的生产 `import` 报错，任务生成与设计文档中建议对依赖边界统一写成「生产依赖仅限 `{...}` 子集」而非强制全部列举为生产导入，避免形式偏离登记（证据：`docs/layout-grid-solver/retro.md` Cycle 1 偏离说明）。

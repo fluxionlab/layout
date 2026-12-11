@@ -1,0 +1,65 @@
+# Cycle 3 Independent Acceptance Verification Evidence (`M-03` & Final Verification)
+
+- **Role**: 验收者 (Cycle 3)
+- **PR**: `https://github.com/fluxionlab/layout/pull/5` (`state: "MERGED"`, `baseRefName: "main"`, `headRefName: "layout-grid-solver"`, `mergedAt: "2026-12-11T18:26:57Z"`)
+- **Merge Commit (`origin/main`)**: `9688c913758e4fa8e26b04bab764321eaa4a780d`
+- **Merge Parents**: `da149df7a5618ac304430034c2a29e53a9bed623` (main) + `8be94b7dfc7ebef4c7e73a02cea471cd2bf9aa89` (layout-grid-solver) -> confirmed 2-parent ordinary merge (no rebase)
+- **Worktree `HEAD` at inspection**: `afe97282993dfa7cd2654a96257efc82e08dfe9f`
+
+## 1. Commit Topology, Code Integrity & Path Isolation (`C-03`, `REQ-01`, `REQ-09`)
+
+1. `git merge-base --is-ancestor 9688c913758e4fa8e26b04bab764321eaa4a780d origin/main` -> `true` (`origin/main == 9688c913758e4fa8e26b04bab764321eaa4a780d`).
+2. `git diff --name-only 9688c913758e4fa8e26b04bab764321eaa4a780d^1..9688c913758e4fa8e26b04bab764321eaa4a780d | grep -vE '^(src/grid/|docs/layout-grid-solver/)'`:
+   - `OUT_OF_SCOPE_COUNT=0` (all 23 changed files strictly under `src/grid/` or `docs/layout-grid-solver/`).
+3. Code integrity cross-check against Cycle 2 verified code commit (`a472718257c2beffe597ddd67d337156434230e6`):
+   - `git diff a472718257c2beffe597ddd67d337156434230e6..9688c913758e4fa8e26b04bab764321eaa4a780d -- src/grid` -> empty (0 bytes diff; merged `src/grid/` is byte-identical to Cycle 2 verified code).
+   - `git diff 9688c913758e4fa8e26b04bab764321eaa4a780d..HEAD -- src/grid` -> empty.
+   - `git diff --name-only 9688c913758e4fa8e26b04bab764321eaa4a780d..HEAD` -> strictly 4 files under `docs/layout-grid-solver/` (`evidence/cycle-3/m03-step1-verify.txt`, `layout-grid-solver-acceptance.md`, `layout-grid-solver.md`, `retro.md`).
+
+## 2. Independent Clean Clone Verification of `origin/main`
+
+- **Command**: `git clone --branch main --single-branch git@github.com:fluxionlab/layout.git /tmp/layout-grid-c3-accept.wmB4KK` (cleaned up via `EXIT` trap)
+- **Clean Clone `HEAD`**: `9688c913758e4fa8e26b04bab764321eaa4a780d` (`PR5_ANCESTOR_OK=true`)
+- **Environment**: `DELTA_DIR=/Users/draco/Work/fluxionlab/delta`
+
+### Static Checks in Clean Clone
+
+- `src/grid/moon.pkg`:
+  - Production imports: `fluxionlab/layout/geom`, `fluxionlab/layout/style`, `fluxionlab/layout/tree` (strict subset of allowed 4 packages).
+  - Test imports (`for "test"`): `fluxionlab/delta`, `fluxionlab/layout/text`.
+- `src/grid/pkg.generated.mbti`:
+  - Exports `pub fn compute_grid_layout(@tree.LayoutContext, @geom.LayoutNodeId, @tree.LayoutInput) -> @tree.LayoutOutput`, `pub struct GridSolver`, `GridSolver::new`, `GridSolver::compute_container`, and `pub impl @tree.ChildSolver for GridSolver`.
+- `grep -rnE '\bextern\b' src/grid`: `EXTERN_COUNT=0` (100% pure MoonBit).
+- `git -C "$DELTA_DIR" diff --exit-code` & `status --porcelain` before CI: exit `0`, length `0`.
+
+### Full CI Gate (`bash scripts/ci.sh`) in Clean Clone
+
+- Elapsed time: `3,265 ms`
+- `[0/6]` Ensuring `.deps/delta` -> OK
+- `[1/6]` `moon fmt --check ./src` -> OK (`Finished. moon: ran 3 tasks, now up to date`)
+- `[2/6]` Updating & verifying `.mbti` -> OK (`Finished. moon: ran 24 tasks, now up to date`, 0 drift)
+- `[3/6]` Typechecking all packages & README doctests across targets (`--deny-warn`) -> OK (3 targets x 30 tasks, 0 warnings)
+- `[4/6]` `native` backend tests -> `Total tests: 116, passed: 116, failed: 0.`
+- `[5/6]` `js` backend tests -> `Total tests: 116, passed: 116, failed: 0.`
+- `[6/6]` `wasm-gc` backend tests -> `Total tests: 116, passed: 116, failed: 0.`
+- Result: `==> All CI gates passed.`
+
+### Per-Backend `src/grid` Suite in Clean Clone
+
+- `moon test --target native ./src/grid`: `Total tests: 32, passed: 32, failed: 0.`
+- `moon test --target js ./src/grid`: `Total tests: 32, passed: 32, failed: 0.`
+- `moon test --target wasm-gc ./src/grid`: `Total tests: 32, passed: 32, failed: 0.`
+
+### Post-CI Cleanliness in Clean Clone
+
+- Clean clone `git status --porcelain`: `0` lines (no `.mbti` drift or untracked artifacts).
+- `git -C .deps/delta diff --exit-code` & `status --porcelain`: exit `0`, length `0` (upstream `.deps/delta` strictly untouched).
+- Temporary clone `/tmp/layout-grid-c3-accept.wmB4KK`: removed automatically on exit.
+
+## 3. Final Contract & Requirement Sign-Off
+
+- **Contracts**: `C-01` PASS, `C-02` PASS, `C-03` PASS (0 residuals).
+- **Milestones**: `M-01` 已完成, `M-02` 已完成, `M-03` 已完成 (`3/3`).
+- **Risks**: `R-01`..`R-05` 全部已退休 (`5/5`).
+- **Requirements**: `REQ-01`..`REQ-09` 全部满足，核心目标 1–3 全部达成。
+- **Verdict**: `已完成`.
