@@ -156,3 +156,17 @@
 - **本轮用量**：无（付费验证已用量 `0 美元`）
 - **活动墙钟**：约 11 分钟
 - **下一步**：交 Cycle 2 验收者独立复验 `M-02`（及退休 `R-04`）。
+
+---
+
+## Cycle 2 · 主 agent（核对 `M-02 Step 1` 交付并派发 Cycle 2 验收者）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已核对 `M-02 Step 1` 工作者交付完整（代码检查点 `7a1dabf` 与文档证据提案提交 `f38f987` 均已推送至 `origin/layout-facade-and-parity`，工作区干净，`M-02` 已标 `待审`，验收记录末尾已写好「工作者提案」与 `evidence/cycle-2/` 留证，含按 `D-06` 对 `src/flex/sizing.mbt` 与 `src/geom/pixel_grid.mbt` 的两处高分屏 ULP 根因修复及子包回归测试）；现新起 Cycle 2 验收者在最后代码提交 `7a1dabf` 的干净克隆上独立复验 `M-02` 与 `R-04`（含对上述两处下层根因修复的对抗性审查）。
+- **上一轮预期核对**：无（本圈预期由 Cycle 2 独立验收者核对）。
+- **本轮预期与预计投入**：预计验收者在约 `4–5 分钟`内于干净克隆上完成 Cycle 2 独立复验（含三后端 debug + `--release` 及对抗探针）并给出二元结论。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-facade-and-parity/layout-facade-and-parity-acceptance.md`、`docs/layout-facade-and-parity/evidence/cycle-2/`。
+- **本轮用量**：无（付费验证已用量 `0 美元`）
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待 Cycle 2 验收者返回结论。
