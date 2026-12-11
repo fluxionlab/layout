@@ -1,0 +1,22 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/layout/flex"
+
+import {
+  "fluxionlab/layout/geom",
+  "fluxionlab/layout/tree",
+}
+
+// Values
+pub fn compute_flex_layout(@tree.LayoutContext, @geom.LayoutNodeId, @tree.LayoutInput) -> @tree.LayoutOutput
+
+// Errors
+
+// Types and methods
+pub struct FlexSolver {
+}
+pub fn FlexSolver::new() -> Self
+pub impl @tree.ChildSolver for FlexSolver
+
+// Type aliases
+
+// Traits
