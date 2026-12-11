@@ -76,4 +76,27 @@
 
 ## 工作者提案
 
-（待 `M-02 Step 1` 工作者填写）
+- **本步做了什么（`M-02 Step 1`，代码检查点 `a472718257c2beffe597ddd67d337156434230e6`）**：
+  1. **先红复现**：将 Cycle 1 门禁列出的 4 项「当前应红」语义（不定容器 `fr` 反推被容器 `min_width`/`max_width` 夹紧重算、跨多条 `fr` 轨子项最小贡献按 `fr` 比例分摊、`Baseline` 对齐组 `max_ascent + max_descent` 撑高 `Auto` 行轨、双轴 `Auto` + `aspect_ratio` 随行内拉伸宽推导块轴高）写成确定性测试并实跑确认 4/4 失败（同时暴露出 `height: Auto` 在外部 `available_height = Definite(v)` 下被 `stretch_auto_tracks` 误拉伸至视口高度、以及 `MaxContent + max_width` 小内容误膨胀至 `max_width` 两项隐蔽缺陷）。
+  2. **完整实现 W3C §11 轨道求解与协同优化（`src/grid/track_sizing.mbt`、`src/grid/solver.mbt`、`src/grid/types.mbt`）**：
+     - 补齐 W3C §11.5 Step 2 `min-content` 贡献子步（`overflow != Visible` 子项跨 `min-content` 轨保护），修复 `distribute_extra_space_to_tracks` Phase 2 的 `found` 标志；
+     - 完整实现 W3C §11.5 Step 4 `distribute_extra_space_to_flex_tracks`：跨 `Fr` 轨道的多轨子项将最小/`min-content`/`max-content` 贡献按 `fr` 比例分摊至所跨弹性轨道（全 `0fr` 安全均分无 `NaN`）；
+     - 修正 `expand_flexible_tracks` 在 `MaxContent` 下跳过 `0fr` 轨避免其 `base_size` 误推相邻 `1fr` 轨道；
+     - 修正 `col_initial_available`（`MaxContent` 下不提前把 `max_w` 转为 `Definite(max_w)` 防止小内容虚胀）、`row_initial_available`（`height: Auto` 时行自由空间保持 indefinite `MaxContent`/`MinContent` 不误受外部视口高度拉伸）及 `stretch_auto_tracks` 仅在具有确定 `stretch_target`（容器定高或 `min_height` 夹紧）时拉伸 `Auto` 轨道；
+     - 在列/行轴实现不定容器被 `min_*`/`max_*` 夹紧或存在百分比轨道/百分比 `gap` 时的单次有界重解析（覆盖列/行 `fr`、`minmax` 与 `AlignContent::Stretch` `Auto` 行）；
+     - 实现按需列测量 `item_axis_measure_needs`（消除定宽 `[1fr]` 列下冗余 `MaxContent` 文本测量）与行轴 `Baseline` shim 聚合（将同行 `Baseline` 项的 `row_max_ascent[r] - ascent_i` 计入行高贡献，支持显式高度文本及嵌套容器首行基线探测）。
+  3. **区域对齐、`aspect_ratio` 与绝对定位完善（`src/grid/alignment.mbt`）**：
+     - 统一在 `prepare_item_column_targets`、`layout_and_align_in_flow_items`、`layout_absolute_items`、`track_sizing.mbt` 与 `solver.mbt` 中先夹紧显式轴再经 `aspect_ratio` 推导另一轴；
+     - 修复双轴 `Auto` + `aspect_ratio` 项随行内拉伸宽推导块轴高且不被 `AlignItems::Stretch` 破坏宽高比（同时支持水平 `margin: auto` 时由块轴拉伸反推宽），以及绝对定位双 `inset` + `aspect_ratio` 推导。
+  4. **全维度白盒/黑盒测试矩阵与自查（`src/grid/track_sizing_wbtest.mbt`、`src/grid/grid_m02_test.mbt`）**：
+     - 新增 `5` 项白盒测试与 `11` 项黑盒/端到端集成测试（`src/grid` 测试总数 `16 -> 32`，全仓 `100 -> 116`），完整覆盖 `REQ-04`–`REQ-08` 与 `R-03`/`R-04` 全部断言（含 1,101 节点 `LayoutTree` 嵌入式 Grid + `RelayoutBoundary` 局部重排 `visited_nodes < 20` + `1.5x` 高分屏无缝像素对齐 + 三重诊断归零，以及对抗自查新增的 `SpaceBetween extra_gap + 负隐式轨道` 绝对定位、嵌套 Grid 显式高基线向上传播与反向 `aspect_ratio` 复合场景）。
+  5. **交付自查与格式化隔离**：运行 `moon fmt ./src/grid`、`bash scripts/update-mbti.sh`（`.mbti` 零漂移）、三后端 `moon test --target {native,js,wasm-gc} ./src/grid`（`32/32` 全绿）、全仓 `bash scripts/ci.sh`（三后端 `116/116` 全绿零警告）及静态 `C-03` 检查（0 `extern`、0 越界文件、仅允许生产依赖、`.deps/delta` 零改动），并将 `M-02` 标为 `待审`。
+- **实际投入**：约 `10 分钟`（符合预计 `8–12 分钟`），硬预算消耗 `0 美元`。
+- **对照预期的完成情况**：
+  1. 预期 1（三后端 `bash scripts/ci.sh` 零警告全绿、`.mbti` 零漂移、零 `extern`、零路径越界、`.deps/delta` 零改动）：已达成，待验收者复验（证据：`docs/layout-grid-solver/evidence/cycle-2/m02-step1-verify.txt`）。
+  2. 预期 2（完整覆盖 `REQ-04`–`REQ-08` 全部不变量与 1,101 节点增量/高分屏/三重归零集成断言，支持退休 `R-03` 与 `R-04`）：已达成，32/32 `src/grid` 测试在三后端全部通过，待验收者复验。
+  3. 预期 3（完成自查、检查点提交并标 `M-02` 为 `待审`）：已达成（代码检查点 `a472718257c2beffe597ddd67d337156434230e6` 已推送至 `origin layout-grid-solver`，`M-02` 已标 `待审`）。
+- **进度量的本步值及来源**：`remaining-milestones(down)` 仍为 `2`（`M-02` 已标 `待审`，待 Cycle 2 独立验收通过后由验收者推进至 `1` 并退休 `R-03`、`R-04`）。
+- **下一步提案及理由**：若 Cycle 2 验收通过（`M-02` -> `已完成`，`R-03`/`R-04` -> `已退休`），进入 **`M-03 Step 1`**（普通合并最新 `origin/main` 无 rebase、全量 `bash scripts/ci.sh` 与静态隔离检查、推送分支并创建合并 PR 至 `main`，完成 `origin/main` 独立干净克隆自查并标 `M-03` 为 `待审`），退休最后一项风险 `R-05`。
+- **复评或换量提案**：无（进度正常，估算 `C = 5` 与当前进度完全吻合，所有决定 `D-01..D-06` 均被实测印证无需修订）。
+- **向主 agent 提过的问题及得到的回答**：无（设计文档、Task 与 Cycle 1 验收记录已清晰界定全部语义，无需额外澄清）。

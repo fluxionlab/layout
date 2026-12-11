@@ -167,3 +167,20 @@
 - **本轮用量**：无
 - **活动墙钟**：< 1 分钟
 - **下一步**：等待 `M-02 Step 1` 工作者完成检查点提交与「工作者提案」返回（若工作者提问按「对话边界」及时回答）。
+
+---
+
+## Cycle 2 · 工作者（`M-02 Step 1`）
+
+- **模型与强度**：Gemini 4 Neon / High（继承主会话）
+- **结论**：已完成 `M-02 Step 1` 全部实现与全维度测试矩阵并标 `M-02` 为 `待审`——先红复现门禁全部 4 项缺陷后，补齐 W3C §11.5 Step 2 `min-content` 子步与 Step 4 跨 `Fr` 轨按 `fr` 比例分摊、修正 `0fr` 在 `MaxContent` 下防误推与 `MaxContent + max_width` 防虚胀、修正 `height: Auto` 不被外部视口高度误拉伸、补齐不定容器被 `min_*`/`max_*` 夹紧后的列/行单次有界重解析、实现按需列测量与行轴 `Baseline` shim 组高聚合、统一显式轴先夹紧再 `aspect_ratio` 与双轴 `Auto` + `aspect_ratio` 推导（含绝对定位双 `inset`）；新增 `src/grid/track_sizing_wbtest.mbt`（5 项白盒）与 `src/grid/grid_m02_test.mbt`（11 项黑盒/端到端集成测试，含 1,101 节点 `RelayoutBoundary` 局部重排 + `1.5x` 高分屏像素对齐 + 三重诊断归零及对抗自查复合用例）；全仓 `bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端 `116/116`（含 `src/grid` `32/32`）全部通过、零警告、`.mbti` 零漂移、零 `extern`、零路径越界、`.deps/delta` 零改动；代码检查点提交 `a472718257c2beffe597ddd67d337156434230e6` 已推送至 `origin layout-grid-solver`，验收记录末尾已写好「工作者提案」。
+- **上一轮预期核对**：不适用（工作者不判预期，由验收者核对）。
+- **本轮预期与预计投入**：不适用（下一步预期由验收者写入）。
+- **偏离说明**：无（沿用 M-01 已验收的 `src/grid/moon.pkg` 结构，生产依赖仅含 `geom`/`style`/`tree`，`text` 置于 `for "test"`；格式化严格使用 `moon fmt ./src/grid` 确保路径强隔离）。
+- **证据位置**：
+  - `docs/layout-grid-solver/evidence/cycle-2/m02-step1-verify.txt`
+  - `docs/layout-grid-solver/layout-grid-solver-acceptance.md`（「工作者提案」段）
+  - 代码检查点提交：`a472718257c2beffe597ddd67d337156434230e6`
+- **本轮用量**：无（付费验证已用量 `0 美元`）
+- **活动墙钟**：约 10 分钟
+- **下一步**：交由主 agent 核对检查点与提案后派发 Cycle 2 验收者独立复验 `M-02` 并退休 `R-03`、`R-04`。

@@ -179,7 +179,7 @@ next-step: M-02 Step 1：完整实现 W3C §11 轨道求解、区域对齐/基�
 - **估算圈数及依据**：预计 `1–2` 圈（引用上个已完成任务 `Q-04` 实测单位成本：工作者均值 `4.4 分钟`/步、验收者均值 `3.4 分钟`/圈；本里程碑含核心骨架与 W3C §8 放置矩阵，预留 1 圈对抗审查修正缓冲）。
 - **初始步划分**：`M-01 Step 1`（实现 `src/grid/{moon.pkg,types.mbt,placement.mbt,track_sizing.mbt,alignment.mbt,solver.mbt}` 基础竖切与 `placement_wbtest.mbt` / `grid_test.mbt` 拓扑放置全矩阵测试，生成 `.mbti`，跑通三后端 CI 并标 `待审`）。
 
-### M-02：完整 W3C §11 轨道求解、区域对齐/基线、绝对定位与全维度矩阵验证（状态：`开放`）
+### M-02：完整 W3C §11 轨道求解、区域对齐/基线、绝对定位与全维度矩阵验证（状态：`待审`）
 - **可观察结果**：补齐完整 W3C §11 轨道尺寸算法（未定容器百分比回退与单次重解析、`span == 1` 与升序 `span = 2..k` 公平分摊且不突破有限 `growth_limit`、Maximize Tracks、§11.7 `Fr` 迭代冻结与 `sum(fr)<1`、不定容器 `fr` 固有尺寸反推、§11.8 `AlignContent::Stretch` 行拉伸与 6/7 种轨道分布、百分比/定长 `gap`）；补齐合并网格区域内 5 种对齐、`Baseline` 行聚合与容器首行基线向上导出、`margin: auto`、`aspect_ratio`、`min`/`max`、`BoxSizing`、溢出 `content_size`；补齐 `Position::Absolute` 网格线包含块（精确区分 `gap` 起止边、`Auto`/越界回退 padding box）+ `inset` 求解；补齐嵌套文本折行撑高行高命中 `MeasureCache` 断言及 `LayoutTree` `RelayoutBoundary`/高分屏/双重 `RetainedDiagnostics` 归零集成测试。
 - **覆盖要求**：`REQ-04`、`REQ-05`、`REQ-06`、`REQ-07`、`REQ-08`。
 - **前置里程碑**：`M-01`。
