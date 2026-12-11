@@ -1,13 +1,13 @@
 ```text
-status: 实现中
+status: 已完成
 design-round: 0/3
-cycle: 1/3
+cycle: 2/3
 current-milestone: M-02
-milestones: 1/2
+milestones: 2/2
 risks: 3/3
-progress: remaining-milestones(down): 2, 1
+progress: remaining-milestones(down): 2, 1, 0
 reentries: 0
-next-step: M-02 / Step 1
+next-step: 无（任务已完成）
 ```
 
 # 设计文档：layout-binary-wire
@@ -197,7 +197,7 @@ next-step: M-02 / Step 1
 
 ### M-02（合并 `origin/main`、PR 合入 `main` 与 `origin/main` 干净克隆终验）
 
-- **状态**：`待审`
+- **状态**：`已完成`
 - **前置里程碑**：`M-01`
 - **覆盖要求**：核心目标 3、REQ-05、REQ-06
 - **可观察结果**：

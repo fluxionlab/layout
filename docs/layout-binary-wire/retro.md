@@ -136,3 +136,62 @@
 - **本轮用量**：无
 - **活动墙钟**：约 3 分钟
 - **下一步**：提交本步文档与证据检查点，由主 agent 派发 Cycle 2 独立验收者。
+
+---
+
+## Cycle 2 派发验收者前 · 主 agent
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：核对工作者已完成 `M-02 / Step 1` 检查点提交与推送（`c580ae9`、`256c0fc`、`17feba9`）、PR #2 合入 `main`（`5abb405717341982cd42834415c4caa05e5b183b`）并写入「工作者提案」，工作区干净，现派发 Cycle 2 独立验收者（模型 Gemini 4 Neon / High）。
+- **上一轮预期核对**：无（由独立验收者核对本圈预期）。
+- **本轮预期与预计投入**：预计验收者在 `origin/main` 干净克隆上完成 Cycle 2 独立终验约 `2–3` 分钟。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-binary-wire/layout-binary-wire-acceptance.md`、`docs/layout-binary-wire/evidence/cycle-2/`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待 Cycle 2 验收者返回最终结论。
+
+---
+
+## Cycle 2 · 验收者
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`已完成`（`M-02` 标记为 `已完成`，`milestones: 2/2`，`risks: 3/3`，实现缺陷 `0`、验证缺口 `0`；进度量 `remaining-milestones(down)` 记为 `0`，`cycle` 推进至 `2/3`，`status` 设为 `已完成`，`next-step` 设为 `无（任务已完成）`）。
+- **上一轮预期核对**：
+  - 预期 1（`gh pr view layout-binary-wire --json state,mergeCommit` 显示 PR 已 `MERGED` 且 `origin/main` 包含 `src/wire/` 全部代码与 `.mbti`）：**命中**（独立查询确认 PR #2 `https://github.com/fluxionlab/layout/pull/2` 状态为 `MERGED`，`mergeCommit`: `5abb405717341982cd42834415c4caa05e5b183b`，双亲本合并提交 `dda0143` + `256c0fc`；干净克隆 `origin/main` 与当前分支 `src/wire/` 经 `diff -ru` 逐字节完全一致，含全部源码、测试与 `pkg.generated.mbti`；证据：`docs/layout-binary-wire/evidence/cycle-2/acceptance-c2-verify.txt`）。
+  - 预期 2（Cycle 2 独立验收者在临时目录干净克隆 `origin/main` 运行 `bash scripts/ci.sh` 在 `native`/`js`/`wasm-gc` 三后端零警告 100% 通过）：**命中**（独立临时干净克隆 `origin/main` 运行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ci.sh` 退出码 `0`，`moon fmt --check` 通过、`.mbti` 零漂移、`moon check --deny-warn` 三后端 0 警告、`native`/`js`/`wasm-gc` 全量 `34/34` 通过，且 `moon test -v src/wire` 三后端均 `9/9` 通过；证据：`docs/layout-binary-wire/evidence/cycle-2/acceptance-c2-verify.txt`）。
+  - 预期 3（`<merge_commit>^1..<merge_commit>` 路径隔离检查仅含 `src/wire/` 与 `docs/layout-binary-wire/`，零 `extern "`、`.deps/delta` 零改动，全部风险 `3/3` 已退休，`M-02` 达到 `已完成` 且任务状态头转入 `已完成`）：**命中**（`git diff --name-only 5abb405^1..5abb405` 全部 19 个文件均在 `src/wire/` 与 `docs/layout-binary-wire/` 内，`grep -rn 'extern "' src/wire/` 为 0 匹配，`src/wire/moon.pkg` 仅导入 `"fluxionlab/layout/geom"`，上游 `/Users/draco/Work/fluxionlab/delta` 工作区干净，`origin/main..HEAD` 仅含 4 个 `docs/layout-binary-wire/` 文档/证据文件；终态全量核验覆盖全部核心目标 1–3、契约 `C-01..C-03`、编号要求 `REQ-01..REQ-06` 与风险 `R-01..R-03` 全部通过；估算核对：工作者实际约 `3` 分钟命中 `3–4` 分钟，验收者实际约 `2` 分钟命中 `2–3` 分钟）。
+- **本轮预期与预计投入**：无（任务已达到 `已完成` 终态）。
+- **偏离说明**：无（核对 Cycle 2 工作者记录亦无偏离）。
+- **证据位置**：`docs/layout-binary-wire/evidence/cycle-2/acceptance-c2-verify.txt`、`docs/layout-binary-wire/layout-binary-wire.md`、`docs/layout-binary-wire/layout-binary-wire-acceptance.md`。
+- **本轮用量**：无
+- **活动墙钟**：约 2 分钟
+- **下一步**：交回主 agent 补充 `retro.md` 终止总结、提交并同步 `docs/layout-binary-wire/` 终态记录至 `main`、向用户报告并触发队列接力。
+
+---
+
+## 终态总结 · 主 agent
+
+- **终止状态与原因**：`已完成`——核心目标 1–3、`REQ-01..REQ-06`、验收契约 `C-01..C-03`、风险 `R-01..R-03`（`3/3`）与里程碑 `M-01..M-02`（`2/2`）全部经独立验收通过；PR #2（`https://github.com/fluxionlab/layout/pull/2`，合入提交 `5abb405717341982cd42834415c4caa05e5b183b`）已合入 `main`，且 Cycle 2 独立验收者在 `origin/main` 临时干净克隆（`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）上实测 `bash scripts/ci.sh` 在 `native`/`js`/`wasm-gc` 三后端全部 `34/34` 通过、0 警告、`.mbti` 零漂移、零越界、`.deps/delta` 零改动。
+- **立项轮数、圈数与各里程碑最终状态**：
+  - 立项轮数：`design-round: 0/3`（`d0` 首次立项评审一次 `通过`）。
+  - 实现圈数：`cycle: 2/3`（预计 `C = 3`，实测 2 圈收敛）。
+  - 里程碑最终状态：`M-01` 已完成、`M-02` 已完成。
+- **预期核对命中情况**：`d0`（2/2）、Cycle 1（3/3）、Cycle 2（3/3）及各轮投入估算预期全部**命中**（命中率 100%）。
+- **账本统计**：阻塞问题 `0` 项；注意事项 `3` 项（`N-01..N-03`，均已在 `M-01 / Step 1` 主动采纳并覆盖测试）；驳回 `0` 项；转换为风险 `0` 项。
+- **再入次数与原因**：`0` 次（`reentries: 0`）。
+- **实现缺陷与验证缺口**：实现缺陷 `0`、验证缺口 `0`、逃逸类别分布：无、复发「机制·模块」与结构性修改：`0`。
+- **进度量完整序列**：`remaining-milestones(down): 2, 1, 0`。
+- **主干既有缺陷及登记**：无（基线 `dda0143` 三后端 `25/25` 全绿）。
+- **编号要求取舍与证据**：无任何核心目标或编号要求放宽或删减，`REQ-01..REQ-06` 全部按原口径达成。注：依据 `D-04`（与 Task 降级分支约定），针对 MoonBit 静态类型系统无函数重载特性，解码入口具名提供 `decode_patches(Bytes)`、`decode_patches_view(BytesView)` 与 `decode_patches_array_view(ArrayView[Byte])`（及对应 `decode_header*`），底层通过私有 `ByteSource` trait 共享唯一解码核（证据：`src/wire/decode.mbt`、`src/wire/pkg.generated.mbti`）。
+- **各角色用量合计与实测单位成本**：
+  - token / 费用：执行环境不向主 agent 暴露，统一记「无」；付费验证已用量：`0 美元`（硬预算 `0 美元`）。
+  - 实测单位墙钟（可供下游任务 `Q-04..Q-07` 估算引用）：
+    - 主 agent：首次立项约 `4` 分钟，派发/核对/终态汇总约 `2` 分钟；
+    - 独立评审（首次立项 1 次：`d0`）：约 `3` 分钟；
+    - 工作者（2 步：`M-01` ~4 分钟、`M-02` ~3 分钟）：**平均每步约 `3.5` 分钟**；
+    - 验收者（2 圈：Cycle 1 ~3 分钟、Cycle 2 ~2 分钟）：**平均每圈约 `2.5` 分钟**；
+    - 运行期复评次数与圈数之比：`0 / 2 = 0.0`。
+- **人工介入次数**：`0` 次。
+- **对协议的改进建议**：
+  1. 对于独立的二进制协议/数据编码子包，立项期在 `/tmp` 临时独立 MoonBit 模块中验证关键跨后端原语（如 IEEE-754 位模式、错误可见性与 `--deny-warn` 行为）可在一轮内一次性退休主要技术风险，实现 `d0` 一次通过与后续 0 缺陷收敛（证据：`docs/layout-binary-wire/evidence/d0/wire-primitives-exp.txt`、`evidence/d0/review-d0-verify.txt`）。
