@@ -1,0 +1,120 @@
+=== Cycle 5 Independent Acceptance Verification ===
+Timestamp: 2026-12-11T19:02:16Z
+Temp clean clone: /tmp/accept-flex-c5-UwOFEj
+
+=== 1. GitHub PR #6 State & Merge Commit Verification ===
+{"baseRefName":"main","headRefName":"layout-flex-solver","mergeCommit":{"oid":"e83777a628dda22fd32cab4b19a4c149e2b374c9"},"mergedAt":"2026-12-11T18:59:57Z","number":6,"state":"MERGED","url":"https://github.com/fluxionlab/layout/pull/6"}
+MERGE_SHA=e83777a628dda22fd32cab4b19a4c149e2b374c9
+
+=== 2. Fresh Clone of origin/main from Remote ===
+Cloning into '/tmp/accept-flex-c5-UwOFEj/repo'...
+CLONE_HEAD=e83777a628dda22fd32cab4b19a4c149e2b374c9
+OK: CLONE_HEAD matches PR mergeCommit
+
+=== 3. Merge History & Path Isolation Audit ===
+tree 12e94c8073ede6502218fa411bfdc858e6e50a2b
+parent 223587c7531f6a2c379d7aa3469580dd5bb731ea
+parent 361e4ecf19de786de1b0ee894d6b1d3c5ee2d54e
+author Zhenyu Hou <skyking_H@hotmail.com> 1797015596 +0800
+committer GitHub <noreply@github.com> 1797015596 +0800
+gpgsig -----BEGIN PGP SIGNATURE-----
+OK: task base 522b44a is ancestor of MERGE_SHA (ordinary merge, no rebase)
+docs/layout-flex-solver/evidence/cycle-1/accept-c1.txt
+docs/layout-flex-solver/evidence/cycle-1/c02-static.txt
+docs/layout-flex-solver/evidence/cycle-1/ci.txt
+docs/layout-flex-solver/evidence/cycle-2/accept-c2.txt
+docs/layout-flex-solver/evidence/cycle-2/c02-static.txt
+docs/layout-flex-solver/evidence/cycle-2/ci.txt
+docs/layout-flex-solver/evidence/cycle-2/red-repro.txt
+docs/layout-flex-solver/evidence/cycle-3/accept-c3.txt
+docs/layout-flex-solver/evidence/cycle-3/c02-static.txt
+docs/layout-flex-solver/evidence/cycle-3/ci.txt
+docs/layout-flex-solver/evidence/cycle-4/accept-c4.txt
+docs/layout-flex-solver/evidence/cycle-4/c02-static.txt
+docs/layout-flex-solver/evidence/cycle-4/ci.txt
+docs/layout-flex-solver/evidence/cycle-4/red-repro.txt
+docs/layout-flex-solver/evidence/cycle-5/c02-static.txt
+docs/layout-flex-solver/evidence/cycle-5/ci.txt
+docs/layout-flex-solver/evidence/d0/baseline-ci.txt
+docs/layout-flex-solver/evidence/d0/contract-slice-run.txt
+docs/layout-flex-solver/evidence/d0/review-d0-verify.txt
+docs/layout-flex-solver/evidence/d0/tree-seam-audit.txt
+docs/layout-flex-solver/evidence/d1/c02-qualification.txt
+docs/layout-flex-solver/evidence/d1/review-d1-verify.txt
+docs/layout-flex-solver/evidence/snapshots/design-d1/layout-flex-solver-review.md
+docs/layout-flex-solver/evidence/snapshots/design-d1/layout-flex-solver.md
+docs/layout-flex-solver/layout-flex-solver-acceptance.md
+docs/layout-flex-solver/layout-flex-solver-review.md
+docs/layout-flex-solver/layout-flex-solver-task.md
+docs/layout-flex-solver/layout-flex-solver.md
+docs/layout-flex-solver/retro.md
+src/flex/absolute.mbt
+src/flex/axis.mbt
+src/flex/flex.mbt
+src/flex/flex_test.mbt
+src/flex/flex_wbtest.mbt
+src/flex/moon.pkg
+src/flex/pkg.generated.mbti
+src/flex/sizing.mbt
+OK: 0 out-of-scope files in MERGE_SHA^1..MERGE_SHA
+
+=== 4. C-01 & C-03: Full bash scripts/ci.sh on Clean origin/main Clone ===
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: ran 3 tasks, now up to date
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 26 tasks, now up to date
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 33 tasks, now up to date
+Finished. moon: ran 33 tasks, now up to date
+Finished. moon: ran 33 tasks, now up to date
+==> [4/6] Running test suite on native backend...
+Total tests: 144, passed: 144, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 144, passed: 144, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 144, passed: 144, failed: 0.
+==> All CI gates passed.
+CI_DURATION_MS=4358
+
+=== 5. C-02: Static Isolation & Pure MoonBit Checks on Clean origin/main Clone ===
+--- 5.1 Zero extern scan (all forms) ---
+OK: 0 extern across 6 .mbt files (absolute.mbt, axis.mbt, flex.mbt, flex_test.mbt, flex_wbtest.mbt, sizing.mbt)
+--- 5.2 src/flex/moon.pkg strict import boundary ---
+OK: src/flex/moon.pkg imports strictly within whitelist
+--- 5.3 .deps/delta read-only check ---
+OK: .deps/delta clean (0 diff, 0 untracked)
+--- 5.4 src/flex/pkg.generated.mbti public API check ---
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/layout/flex"
+
+import {
+  "fluxionlab/layout/geom",
+  "fluxionlab/layout/tree",
+}
+
+// Values
+pub fn compute_flex_layout(@tree.LayoutContext, @geom.LayoutNodeId, @tree.LayoutInput) -> @tree.LayoutOutput
+
+// Errors
+
+// Types and methods
+pub struct FlexSolver {
+}
+pub fn FlexSolver::new() -> Self
+pub impl @tree.ChildSolver for FlexSolver
+
+// Type aliases
+
+// Traits
+--- 5.5 Clean clone working tree check after ci.sh ---
+OK: clean clone working tree spotless after ci.sh
+--- 5.6 src/flex per-backend test count verification ---
+Target: native
+Total tests: 28, passed: 28, failed: 0.
+Target: js
+Total tests: 28, passed: 28, failed: 0.
+Target: wasm-gc
+Total tests: 28, passed: 28, failed: 0.
+
+=== ALL CYCLE 5 ACCEPTANCE CHECKS PASSED ===

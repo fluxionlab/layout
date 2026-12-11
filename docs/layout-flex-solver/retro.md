@@ -437,3 +437,80 @@
 - **本轮用量**：无（付费验证已用量 `0 美元`）
 - **活动墙钟**：约 2 分钟
 - **下一步**：交由主 agent 派发 Cycle 5 独立验收者在 `origin/main` 干净克隆上完成终验。
+
+---
+
+## Cycle 5 · 主 agent（核对 `M-03 Step 1` 交付并派发 Cycle 5 验收者）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已核对 `M-03 Step 1` 工作者交付完整（普通合并最新 `origin/main` `223587c` 零冲突生成 `9de0a12`，合并后证据提交 `361e4ec`，GitHub PR #6 `https://github.com/fluxionlab/layout/pull/6` 已 `MERGED` 至 `main`，合并提交 `e83777a628dda22fd32cab4b19a4c149e2b374c9`，最终文档提案检查点 `a09a337` 已推送至 `origin/layout-flex-solver`，工作区干净，`M-03` 已标 `待审`，`evidence/cycle-5/{ci,c02-static,pr-merge.json,merge-commit-check}.txt` 齐备），现新起 Cycle 5 验收者在 `origin/main` 独立临时干净克隆（`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）上完成 `M-03` 与全任务独立终验。
+- **上一轮预期核对**：无（本圈预期由 Cycle 5 独立验收者核对）。
+- **本轮预期与预计投入**：预计 Cycle 5 验收者在约 2–3 分钟内于 `origin/main` 独立干净克隆完成终验并给出终态判定。
+- **偏离说明**：无。
+- **证据位置**：
+  - `docs/layout-flex-solver/layout-flex-solver-acceptance.md`
+  - `docs/layout-flex-solver/evidence/cycle-5/ci.txt`
+  - `docs/layout-flex-solver/evidence/cycle-5/c02-static.txt`
+  - `docs/layout-flex-solver/evidence/cycle-5/pr-merge.json`
+  - `docs/layout-flex-solver/evidence/cycle-5/merge-commit-check.txt`
+- **本轮用量**：无（付费验证已用量 `0 美元`）
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待 Cycle 5 验收者返回最终结论。
+
+
+---
+
+## Cycle 5 · 验收者（`M-03 Step 1` `origin/main` 独立干净克隆终验与任务完成判定）
+
+- **模型与强度**：Gemini 4 Neon / High（继承主会话）
+- **结论**：`已完成`——独立核实 GitHub PR #6（`https://github.com/fluxionlab/layout/pull/6`）处于 `MERGED` 状态（`baseRefName == "main"`、`headRefName == "layout-flex-solver"`，合并提交 `e83777a628dda22fd32cab4b19a4c149e2b374c9`，双亲 `223587c` 与 `361e4ec`，基线 `522b44a` 完整位于祖先链、真实普通合并无 rebase，分支相对 `e83777a` 零未合入 `src/` 改动）；在独立 `/tmp` 临时目录从远端 `git@github.com:fluxionlab/layout.git` 全新克隆 `origin/main`（核对 `HEAD == e83777a`）并设置 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta` 运行完整 `C-01`/`C-02`/`C-03` 终验：`bash scripts/ci.sh`（耗时 `4358 ms`）在 `native`/`js`/`wasm-gc` 三后端全部 **`144/144`** 通过（`src/flex` 三后端均为 `28/28`）、0 警告、`.mbti` 零漂移且克隆工作树在 CI 后完全干净；`C-02` 4/4 全绿（`src/flex/` 6 个 `.mbt` 全形态 `0` extern、`src/flex/moon.pkg` 严格白名单、`e83777a^1..e83777a` 仅含 `src/flex/` 与 `docs/layout-flex-solver/` 零越界、`.deps/delta` 零 diff 且零未跟踪文件、`src/flex/pkg.generated.mbti` 公开符号完整符合 `REQ-01`/`D-01`）。全部核心目标（1–3）、编号要求（`REQ-01..REQ-09`）、契约（`C-01..C-03`）、风险（`R-01..R-05`）与里程碑（`M-01..M-03`）均无放宽全部达成；已标 `M-03` 为 `已完成`、`R-05` 为 `已退休`，通过 runner 更新状态头为 `status: 已完成`、`cycle: 5/5`、`milestones: 3/3`、`risks: 5/5`、`progress: remaining-milestones(down): 3, 3, 2, 2, 1, 0`、`next-step: 已完成`。
+- **上一轮预期核对**：
+  - 推进预期 1（`layout-flex-solver` 普通合并最新 `origin/main` 无 rebase、PR 正式合入 `main` 且 `state == "MERGED"`，合并提交 `<merge_commit>^1..<merge_commit>` 零越界/零 `extern`/`src/flex/moon.pkg` 合规/`.deps/delta` 零改动）：**命中**（PR #6 `MERGED`、`e83777a` 真实普通合并、`e83777a^1..e83777a` 路径 `0` 越界、`C-02` 4/4 全绿，证据：`docs/layout-flex-solver/evidence/cycle-5/accept-c5.txt`）。
+  - 质量预期 2（Cycle 5 独立验收者在 `origin/main` 临时干净克隆运行 `bash scripts/ci.sh` 在 `native`/`js`/`wasm-gc` 三后端零警告 100% 通过，全部核心目标/要求/契约/风险/里程碑达成并判定 `已完成`）：**命中**（远端 `origin/main` 独立 `/tmp` 干净克隆冷跑 `bash scripts/ci.sh` 三后端 `144/144` 全绿零警告、`4358 ms`，证据：`docs/layout-flex-solver/evidence/cycle-5/accept-c5.txt`）。
+  - 偏离核对：工作者无偏离。
+  - 投入核对：工作者 `M-03 Step 1` 实测约 `2 分钟`（预计 `2–4 分钟`，命中）；Cycle 5 验收者实测约 `2 分钟`（预计 `2–3 分钟`，命中）。
+- **本轮预期与预计投入**：无后续实现步（已达终态 `已完成`）；交回主 agent 补充终止总结、提交并推送终态记录至 `main`、向用户报告并执行队列接力条款。
+- **偏离说明**：无。
+- **证据位置**：
+  - `docs/layout-flex-solver/evidence/cycle-5/accept-c5.txt`
+  - `docs/layout-flex-solver/layout-flex-solver-acceptance.md`
+  - `docs/layout-flex-solver/layout-flex-solver.md`
+- **本轮用量**：无（付费验证已用量 `0 美元`）
+- **活动墙钟**：约 2 分钟
+- **下一步**：交回主 agent 按终态收尾流程补充终止总结、合并终态记录提交至 `main`、向用户报告并启动队列接力会话。
+
+---
+
+## 终态总结 · 主 agent
+
+- **终止状态与原因**：`已完成`——核心目标 1–3、`REQ-01..REQ-09`、契约 `C-01..C-03`、风险 `R-01..R-05`（`5/5`）与里程碑 `M-01..M-03`（`3/3`）全部经独立验收通过；分支 `layout-flex-solver` 零冲突普通合并包含并行 Q-06（`src/grid/`）的最新 `origin/main`（`223587c`，禁用 rebase）并经 GitHub PR #6（`https://github.com/fluxionlab/layout/pull/6`，合并提交 `e83777a628dda22fd32cab4b19a4c149e2b374c9`）正式合入 `main`；Cycle 5 独立验收者在远端 `origin/main` 全新 `/tmp` 干净克隆（`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）运行 `bash scripts/ci.sh`（耗时 `4358 ms`，退出码 `0`），`native` / `js` / `wasm-gc` 三后端全部 `144/144`（含 `src/flex` `28/28`）通过、零警告、`.mbti` 零漂移、`src/flex/` 全形态零 `extern`、`src/flex/moon.pkg` 导入严格合规、`e83777a^1..e83777a` 路径零越界、`.deps/delta` 零改动。
+- **立项轮数、圈数与各里程碑最终状态**：
+  - 立项轮数：`design-round: 1/3`（`d0` 独立评审检出 `B-01..B-03` 判 `需要修订`，`d1` 核验全部闭合判 `通过`）。
+  - 实现圈数：`cycle: 5/5`（初始估算 `C = 5`，实测 5 圈精准收敛）。
+  - 里程碑最终状态：`M-01` 已完成、`M-02` 已完成、`M-03` 已完成。
+- **预期核对的命中情况**：
+  - 立项期：`d0` 命中、`d1` 命中；
+  - 实现与验收期：Cycle 1（推进预期 1 命中、推进预期 2 因检出 `DEF-01` 未命中、质量预期 3 命中暴露局部缺陷分支），Cycle 2 全部命中（`M-01` 完成），Cycle 3 全部命中（推进预期 1 命中、质量预期 2 命中暴露局部缺陷分支、投入命中），Cycle 4 全部命中（`M-02` 完成），Cycle 5 全部命中（`M-03` 完成并终验通过）；5 圈中两圈对抗审查精准拦截真实实现缺陷，且均在次圈续用一次闭合。
+- **账本统计**：阻塞问题 `3` 项（`B-01`、`B-02`、`B-03`，全部在 `d1` 修订并经独立复核 `closed`）；注意事项 `4` 项（`N-01..N-04`）；驳回 `0` 项；转换为风险 `0` 项；范围外项 `0` 项。
+- **再入次数与原因**：`0` 次（`reentries: 0`）。
+- **实现缺陷与验证缺口**：
+  - 实现缺陷 `5` 项（均在同一步第 1 次续用内先红后绿一次闭合，零复发），验证缺口 `0` 项；逃逸类别分布：**B 用例不足 `5/5`**；
+  - 各「机制 · 模块」与结构性修改：
+    1. `性能放大 · src/flex`（1 项：`DEF-01`，Cycle 1 检出、Cycle 2 闭合）：`sizing.mbt` 非收缩等宽/自动宽行误触发惰性 `MinContent` 测量；收紧触发门控为 `line_may_shrink` 并补齐自动宽/等宽回归测试（提交 `decd8e3`）。
+    2. `状态模型缺维度 · src/flex`（3 项：`DEF-02`、`DEF-03` 于 `M-01` Cycle 1 检出、Cycle 2 闭合；`DEF-04` 于 `M-02` Cycle 3 检出、Cycle 4 闭合）：`M-01` 内 `DEF-02` 与 `DEF-03` 触发两项结构性修改——（a）将显式与 `aspect_ratio` 转移最小主轴下界收口为单一权威底线 `base_min_main`，与 §4.5 自动最小尺寸正交合成；（b）引入 `is_leaf` 门控 `cached_leaf_probe_out`，禁止非空容器复用 `known_main = None` 探针输出（提交 `decd8e3`）。`DEF-04` 补齐 `absolute.mbt` 的 `abs_imcb_avail` 最小宽下界维度与文本叶宽→高耦合重测分支（提交 `d5b8fa5`）。
+    3. `多副本漂移 · src/flex`（1 项：`DEF-05`，`M-02` Cycle 3 检出、Cycle 4 闭合）：将 `flex.mbt` Step 8 `PerformLayout`/`ComputeSize` 对在流子项传递的 `parent_width`/`parent_height` 统一收口为 `geom.node_inner_w`/`geom.node_inner_h`，与 sizing / Step 4 探测保持单一权威口径（提交 `d5b8fa5`）。
+- **进度量完整序列**：`remaining-milestones(down): 3, 3, 2, 2, 1, 0`。
+- **主干既有缺陷及登记**：无（基线 `522b44a` 全绿 `84/84`，合入包含 `src/grid/` 与 `src/flex/` 后 `origin/main` 全绿 `144/144`）。
+- **编号要求取舍与证据**：无任何核心目标或编号要求放宽或删减；`REQ-01..REQ-09` 全部按原口径达成（其中 `src/flex/moon.pkg` 产品导入精简为 `geom`/`style`/`tree`、仅 `test` 引入 `text`/`delta` 以满足 `--deny-warn`，已于 Cycle 1 经验收者核验符合 `REQ-01`/`D-01`/`C-02` 白名单上界；证据：`evidence/cycle-{2,4,5}/accept-c{2,4,5}.txt`）。
+- **各角色用量合计与实测单位成本**：
+  - token / 费用：执行环境不向主 agent 暴露，统一记「无」；付费验证已用量：`0 美元`（硬预算 `0 美元`）。
+  - 实测单位墙钟（供下游 Q-07 估算引用）：
+    - 主 agent：任务生成与 `d0`/`d1` 立项修订约 `6 分钟`，5 圈派发/核对/终态收尾约 `5 分钟`，合计约 `11 分钟`；
+    - 独立评审（2 次：`d0` 3.5m、`d1` 2.5m）：合计 `6.0 分钟`（**平均 `3.0 分钟/次`**）；
+    - 工作者（5 步：Cycle 1 10m、Cycle 2 4m、Cycle 3 6m、Cycle 4 3m、Cycle 5 2m）：合计 `25.0 分钟`（**平均 `5.0 分钟/步`**）；
+    - 验收者（5 圈：Cycle 1 4m、Cycle 2 3.5m、Cycle 3 4m、Cycle 4 3.5m、Cycle 5 2m）：合计 `17.0 分钟`（**平均 `3.4 分钟/圈`**）；
+    - 运行期复评次数与圈数之比：`0 / 5 = 0.0`。
+- **人工介入次数**：`0` 次。
+- **对协议的改进建议**：
+  1. 跨阶段递归求解类任务（如布局引擎 `ComputeSize` 探测 → `PerformLayout` 终排）建议在设计 `D-n` 中显式列出「每类子项在各阶段传入的 `LayoutInput` 字段对照表（尤其是 `parent_width`/`parent_height`/`available_height`）」，可在立项期前置拦截类似 `B-01` 与 `DEF-05` 的跨阶段参数漂移（证据：`docs/layout-flex-solver/evidence/d0/review-d0-verify.txt`、`docs/layout-flex-solver/evidence/cycle-3/accept-c3.txt`）。
+  2. 对涉及静态白名单契约（如零 `extern`、`moon.pkg` 导入边界）的任务，在生成或立项阶段统一要求覆盖语言全部合法语法变体并附带合成负例测试，可避免 `B-03` 类窄正则漏检（证据：`docs/layout-flex-solver/evidence/d1/c02-qualification.txt`）。
