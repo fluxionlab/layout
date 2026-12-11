@@ -1,0 +1,10 @@
+VERIFY_EXTERN_POS: files=40 hits=0
+VERIFY_EXTERN_NEG: rejected=10/10
+VERIFY_MOON_PKG_POS: errors=0
+VERIFY_MOON_PKG_NEG: prod-delta -> forbidden prod import: fluxionlab/delta
+VERIFY_MOON_PKG_NEG: prod-grid -> forbidden prod import: fluxionlab/layout/grid
+VERIFY_MOON_PKG_NEG: test-wire -> forbidden test import: fluxionlab/layout/wire
+VERIFY_MOON_PKG_NEG: unknown-target -> unknown target: other
+VERIFY_MOON_PKG_NEG: extra-directive -> unexpected moon.pkg content
+VERIFY_MOON_PKG_NEG: empty -> no import block found
+VERIFY_MOON_PKG_NEG: inline-two-pkgs -> unrecognized entry: "fluxionlab/layout/geom", "fluxionlab/delta"

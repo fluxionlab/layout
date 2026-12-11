@@ -1,0 +1,27 @@
+=== C-01 Real Slice Run (5 timed samples of bash scripts/ci.sh) ===
+sample_1: exit=0, duration_ms=426
+sample_2: exit=0, duration_ms=421
+sample_3: exit=0, duration_ms=424
+sample_4: exit=0, duration_ms=415
+sample_5: exit=0, duration_ms=421
+=== C-02 Real Slice Run (static pure-MoonBit & isolation checks + negative qualification) ===
+-- Positive check on existing src/ (all 6 packages) --
+EXTERN_CHECK: PASS (0 matches across 6 packages)
+-- Negative qualification of extern regex on synthetic input --
+EXTERN_NEG_QUAL: PASS (synthetic extern rejected)
+-- Path isolation check on baseline (522b44a..HEAD) --
+PATH_ISOLATION_VIOLATIONS: 0
+-- Negative qualification of path isolation filter on synthetic input --
+PATH_ISOLATION_NEG_QUAL: caught=[src/tree/engine.mbt]
+-- .deps/delta read-only check --
+DELTA_CLEAN: PASS
+=== C-03 Real Slice Run (gh CLI & origin/main reachability) ===
+origin	git@github.com:fluxionlab/layout.git (fetch)
+origin	git@github.com:fluxionlab/layout.git (push)
+GIT_FETCH_ORIGIN: PASS
+da149df7a5618ac304430034c2a29e53a9bed623
+github.com
+  ✓ Logged in to github.com account sskyy (keyring)
+  - Active account: true
+  - Git operations protocol: ssh
+  - Token: gho_************************************

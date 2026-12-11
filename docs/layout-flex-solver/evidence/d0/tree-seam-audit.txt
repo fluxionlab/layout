@@ -1,0 +1,85 @@
+=== Upstream Seam Verification (R-02) ===
+-- 1. ChildSolver & LayoutContext & LayoutInput/Output --
+28:pub fn LayoutContext::child_count(Self, @geom.LayoutNodeId) -> Int32
+30:pub fn LayoutContext::compute_child(Self, @geom.LayoutNodeId, LayoutInput) -> LayoutOutput
+32:pub fn LayoutContext::for_each_child(Self, @geom.LayoutNodeId, (@geom.LayoutNodeId) -> Unit) -> Unit
+33:pub fn LayoutContext::is_text_node(Self, @geom.LayoutNodeId) -> Bool
+38:pub fn LayoutContext::set_child_position(Self, @geom.LayoutNodeId, @geom.Point) -> Unit
+39:pub fn LayoutContext::set_node_edges(Self, @geom.LayoutNodeId, padding~ : @geom.Edges, border~ : @geom.Edges) -> Unit
+40:pub fn LayoutContext::style(Self, @geom.LayoutNodeId) -> @style.BoxStyle?
+52:pub fn LayoutInput::new(run_mode? : RunMode, sizing_mode? : SizingMode, known_width? : Double?, known_height? : Double?, parent_width? : Double?, parent_height? : Double?, available_width? : @style.AvailableSpace, available_height? : @style.AvailableSpace) -> Self
+66:pub fn LayoutOutput::new(size~ : @geom.Size, content_size? : @geom.Size, first_baseline? : Double?) -> Self
+156:pub(open) trait ChildSolver {
+157:  fn compute_container(Self, LayoutContext, @geom.LayoutNodeId, LayoutInput) -> LayoutOutput
+-- 2. BoxStyle Flex & Box Model Fields --
+62:  BorderBox
+71:pub fn BoxStyle::align_content(Self) -> AlignContent
+72:pub fn BoxStyle::align_items(Self) -> AlignItems
+73:pub fn BoxStyle::align_self(Self) -> AlignSelf
+74:pub fn BoxStyle::aspect_ratio(Self) -> Double?
+75:pub fn BoxStyle::border(Self) -> LengthPercentageEdges
+76:pub fn BoxStyle::box_sizing(Self) -> BoxSizing
+77:pub fn BoxStyle::column_gap(Self) -> LengthPercentage
+80:pub fn BoxStyle::flex_basis(Self) -> Dimension
+81:pub fn BoxStyle::flex_direction(Self) -> FlexDirection
+82:pub fn BoxStyle::flex_grow(Self) -> Double
+83:pub fn BoxStyle::flex_shrink(Self) -> Double
+84:pub fn BoxStyle::flex_wrap(Self) -> FlexWrap
+92:pub fn BoxStyle::inset(Self) -> DimensionEdges
+95:pub fn BoxStyle::justify_content(Self) -> JustifyContent
+96:pub fn BoxStyle::margin(Self) -> DimensionEdges
+101:pub fn BoxStyle::order(Self) -> Int32
+102:pub fn BoxStyle::overflow(Self) -> OverflowAxes
+103:pub fn BoxStyle::padding(Self) -> LengthPercentageEdges
+104:pub fn BoxStyle::position(Self) -> Position
+105:pub fn BoxStyle::row_gap(Self) -> LengthPercentage
+107:pub fn BoxStyle::with_align_content(Self, AlignContent) -> Self
+108:pub fn BoxStyle::with_align_items(Self, AlignItems) -> Self
+109:pub fn BoxStyle::with_align_self(Self, AlignSelf) -> Self
+110:pub fn BoxStyle::with_aspect_ratio(Self, Double?) -> Self
+111:pub fn BoxStyle::with_border(Self, LengthPercentageEdges) -> Self
+112:pub fn BoxStyle::with_box_sizing(Self, BoxSizing) -> Self
+113:pub fn BoxStyle::with_column_gap(Self, LengthPercentage) -> Self
+115:pub fn BoxStyle::with_flex_basis(Self, Dimension) -> Self
+116:pub fn BoxStyle::with_flex_direction(Self, FlexDirection) -> Self
+117:pub fn BoxStyle::with_flex_grow(Self, Double) -> Self
+118:pub fn BoxStyle::with_flex_shrink(Self, Double) -> Self
+119:pub fn BoxStyle::with_flex_wrap(Self, FlexWrap) -> Self
+128:pub fn BoxStyle::with_inset(Self, DimensionEdges) -> Self
+129:pub fn BoxStyle::with_justify_content(Self, JustifyContent) -> Self
+130:pub fn BoxStyle::with_margin(Self, DimensionEdges) -> Self
+135:pub fn BoxStyle::with_order(Self, Int32) -> Self
+136:pub fn BoxStyle::with_overflow(Self, OverflowAxes) -> Self
+137:pub fn BoxStyle::with_overflow_x(Self, Overflow) -> Self
+138:pub fn BoxStyle::with_overflow_y(Self, Overflow) -> Self
+-- 3. Percent Proportion Convention (0.0..1.0) --
+144:/// - `Percent(p) => Some(sanitize_finite(sanitize_non_negative(basis) * p))`
+152:    Percent(p) =>
+211:/// - `Percent(p) => sanitize_non_negative(sanitize_non_negative(basis) * p)`
+221:    Percent(p) =>
+-- 4. MeasureCache Containment Rules --
+29:fn axis_compatible(
+35:    MaxContent =>
+37:        MaxContent => true
+40:        MinContent => false
+42:    MinContent =>
+44:        MinContent => true
+47:    Definite(v_prev) =>
+261:    MinContent => {
+283:    MaxContent => {
+-- 5. Text Leaf compute_text_leaf_idx SizingMode & Baseline --
+395:  let min_w : Double? = if input.sizing_mode() == InherentSize {
+405:  let max_w : Double? = if input.sizing_mode() == InherentSize {
+415:  let min_h : Double? = if input.sizing_mode() == InherentSize {
+425:  let max_h : Double? = if input.sizing_mode() == InherentSize {
+439:      if input.sizing_mode() == InherentSize {
+457:      if input.sizing_mode() == InherentSize {
+525:    slot.raw_content_size = text_size
+597:        slot.raw_content_size = container_out.content_size()
+-- 6. Existing Packages in src/ --
+./src/geom/moon.pkg
+./src/moon.pkg
+./src/style/moon.pkg
+./src/text/moon.pkg
+./src/tree/moon.pkg
+./src/wire/moon.pkg
