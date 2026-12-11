@@ -41,4 +41,18 @@
 
 ## 工作者提案
 
-（待 `M-01 Step 1` 工作者填写）
+- **步编号与提交标识**：`M-01 Step 1`，检查点代码提交 `e65f1d8`（`feat(flex): implement M-01 W3C Flexbox core solver, wrapping, freeze loop, and text cache tests`），里程碑 `M-01` 已标为 `待审`。
+- **本步完成内容**：
+  1. 新建纯 MoonBit 子包 `src/flex/`（`fluxionlab/layout/flex`）：`moon.pkg`（产品仅依赖 `geom`/`style`/`tree`，`test` 额外导入 `delta` 与 `text`，零 `unused_package` 警告）、`axis.mbt`、`sizing.mbt`、`flex.mbt`、`flex_wbtest.mbt`、`flex_test.mbt` 及 `bash scripts/update-mbti.sh` 自动生成的 `pkg.generated.mbti`；公开 `FlexSolver`（实现 `@tree.ChildSolver`）与 `compute_flex_layout`。
+  2. 完整实现 `M-01` 核心 W3C Flexbox 管线：4 方向 × 3 折行轴向投影镜像（`D-02`）、`BoxSizing`（`BorderBox`/`ContentBox`）、`padding`/`border`/`margin` 百分比与负 `margin`、`min` 优先于 `max` 夹紧、`aspect_ratio` 跨轴推导及转移上下界（`D-03`、`N-03`）、稳定 `(order, dom_index)` 排序、`Display::None` 跳过与 `Position::Absolute` 流外分离、W3C §9.2–9.4 假想主轴尺寸与 §4.5 惰性自动最小尺寸（`Visible` vs `Hidden`/`Scroll`/`Clip`）、`max_inner_main` 截断与不定主轴单行/多行统一 §9.7 目标主轴尺寸（`D-04`、`B-02`）、W3C §9.7 弹性伸缩冻结循环（含 `N-02` 方向重置守卫、`sum_factors < 1.0`、内弹性基值加权收缩与零内基值防除零）、主轴/交叉轴对齐与基线框架，以及 `D-08` 文本叶 `available_height = MaxContent` 探测规则（`B-01`、`N-01`）。
+  3. 编写 3 个白盒测试（`flex_wbtest.mbt`）与 9 个端到端集成测试（`flex_test.mbt`），覆盖全部上述机制及嵌套文本收缩折行 `@text.MeasureCache` 精确 `measure_calls()` 计数（非收缩 `1` 次、`min_width: 0` 收缩折行 `2` 次、`Overflow::Visible` 懒探测 `3` 次、定高 `Row` 文本溢出与兄弟拉伸零额外重测、嵌套 `Row > Column > Text` `2` 次及干净增量 `0` 次）和三重诊断归零。
+  4. **交给验收前自查发现并当轮闭环的 3 处边界**：(a) `min_cross > max_cross` 冲突下转移 `aspect_ratio` 上界需先应用 `effective_max_opt`；(b) 容器不定主轴下无法解析的 `flex_basis: Percent(_)` 按 W3C §9.2.3 应解析为 `content` 而非回退至 `style.width`；(c) 避免裸跑 `moon fmt` 触碰其他子包，已核验 `git status` 与 `522b44a..HEAD` 严格仅含 `src/flex/` 与 `docs/layout-flex-solver/`。
+- **实际投入**：活动墙钟约 10 分钟（付费验证已用量 `0 美元`）。
+- **对照预期的完成情况**：
+  - 推进预期 1（`src/flex/` 模块与 `.mbti` 完成、`bash scripts/ci.sh` 三后端零警告 100% 通过）：**已达成**（`native` / `js` / `wasm-gc` 全部 `96/96` 通过、零警告、`.mbti` 零漂移，证据：`docs/layout-flex-solver/evidence/cycle-1/ci.txt`）。
+  - 推进预期 2（`C-02` 全套静态检查退出码 `0`、嵌套文本 `measure_calls()` 与三重诊断归零）：**已达成**（0 `extern`、4 依赖边界合规、0 路径越界、`.deps/delta` 零改动，证据：`docs/layout-flex-solver/evidence/cycle-1/c02-static.txt`）。
+  - 质量预期 3：待验收者在干净克隆上独立复验与对抗审查判定。
+- **进度量的本步值及来源**：当前状态头仍为 `remaining-milestones(down): 3`（待验收者复验 `M-01` 并决定是否标 `已完成` 后推进至 `2`；本步已将 `M-01` 标为 `待审`）。
+- **下一步提案及理由**：若验收者复验 `M-01` 通过并退休 `R-03`，进入 **`M-02 Step 1`**（新建 `src/flex/absolute.mbt` 实现完整 `Position::Absolute` padding-box 定位矩阵，补齐 4 方向 × 3 折行 × 6 `JustifyContent` × 5 `AlignItems` × 7 `AlignContent` 全维度对齐矩阵、多层嵌套首行基线向上传播、溢出 `content_size` 断言、高分屏 `scale_factor` 与 `RelayoutBoundary` 局部重排及三重归零测试）。
+- **复评或换量提案**：无（进度量 `remaining-milestones(down)` 与估算均有效，无决定被证伪）。
+- **向主 agent 提过的问题及得到的回答**：无（设计文档 `D-01..D-09` 及评审修订 `B-01..B-03` 规则完备，未遇到未决歧义）。

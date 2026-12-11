@@ -276,7 +276,7 @@ next-step: M-01 Step 1
 
 | 里程碑 | 状态 | 前置 | 覆盖要求 | 退休风险 | 进度量 | 估算圈数 | 初始步划分 |
 |---|---|---|---|---|---|---|---|
-| **M-01** | 开放 | 无 | `REQ-01..04`, `REQ-08`（及 `REQ-07` 核心弹性/文本缓存子集） | `R-03` | `remaining-milestones(down)` | 1–2 圈 | `M-01 Step 1` |
+| **M-01** | 待审 | 无 | `REQ-01..04`, `REQ-08`（及 `REQ-07` 核心弹性/文本缓存子集） | `R-03` | `remaining-milestones(down)` | 1–2 圈 | `M-01 Step 1` |
 | **M-02** | 开放 | `M-01` | `REQ-05..08`（全维度矩阵、嵌套基线、绝对定位、`content_size`、增量与三重归零） | `R-04` | `remaining-milestones(down)` | 1–2 圈 | `M-02 Step 1` |
 | **M-03** | 开放 | `M-02` | `REQ-08`, `REQ-09`（普通合并 `origin/main`、PR 合入 `main`、干净克隆终验） | `R-05` | `remaining-milestones(down)` | 1 圈 | `M-03 Step 1` |
 

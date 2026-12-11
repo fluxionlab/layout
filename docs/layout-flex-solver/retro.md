@@ -109,3 +109,21 @@
 - **本轮用量**：无（付费验证已用量 `0 美元`）
 - **活动墙钟**：< 1 分钟
 - **下一步**：派发工作者子 agent 执行 `M-01 Step 1`（等待工作者返回，若提问按「对话边界」即时答复）。
+
+---
+
+## Cycle 1 · 工作者（`M-01 Step 1`）
+
+- **模型与强度**：Gemini 4 Neon / High（继承主会话）
+- **结论**：已完成 `M-01 Step 1` 全部核心实现与测试（`src/flex/{moon.pkg,axis.mbt,sizing.mbt,flex.mbt,flex_wbtest.mbt,flex_test.mbt,pkg.generated.mbti}`，检查点提交 `e65f1d8`），完成交给验收前对抗自查并闭环 3 处边界（`min>max` 下 `aspect_ratio` 转移上界一致性、不定主轴百分比 `flex_basis` 回退 `content`、`moon fmt` 范围隔离）；`C-01`（`bash scripts/ci.sh` 三后端 `96/96` 全绿零警告）与 `C-02`（零 `extern`、`moon.pkg` 严格导入边界、路径零越界、`.deps/delta` 零改动）全部通过，已将 `M-01` 标为 `待审` 并写入「工作者提案」。
+- **上一轮预期核对**：工作者不判定自身完成（预期由 Cycle 1 独立验收者核对）；本地复验记录：`bash scripts/ci.sh` 三后端 `96/96` 零警告通过（`evidence/cycle-1/ci.txt`），`C-02` 静态检查 4/4 通过（`evidence/cycle-1/c02-static.txt`）。
+- **本轮预期与预计投入**：交由 Cycle 1 独立验收者在干净克隆上复验 `M-01`（预计验收约 3–4 分钟），若通过则退休 `R-03` 并推进至 `M-02 Step 1`。
+- **偏离说明**：`src/flex/moon.pkg` 产品导入为 `geom`/`style`/`tree`（`text` 仅在黑盒集成测试 `for "test"` 中使用，放入产品导入会触发 MoonBit `--deny-warn` `unused_package` 报错），完全符合 `REQ-01`/`D-01`/`C-02` 的“严格限于 `geom`/`style`/`text`/`tree`”上界约束。
+- **证据位置**：
+  - `docs/layout-flex-solver/evidence/cycle-1/ci.txt`
+  - `docs/layout-flex-solver/evidence/cycle-1/c02-static.txt`
+  - `docs/layout-flex-solver/layout-flex-solver-acceptance.md`（「工作者提案」段）
+  - 代码提交：`e65f1d8`
+- **本轮用量**：无（付费验证已用量 `0 美元`）
+- **活动墙钟**：约 10 分钟
+- **下一步**：交由主 agent 派发 Cycle 1 独立验收者核验 `M-01 Step 1`。
