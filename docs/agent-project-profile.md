@@ -51,12 +51,12 @@
 1. **根因修复原则**：遇到几何偏差、像素裂缝、缓存错位或销毁残留时，必须在约束求解状态机与生命周期所有权层面定位根因，不得用“兜底全树强制重算”掩盖增量缺陷。
 2. **生成文件纪律**：所有 `pkg.generated.mbti` 由 `bash scripts/update-mbti.sh` 自动生成并纳入 Git 跟踪，严禁手工编辑，亦严禁不带路径裸跑 `moon info` 触碰 `.deps/delta`。
 3. **MoonBit 类型与内存铁律**：公开函数写明完整类型签名；内部句柄优先使用 `#valtype` 代数整型且不对外暴露裸下标伪造入口；带 `Eq` 的结构严禁混入 `NaN`。
-4. **外部仓库只读纪律**：上游 `../delta`（`.deps/delta`）对本仓库严格只读，严禁修改本仓库之外的任何文件。
+4. **外部仓库只读纪律**：上游 `fluxionlab/delta`（工作区软链 `.deps/delta`）对本仓库严格只读，严禁修改本仓库之外的任何文件。
 
 ## 6. 调研入口
 
 - **本仓与跨仓权威规范**：`docs/agent-project-profile.md`、`docs/l2-architecture-and-seam-contract.md`、`AGENTS.md`、`scripts/ci.sh`。
-- **上游 `@delta` 接口契约（严格只读）**：`../delta/src/pkg.generated.mbti` 及 `../delta/src/{core,patch,list}/pkg.generated.mbti`（留意 `Runtime::current_scope` 环境作用域、`autorun_with_options` 调度器注入及 `Atom`/`Computed` 类型分离特性）。
+- **上游 `@delta` 接口契约（严格只读）**：`.deps/delta/src/pkg.generated.mbti` 及 `.deps/delta/src/{core,patch,list}/pkg.generated.mbti`（运行 `bash scripts/ensure-deps.sh` 后自动就绪；留意 `Runtime::current_scope` 环境作用域、`autorun_with_options` 调度器注入及 `Atom`/`Computed` 类型分离特性）。
 - **外部算法行为参考**：W3C CSS Flexible Box Layout / CSS Grid Layout 规范，以及业界 Taffy / Yoga 的标准几何一致性用例语义。
 
 ## 7. 测试与运行环境
