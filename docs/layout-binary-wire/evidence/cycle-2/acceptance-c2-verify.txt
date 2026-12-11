@@ -1,0 +1,272 @@
+=== Cycle 2 Independent Acceptance Verification ===
+Date: 2026-12-11T15:16:34Z
+Expected Merge SHA: 5abb405717341982cd42834415c4caa05e5b183b
+
+=== 1. GitHub PR Status ===
+{"baseRefName":"main","headRefName":"layout-binary-wire","mergeCommit":{"oid":"5abb405717341982cd42834415c4caa05e5b183b"},"mergedAt":"2026-12-11T15:14:02Z","number":2,"state":"MERGED","url":"https://github.com/fluxionlab/layout/pull/2"}
+
+=== 2. Worktree vs origin/main Diff Check ===
+--- git diff --name-only origin/main..HEAD ---
+docs/layout-binary-wire/evidence/cycle-2/m02-clean-clone-verify.txt
+docs/layout-binary-wire/layout-binary-wire-acceptance.md
+docs/layout-binary-wire/layout-binary-wire.md
+docs/layout-binary-wire/retro.md
+--- git diff origin/main..HEAD -- src/ (must be empty) ---
+--- git diff --stat (uncommitted in worktree) ---
+ docs/layout-binary-wire/retro.md | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
+
+=== 3. Clean Clone of origin/main ===
+Cloning into '/tmp/layout-wire-c2-verify.2zML8n/repo'...
+Clean clone HEAD: 5abb405717341982cd42834415c4caa05e5b183b
+Merge commit parents: 5abb405717341982cd42834415c4caa05e5b183b dda0143f0131d8c93cc484d6672a1874885a3899 256c0fc8cf09da940d867ff462cf7ad95a354d46
+5abb405 Merge pull request #2 from fluxionlab/layout-binary-wire
+256c0fc docs(wire): record M-02 pre-merge CI and boundary verification evidence
+c580ae9 docs(wire): commit Cycle 1 acceptance records and Cycle 2 dispatch state
+fbbcd07 docs(wire): record M-01 Step 1 evidence, mark M-01 pending review, and add worker proposal
+2db39cb feat(wire): add 8-byte aligned binary wire protocol, WireEncoder, and safe decoder
+
+=== 4. Merge Commit Boundary Check (<merge_commit>^1..<merge_commit>) ===
+docs/layout-binary-wire/evidence/cycle-1/acceptance-c1-verify.txt
+docs/layout-binary-wire/evidence/cycle-1/m01-step1-ci.txt
+docs/layout-binary-wire/evidence/cycle-2/m02-premerge-ci.txt
+docs/layout-binary-wire/evidence/d0/baseline-ci.txt
+docs/layout-binary-wire/evidence/d0/review-d0-verify.txt
+docs/layout-binary-wire/evidence/d0/wire-primitives-exp.txt
+docs/layout-binary-wire/layout-binary-wire-acceptance.md
+docs/layout-binary-wire/layout-binary-wire-review.md
+docs/layout-binary-wire/layout-binary-wire-task.md
+docs/layout-binary-wire/layout-binary-wire.md
+docs/layout-binary-wire/retro.md
+src/wire/decode.mbt
+src/wire/encode.mbt
+src/wire/error.mbt
+src/wire/format.mbt
+src/wire/moon.pkg
+src/wire/pkg.generated.mbti
+src/wire/wire_test.mbt
+src/wire/wire_wbtest.mbt
+Boundary check: PASS (only src/wire/ and docs/layout-binary-wire/)
+
+=== 5. Pure MoonBit (no extern ") & Dependency Check ===
+extern " check: PASS (0 matches)
+--- src/wire/moon.pkg ---
+import {
+  "fluxionlab/layout/geom",
+}
+--- src/wire/ files ---
+total 192
+drwxr-xr-x@ 10 draco  wheel    320 Dec 11 23:16 .
+drwxr-xr-x@  9 draco  wheel    288 Dec 11 23:16 ..
+-rw-r--r--@  1 draco  wheel   9087 Dec 11 23:16 decode.mbt
+-rw-r--r--@  1 draco  wheel   9593 Dec 11 23:16 encode.mbt
+-rw-r--r--@  1 draco  wheel    884 Dec 11 23:16 error.mbt
+-rw-r--r--@  1 draco  wheel   4536 Dec 11 23:16 format.mbt
+-rw-r--r--@  1 draco  wheel     39 Dec 11 23:16 moon.pkg
+-rw-r--r--@  1 draco  wheel   4040 Dec 11 23:16 pkg.generated.mbti
+-rw-r--r--@  1 draco  wheel  41388 Dec 11 23:16 wire_test.mbt
+-rw-r--r--@  1 draco  wheel   7116 Dec 11 23:16 wire_wbtest.mbt
+
+=== 6. Full Gate bash scripts/ci.sh in Clean Clone ===
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: ran 3 tasks, now up to date
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 8 tasks, now up to date
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 21 tasks, now up to date
+Finished. moon: ran 21 tasks, now up to date
+Finished. moon: ran 21 tasks, now up to date
+==> [4/6] Running test suite on native backend...
+Total tests: 34, passed: 34, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 34, passed: 34, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 34, passed: 34, failed: 0.
+==> All CI gates passed.
+
+=== 7. Verbose Test Breakdown Across 3 Backends (src/wire) ===
+--- moon test -v --target native src/wire ---
+./_build/native/debug/test/fluxionlab/layout/wire/wire.blackbox_test.exe wire_test.mbt:0-5
+./_build/native/debug/test/fluxionlab/layout/wire/wire.whitebox_test.exe wire_wbtest.mbt:0-4
+[fluxionlab/layout] test wire/wire_test.mbt:271 ("REQ-01: blackbox 8-byte natural alignment, raw little-endian bytes, and WireHeader inspection") ok
+[fluxionlab/layout] test wire/wire_test.mbt:523 ("REQ-01 & REQ-04: bit-exact lossless roundtrip for empty, single-kind, interleaved, extreme IEEE-754, high-gen IDs, and sliced views") ok
+[fluxionlab/layout] test wire/wire_test.mbt:683 ("REQ-02 & C-02: WireEncoder 1,000 steady-state frames zero reallocation, growth negative control, and Bytes snapshot independence") ok
+[fluxionlab/layout] test wire/wire_test.mbt:842 ("REQ-03 & C-01: malformed header, truncation, trailing bytes, negative counts, and length overflow") ok
+[fluxionlab/layout] test wire/wire_test.mbt:1046 ("REQ-03 & C-01: invalid record flags, all 15 Double slots NaN/Inf injection, negative dimensions, and -0.0 normalization") ok
+[fluxionlab/layout] test wire/wire_wbtest.mbt:2 ("whitebox: all header, Remove, and Upsert offsets satisfy 8-byte alignment and tight layout") ok
+[fluxionlab/layout] test wire/wire_wbtest.mbt:93 ("whitebox: checked_frame_byte_length exact Int32 boundaries and overflow traps") ok
+[fluxionlab/layout] test wire/wire_wbtest.mbt:143 ("whitebox: ByteSource little-endian readers on BytesView and ArrayView[Byte] slices") ok
+[fluxionlab/layout] test wire/wire_wbtest.mbt:166 ("whitebox: WireEncoder buffer clamping, reserve preservation, reset, and growth accounting") ok
+Total tests: 9, passed: 9, failed: 0.
+--- moon test -v --target js src/wire ---
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/layout/wire/wire.blackbox_test.js wire_test.mbt:0-5
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/layout/wire/wire.whitebox_test.js wire_wbtest.mbt:0-4
+[fluxionlab/layout] test wire/wire_test.mbt:271 ("REQ-01: blackbox 8-byte natural alignment, raw little-endian bytes, and WireHeader inspection") ok
+[fluxionlab/layout] test wire/wire_test.mbt:523 ("REQ-01 & REQ-04: bit-exact lossless roundtrip for empty, single-kind, interleaved, extreme IEEE-754, high-gen IDs, and sliced views") ok
+[fluxionlab/layout] test wire/wire_test.mbt:683 ("REQ-02 & C-02: WireEncoder 1,000 steady-state frames zero reallocation, growth negative control, and Bytes snapshot independence") ok
+[fluxionlab/layout] test wire/wire_test.mbt:842 ("REQ-03 & C-01: malformed header, truncation, trailing bytes, negative counts, and length overflow") ok
+[fluxionlab/layout] test wire/wire_test.mbt:1046 ("REQ-03 & C-01: invalid record flags, all 15 Double slots NaN/Inf injection, negative dimensions, and -0.0 normalization") ok
+[fluxionlab/layout] test wire/wire_wbtest.mbt:2 ("whitebox: all header, Remove, and Upsert offsets satisfy 8-byte alignment and tight layout") ok
+[fluxionlab/layout] test wire/wire_wbtest.mbt:93 ("whitebox: checked_frame_byte_length exact Int32 boundaries and overflow traps") ok
+[fluxionlab/layout] test wire/wire_wbtest.mbt:143 ("whitebox: ByteSource little-endian readers on BytesView and ArrayView[Byte] slices") ok
+[fluxionlab/layout] test wire/wire_wbtest.mbt:166 ("whitebox: WireEncoder buffer clamping, reserve preservation, reset, and growth accounting") ok
+Total tests: 9, passed: 9, failed: 0.
+--- moon test -v --target wasm-gc src/wire ---
+moonrun '--test-args=wire_test.mbt:0-5' ./_build/wasm-gc/debug/test/fluxionlab/layout/wire/wire.blackbox_test.wasm --
+moonrun '--test-args=wire_wbtest.mbt:0-4' ./_build/wasm-gc/debug/test/fluxionlab/layout/wire/wire.whitebox_test.wasm --
+[fluxionlab/layout] test wire/wire_test.mbt:271 ("REQ-01: blackbox 8-byte natural alignment, raw little-endian bytes, and WireHeader inspection") ok
+[fluxionlab/layout] test wire/wire_test.mbt:523 ("REQ-01 & REQ-04: bit-exact lossless roundtrip for empty, single-kind, interleaved, extreme IEEE-754, high-gen IDs, and sliced views") ok
+[fluxionlab/layout] test wire/wire_test.mbt:683 ("REQ-02 & C-02: WireEncoder 1,000 steady-state frames zero reallocation, growth negative control, and Bytes snapshot independence") ok
+[fluxionlab/layout] test wire/wire_test.mbt:842 ("REQ-03 & C-01: malformed header, truncation, trailing bytes, negative counts, and length overflow") ok
+[fluxionlab/layout] test wire/wire_test.mbt:1046 ("REQ-03 & C-01: invalid record flags, all 15 Double slots NaN/Inf injection, negative dimensions, and -0.0 normalization") ok
+[fluxionlab/layout] test wire/wire_wbtest.mbt:2 ("whitebox: all header, Remove, and Upsert offsets satisfy 8-byte alignment and tight layout") ok
+[fluxionlab/layout] test wire/wire_wbtest.mbt:93 ("whitebox: checked_frame_byte_length exact Int32 boundaries and overflow traps") ok
+[fluxionlab/layout] test wire/wire_wbtest.mbt:143 ("whitebox: ByteSource little-endian readers on BytesView and ArrayView[Byte] slices") ok
+[fluxionlab/layout] test wire/wire_wbtest.mbt:166 ("whitebox: WireEncoder buffer clamping, reserve preservation, reset, and growth accounting") ok
+Total tests: 9, passed: 9, failed: 0.
+
+=== 8. Read-Only Upstream .deps/delta Clean Check ===
+Upstream delta repo status: CLEAN
+
+=== 9. src/wire/pkg.generated.mbti Snapshot ===
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/layout/wire"
+
+import {
+  "fluxionlab/layout/geom",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub const HEADER_OFFSET_FLAGS : Int32 = 6
+
+pub const HEADER_OFFSET_MAGIC : Int32 = 0
+
+pub const HEADER_OFFSET_REMOVE_COUNT : Int32 = 8
+
+pub const HEADER_OFFSET_UPSERT_COUNT : Int32 = 12
+
+pub const HEADER_OFFSET_VERSION : Int32 = 4
+
+pub const REMOVE_OFFSET_NODE_ID : Int32 = 8
+
+pub const REMOVE_OFFSET_USER_TAG : Int32 = 0
+
+pub const UPSERT_FLAG_HAS_FIRST_BASELINE : UInt64 = 1
+
+pub const UPSERT_OFFSET_BORDER_BOTTOM : Int32 = 128
+
+pub const UPSERT_OFFSET_BORDER_LEFT : Int32 = 136
+
+pub const UPSERT_OFFSET_BORDER_RIGHT : Int32 = 120
+
+pub const UPSERT_OFFSET_BORDER_TOP : Int32 = 112
+
+pub const UPSERT_OFFSET_CONTENT_HEIGHT : Int32 = 72
+
+pub const UPSERT_OFFSET_CONTENT_WIDTH : Int32 = 64
+
+pub const UPSERT_OFFSET_FIRST_BASELINE : Int32 = 144
+
+pub const UPSERT_OFFSET_NODE_ID : Int32 = 8
+
+pub const UPSERT_OFFSET_PADDING_BOTTOM : Int32 = 96
+
+pub const UPSERT_OFFSET_PADDING_LEFT : Int32 = 104
+
+pub const UPSERT_OFFSET_PADDING_RIGHT : Int32 = 88
+
+pub const UPSERT_OFFSET_PADDING_TOP : Int32 = 80
+
+pub const UPSERT_OFFSET_RECORD_FLAGS : Int32 = 24
+
+pub const UPSERT_OFFSET_RECT_HEIGHT : Int32 = 56
+
+pub const UPSERT_OFFSET_RECT_WIDTH : Int32 = 48
+
+pub const UPSERT_OFFSET_RECT_X : Int32 = 32
+
+pub const UPSERT_OFFSET_RECT_Y : Int32 = 40
+
+pub const UPSERT_OFFSET_SHAPED_TEXT_ID : Int32 = 16
+
+pub const UPSERT_OFFSET_USER_TAG : Int32 = 0
+
+pub const WIRE_HEADER_FLAGS_NONE : UInt16 = 0
+
+pub const WIRE_HEADER_SIZE : Int32 = 16
+
+pub const WIRE_MAGIC : UInt32 = 0x574C5846
+
+pub const WIRE_REMOVE_RECORD_SIZE : Int32 = 16
+
+pub const WIRE_UPSERT_RECORD_SIZE : Int32 = 152
+
+pub const WIRE_VERSION : UInt16 = 1
+
+pub fn checked_frame_byte_length(Int32, Int32) -> Int32 raise WireError
+
+pub fn decode_header(Bytes) -> WireHeader raise WireError
+
+pub fn decode_header_array_view(ArrayView[Byte]) -> WireHeader raise WireError
+
+pub fn decode_header_view(BytesView) -> WireHeader raise WireError
+
+pub fn decode_patches(Bytes) -> Array[@geom.LayoutPatch] raise WireError
+
+pub fn decode_patches_array_view(ArrayView[Byte]) -> Array[@geom.LayoutPatch] raise WireError
+
+pub fn decode_patches_view(BytesView) -> Array[@geom.LayoutPatch] raise WireError
+
+pub fn encode_patches(Array[@geom.LayoutPatch]) -> Bytes
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub suberror WireError {
+  InvalidMagic(UInt32)
+  UnsupportedVersion(UInt16)
+  UnsupportedFlags(UInt16)
+  NegativeCount(remove_count~ : Int32, upsert_count~ : Int32)
+  LengthOverflow(remove_count~ : Int32, upsert_count~ : Int32)
+  Truncated(expected~ : Int32, actual~ : Int32)
+  TrailingBytes(expected~ : Int32, actual~ : Int32)
+  InvalidRecordFlags(record_index~ : Int32, flags~ : UInt64)
+  NonFiniteFloat(record_index~ : Int32, field_offset~ : Int32, bits~ : UInt64)
+  NegativeDimension(record_index~ : Int32, field_offset~ : Int32, value~ : Double)
+}
+
+// Types and methods
+pub struct WireEncoder {
+  // private fields
+}
+pub fn WireEncoder::as_view(Self) -> ArrayView[Byte]
+pub fn WireEncoder::capacity(Self) -> Int32
+pub fn WireEncoder::encode(Self, Array[@geom.LayoutPatch]) -> ArrayView[Byte]
+pub fn WireEncoder::encode_to_bytes(Self, Array[@geom.LayoutPatch]) -> Bytes
+pub fn WireEncoder::length(Self) -> Int32
+pub fn WireEncoder::new(initial_capacity? : Int32) -> Self
+pub fn WireEncoder::reallocation_count(Self) -> Int32
+pub fn WireEncoder::reserve(Self, Int32) -> Unit
+pub fn WireEncoder::reset(Self) -> Unit
+pub fn WireEncoder::to_bytes(Self) -> Bytes
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct WireHeader {
+  // private fields
+}
+pub fn WireHeader::expected_byte_length(Self) -> Int32
+pub fn WireHeader::flags(Self) -> UInt16
+pub fn WireHeader::magic(Self) -> UInt32
+pub fn WireHeader::remove_count(Self) -> Int32
+pub fn WireHeader::remove_section_offset(Self) -> Int32
+pub fn WireHeader::upsert_count(Self) -> Int32
+pub fn WireHeader::upsert_section_offset(Self) -> Int32
+pub fn WireHeader::version(Self) -> UInt16
+
+// Type aliases
+
+// Traits
+
+=== 10. Clean Clone Worktree vs Branch src/wire Diff ===
+src/wire identical between origin/main and branch: PASS

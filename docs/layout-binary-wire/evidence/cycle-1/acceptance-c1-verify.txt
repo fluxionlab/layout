@@ -1,0 +1,74 @@
+=== Cycle 1 Independent Acceptance Verification ===
+Verified commit: fbbcd07aed925b0008fe3b86781002bcae08f995
+Remote branch head: fbbcd07aed925b0008fe3b86781002bcae08f995
+
+--- [A] Clean Clone bash scripts/ci.sh ---
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: ran 3 tasks, now up to date
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 8 tasks, now up to date
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 21 tasks, now up to date
+Finished. moon: ran 21 tasks, now up to date
+Finished. moon: ran 21 tasks, now up to date
+==> [4/6] Running test suite on native backend...
+Total tests: 34, passed: 34, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 34, passed: 34, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 34, passed: 34, failed: 0.
+==> All CI gates passed.
+ci.sh exit=0
+
+--- [B] Boundary, Dependency & Pure MoonBit Checks ---
+Changed files (origin/main...fbbcd07):
+docs/layout-binary-wire/evidence/cycle-1/m01-step1-ci.txt
+docs/layout-binary-wire/evidence/d0/baseline-ci.txt
+docs/layout-binary-wire/evidence/d0/review-d0-verify.txt
+docs/layout-binary-wire/evidence/d0/wire-primitives-exp.txt
+docs/layout-binary-wire/layout-binary-wire-acceptance.md
+docs/layout-binary-wire/layout-binary-wire-review.md
+docs/layout-binary-wire/layout-binary-wire-task.md
+docs/layout-binary-wire/layout-binary-wire.md
+docs/layout-binary-wire/retro.md
+src/wire/decode.mbt
+src/wire/encode.mbt
+src/wire/error.mbt
+src/wire/format.mbt
+src/wire/moon.pkg
+src/wire/pkg.generated.mbti
+src/wire/wire_test.mbt
+src/wire/wire_wbtest.mbt
+Out-of-bounds files: NONE
+extern occurrences in src/wire/: NONE
+src/wire/moon.pkg:
+import {
+  "fluxionlab/layout/geom",
+}
+.deps/delta status: 
+
+--- [C] Adversarial Blackbox Edge-Case Probe (all 3 targets) ---
+Adversarial probe on native:
+Total tests: 10, passed: 10, failed: 0.
+Adversarial probe on js:
+Total tests: 10, passed: 10, failed: 0.
+Adversarial probe on wasm-gc:
+Total tests: 10, passed: 10, failed: 0.
+
+--- [D] Encapsulation Probe: External WireError forgery must fail to compile ---
+Error: [4036]
+   ╭─[ /private/tmp/layout-wire-adv-c1.7PhC8E/src/wire/forge_probe_test.mbt:2:29 ]
+   │
+ 2 │   let _ : @wire.WireError = @wire.NegativeDimension(record_index=0, field_offset=48, value=0.0 / 0.0)
+   │                             ───────────┬───────────  
+   │                                        ╰───────────── Cannot create values of the read-only type: NegativeDimension.
+───╯
+Failed with 0 warnings, 1 errors.
+Error: failed when checking project
+OK: Compiler rejected external WireError construction as required by D-04.
+
+--- [E] Mutation Discrimination Probe: Verify existing test suite catches real faults ---
+OK: Mutation 1 (bypass NegativeDimension) caught by existing tests (RED).
+OK: Mutation 2 (fake reallocation_count=0) caught by existing tests (RED).
+OK: Mutation 3 (bypass LengthOverflow) caught by existing tests (RED).

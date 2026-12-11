@@ -1,0 +1,13 @@
+=== R-01/R-02 Minimal Verification Experiment (native/js/wasm-gc) ===
+--- check --deny-warn native ---
+Finished. moon: ran 2 tasks, now up to date
+--- check --deny-warn js ---
+Finished. moon: ran 2 tasks, now up to date
+--- check --deny-warn wasm-gc ---
+Finished. moon: ran 2 tasks, now up to date
+--- test native ---
+Total tests: 3, passed: 3, failed: 0.
+--- test js ---
+Total tests: 3, passed: 3, failed: 0.
+--- test wasm-gc ---
+Total tests: 3, passed: 3, failed: 0.
