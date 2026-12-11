@@ -1,13 +1,13 @@
 ```text
-status: 实现中
+status: 已完成
 design-round: 1/3
-cycle: 4/5
+cycle: 5/5
 current-milestone: M-03
-milestones: 2/3
-risks: 4/5
-progress: remaining-milestones(down): 3, 3, 2, 2, 1
+milestones: 3/3
+risks: 5/5
+progress: remaining-milestones(down): 3, 3, 2, 2, 1, 0
 reentries: 0
-next-step: M-03 Step 1
+next-step: 无（任务已完成）
 ```
 
 # 设计文档：Arena 响应式布局树、RelayoutBoundary 局部重排与增量 Patch 引擎（`layout-arena-tree`）
@@ -140,7 +140,7 @@ next-step: M-03 Step 1
 | `R-02` | **已退休**（`d0`/`d1`） | 侵入式链表 `Reposition`/`Swap` 边界指针切接、1,100 节点 `RelayoutBoundary` 祖先支配过滤、`scale_factor` 全路径切换与位移重对齐、隐藏/切根清理及延迟退役塑形状态机是否存在逻辑漏洞 | `D-01`, `D-03`, `D-04`, `D-05`, `D-06` | 立项期义务：`d0` 以 `verify_d0_invariants.mjs` 验证拓扑/边界/位移不变量，`d1` 补充 `verify_d1_invariants.mjs` 验证 `B-01`/`B-02`/`B-03` 全部 6 组反例切片全绿；证据：`docs/layout-arena-tree/evidence/d0/d0-invariants.txt`、`docs/layout-arena-tree/evidence/d1/d1-reverify.txt`。 |
 | `R-03` | **已退休**（`Cycle 2` / `M-01`） | 真实 MoonBit 实现中，嵌套 `OwnerScope` + 提前手动 `remove_node` + 重复绑定 + `RxList` 5 类 `ListPatch`（含环路/重复/过期句柄）高密度交错后是否严格三重归零且零拓扑损坏 | `D-01`, `D-02`, `D-03` | `M-01` 已在 `0434541` 闭合 `DEF-01` 并通过三后端 `bash scripts/ci.sh`（`68/68`）、高密度交错顺序等价压测、`4 类脱节源 × 5 类 ListPatch` 矩阵、白盒双链自洽与三重归零测试及 6 组独立对抗探针；证据：`docs/layout-arena-tree/evidence/cycle-2/acceptor-verify.txt`。 |
 | `R-04` | **已退休**（`Cycle 4` / `M-02`） | 真实 `MockStackSolver` 在 1,000+ 节点树、嵌套 `RelayoutBoundary`、文本测量缓存淘汰、`Display::None` 切换与 `1.25x`/`1.5x`/`2.0x` 缩放混合帧下的 `visited_nodes < 20`、冷暖帧一致与 `ShapedTextId` 零残留是否全部成立 | `D-04`, `D-05`, `D-06` | `M-02` 已在 `7f1aec3` 闭合 `DEF-02` 并通过独立干净克隆三后端 `bash scripts/ci.sh`（`84/84`）、1,101 节点单 `Atom` 编辑 `visited_nodes < 20`、冷暖帧逐字段一致、延迟退役 `ShapedTextId` 零早释/零泄漏三重归零以及 8 组独立对抗探针（`38/38` 三后端全绿）；证据：`docs/layout-arena-tree/evidence/cycle-4/acceptor-verify.txt`。 |
-| `R-05` | 开放（`M-03` 退休） | 并行队列合入后 `origin/main` 合并是否存在意外路径冲突，以及 `origin/main` 干净克隆上三后端全量 CI 是否全绿 | `REQ-09` | `M-03` 普通合并 `origin/main`、PR 合入后由验收者在临时干净克隆（`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）独立运行 `bash scripts/ci.sh` 核验。 |
+| `R-05` | **已退休**（`Cycle 5` / `M-03`） | 并行队列合入后 `origin/main` 合并是否存在意外路径冲突，以及 `origin/main` 干净克隆上三后端全量 CI 是否全绿 | `REQ-09` | `M-03` 已无冲突普通合并 `origin/main`（无 rebase）并经 PR `#4`（`MERGED`，`mergeCommit: 81682cdd67f30470cf544bef50aac2f3c5f5b82c`）合入 `main`；Cycle 5 验收者在 `origin/main` 独立临时干净克隆（`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）实测 `bash scripts/ci.sh` 三后端 `84/84` 零警告全绿、`src/tree/` 零 `extern`、合并提交零越界且 `.deps/delta` 零改动；证据：`docs/layout-arena-tree/evidence/cycle-5/acceptor-verify.txt`。 |
 
 ## 5. 验收契约
 
@@ -201,7 +201,7 @@ next-step: M-03 Step 1
 - **初始步划分**：
   - **`M-02 Step 1`**：实现 `LayoutCache`、`ChildSolver` / `LayoutContext`、`Display::None` 集中清理、叶节点文本缓存调用与采纳、`RelayoutBoundary` 截断与 `dirty_roots` 祖先支配队列、`compute_incremental` 增量提交与 `scale_factor` 像素对齐及退役塑形排空；编写 `MockStackSolver` 全维度测试，运行 `bash scripts/update-mbti.sh` 与 `bash scripts/ci.sh` 全绿并提交检查点。
 
-### `M-03`：合并最新 `origin/main`、PR 合入 `main` 与干净克隆终验（状态：`待审`）
+### `M-03`：合并最新 `origin/main`、PR 合入 `main` 与干净克隆终验（状态：`已完成`）
 - **可观察结果**：分支 `layout-arena-tree` 普通合并最新 `origin/main`（无 rebase）并通过本地 `bash scripts/ci.sh` 全绿，经 GitHub PR 合入 `main`（`MERGED`）；验收者在临时干净克隆的 `origin/main`（`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）独立运行 `bash scripts/ci.sh` 三后端零警告全绿且确认合并提交零越界。
 - **覆盖要求**：`REQ-09`（核心目标 3 终验）。
 - **前置里程碑**：`M-02`。

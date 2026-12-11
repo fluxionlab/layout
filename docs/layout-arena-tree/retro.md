@@ -412,3 +412,74 @@
 - **本轮用量**：无
 - **活动墙钟**：约 2.5 分钟
 - **下一步**：交由主 agent 派发 Cycle 5 验收者在 `origin/main` 独立干净克隆执行 `M-03` 与全任务终验。
+
+---
+
+## Cycle 5 · 主 agent（核对 `M-03 Step 1` 交付并派发 Cycle 5 验收者）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已核对 `M-03 Step 1` 工作者交付完整（合入前分支检查点 `cf150b0`，PR #4 `https://github.com/fluxionlab/layout/pull/4` 已 `MERGED` 至 `main`，合并提交 `81682cdd67f30470cf544bef50aac2f3c5f5b82c`，文档证据提案检查点 `ece9b53` 已推送至 `origin/layout-arena-tree`，工作区干净，`M-03` 已标 `待审`），现新起 Cycle 5 验收者在 `origin/main` 独立干净克隆上完成终验。
+- **上一轮预期核对**：无（本圈预期由 Cycle 5 独立验收者核对）。
+- **本轮预期与预计投入**：预计验收者在约 2–3 分钟内于 `origin/main` 临时干净克隆完成最终独立核验并给出终态判定。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-arena-tree/layout-arena-tree-acceptance.md`、`docs/layout-arena-tree/evidence/cycle-5/`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待 Cycle 5 验收者返回最终结论。
+
+
+---
+
+## Cycle 5 · 验收者（`M-03 Step 1` 与全任务独立终验）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`已完成`（在 `origin/main` 提交 `81682cdd67f30470cf544bef50aac2f3c5f5b82c` 的独立临时干净克隆上完成 `M-03`、`C-03`、`R-05` 及全任务最终核验，全部核心目标 1–3、契约 `C-01..C-03`、编号要求 `REQ-01..REQ-09`、里程碑 `M-01..M-03` 与风险 `R-01..R-05` 均全部通过并归零；状态头已更新为 `status: 已完成`、`cycle: 5/5`、`milestones: 3/3`、`risks: 5/5`、`progress: remaining-milestones(down): 3, 3, 2, 2, 1, 0`、`next-step: 无（任务已完成）`）。
+- **上一轮预期核对**：
+  - 推进预期 1（Cycle 4 验收者：`layout-arena-tree` 普通合并最新 `origin/main` 无 rebase 后经 GitHub PR 正式合入 `main`（`MERGED`），合并提交 `<merge_commit>^1..<merge_commit>` 严格零越界、`src/tree/` 零 `extern`、`.deps/delta` 零改动）：**命中**（`gh pr view 4` 确认 PR `#4` `MERGED`，合并提交 `81682cdd67f30470cf544bef50aac2f3c5f5b82c` 双父为 `ec7f8eb` 与 `cf150b0`，全部前序提交保留为真实祖先无 rebase，`git diff 7f1aec3..81682cd -- src/` 为空，`81682cd^1..81682cd` 与 `ec7f8eb..HEAD` 零越界、`src/tree/` 零 `extern`、`moon.pkg` 仅导入 4 个允许包、`/Users/draco/Work/fluxionlab/delta` 零改动；证据：`docs/layout-arena-tree/evidence/cycle-5/acceptor-verify.txt`）。
+  - 推进预期 2（Cycle 4 验收者：Cycle 5 验收者在 `origin/main` 临时干净克隆独立运行 `bash scripts/ci.sh` 三后端零警告全绿通过，退休 `R-05`、将 `M-03` 标为 `已完成` 并进入 `status: 已完成`）：**命中**（独立从 `git@github.com:fluxionlab/layout.git` 克隆 `main` 至临时目录并设置 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta`，`bash scripts/ci.sh` 退出码 `0` 耗时 `3s`，`native` / `js` / `wasm-gc` 三后端全部 `84/84` 通过、零警告、`.mbti` 零漂移，`src/tree` 全部 `30/30` 项黑盒/白盒测试三后端逐项通过，临时克隆已清理；证据：`docs/layout-arena-tree/evidence/cycle-5/acceptor-verify.txt`）。
+  - 投入预期（预计工作者 `2–4 分钟`、Cycle 5 验收者 `2–3 分钟`）：**命中**（工作者实测约 `2.5 分钟`，验收者实测约 `2 分钟`，且主要推进预期全部命中）。
+  - 偏离核对：工作者与此前独立评审均无偏离记录。
+- **本轮预期与预计投入**：无（任务已进入终态 `已完成`）。
+- **偏离说明**：无。
+- **证据位置**：
+  - `docs/layout-arena-tree/evidence/cycle-5/acceptor-verify.txt`
+  - `docs/layout-arena-tree/layout-arena-tree-acceptance.md`
+  - `docs/layout-arena-tree/layout-arena-tree.md`（状态头 `status: 已完成`、`cycle: 5/5`、`milestones: 3/3`、`risks: 5/5`、`progress: 3, 3, 2, 2, 1, 0`、`M-03: 已完成`、`R-05: 已退休`）
+- **本轮用量**：无（付费验证已用量 `0 美元`）
+- **活动墙钟**：约 2 分钟
+- **下一步**：交由主 agent 按终态流程补充 `retro.md` 总结、提交并把终态文档记录合入 `main`、向用户报告并执行队列接力。
+
+---
+
+## 终态总结 · 主 agent
+
+- **终止状态与原因**：`已完成`——核心目标 1–3、`REQ-01..REQ-09`、契约 `C-01..C-03`、风险 `R-01..R-05`（`5/5`）与里程碑 `M-01..M-03`（`3/3`）全部经独立验收通过；分支 `layout-arena-tree` 普通合并最新 `origin/main`（无 rebase）后经 GitHub PR `#4`（`https://github.com/fluxionlab/layout/pull/4`，合并提交 `81682cdd67f30470cf544bef50aac2f3c5f5b82c`）正式合入 `main`，Cycle 5 验收者在 `origin/main` 独立临时干净克隆（`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）运行 `bash scripts/ci.sh` 退出码 `0`，`native` / `js` / `wasm-gc` 三后端全部 `84/84`（含 `src/tree` `30/30`）通过、零警告、`.mbti` 零漂移、`src/tree/` 零 `extern`、路径零越界、`.deps/delta` 零改动。
+- **立项轮数、圈数与各里程碑最终状态**：
+  - 立项轮数：`design-round: 1/3`（`d0` 评审检出 `B-01`/`B-02`/`B-03` `需要修订`，`d1` 评审确认三项关闭成立并 `通过`）。
+  - 实现圈数：`cycle: 5/5`（初始估算 `C = 5`，实测 5 圈精准收敛）。
+  - 里程碑最终状态：`M-01` 已完成、`M-02` 已完成、`M-03` 已完成。
+- **预期核对命中情况**：
+  - 立项期：`d0` 命中（`需要修订` 预期）、`d1` 命中（`通过` 预期）；
+  - 实现与验收期：Cycle 1 未命中推进预期 2（对抗审查精准拦截 `DEF-01`），Cycle 2 全部命中（`M-01` 完成），Cycle 3 未命中推进预期 2（对抗审查精准拦截 `DEF-02`），Cycle 4 全部命中（`M-02` 完成），Cycle 5 全部命中（`M-03` 完成并终验通过）；验收期 5 圈中 3 圈全部命中、2 圈由对抗性审查拦截真实实现缺陷并在次圈一次闭合。
+- **账本统计**：阻塞问题 `3` 项（`B-01`、`B-02`、`B-03`，全部在立项 `d1` 修订并经独立复核 `closed`）；注意事项 `6` 项（`N-01..N-06`）；驳回 `0` 项；转换为风险 `0` 项；范围外项 `0` 项。
+- **再入次数与原因**：`0` 次（`reentries: 0`）。
+- **实现缺陷与验证缺口**：
+  - 实现缺陷 `2` 项（均在同一步续用一次闭合，无复发）：
+    1. `DEF-01`（`M-01` · Cycle 1 检出，Cycle 2 闭合）：逃逸类别 **B 用例不足**；机制·模块：`状态模型缺维度` · `src/tree`（`bind_children` 脱节态下应用 `Reorder`/`Splice` 未触发回退）；结构性修改：在 `NodeSlot` 引入 `children_synced : Bool` 状态维度，在全部底层拓扑写原语统一失效、仅在 `bind_children`/`apply_children_patches` 1:1 精确同步时置 `true`，并补齐 4 类脱节源 × 5 类 `ListPatch` 与 `R-03` 顺序等价断言（提交 `04345415addc4a4fef6e68b8ee0011d10d4f846e`）。
+    2. `DEF-02`（`M-02` · Cycle 3 检出，Cycle 4 闭合）：逃逸类别 **B 用例不足**；机制·模块：`状态模型缺维度` · `src/tree`（祖先重算经干净缓存中间容器时提前清空/支配跳过 `dirty_roots` 静默丢弃下层脏 `RelayoutBoundary`）；结构性修改：将 `need_full_root_solve` 与 `dirty_roots` 统一为按深度由浅入深求解 + `last_solved_frame` 去重 + `last_committed_frame` 单帧至多一次 `Upsert` + 自顶向下 `compute_parent_origin_idx`，并补齐 5 组原复现、三层隔干净中间容器嵌套与 `1.5x` 外层平移冷暖一致测试（提交 `7f1aec3d39037d5c8473e6e2a8d65182ed154e25`）。
+  - 验证缺口：`0` 项。
+- **进度量完整序列**：`remaining-milestones(down): 3, 3, 2, 2, 1, 0`。
+- **主干既有缺陷及登记**：无（基线 `ec7f8eb` 全绿 `54/54`，合入后全绿 `84/84`）。
+- **编号要求取舍与证据**：无任何核心目标或编号要求放宽/删减；`REQ-01..REQ-09` 全部按原口径达成（证据：`docs/layout-arena-tree/evidence/cycle-{2,4,5}/acceptor-verify.txt`）。
+- **各角色用量合计与实测单位成本**：
+  - token / 费用：执行环境不向主 agent 暴露，统一记「无」；付费验证已用量：`0 美元`（硬预算 `0 美元`）。
+  - 实测单位墙钟（供下游 `Q-05..Q-07` 估算引用）：
+    - 主 agent：任务生成、立项与 `d1` 再设计约 `8 分钟`，五圈派发/核对/终态收尾约 `5 分钟`；
+    - 独立评审（首次立项 2 次：`d0` ~4 分钟、`d1` ~3 分钟）：合计约 `7 分钟`（**平均每次约 `3.5 分钟`**）；
+    - 工作者（5 次执行：Cycle 1 ~5m、Cycle 2 续做 ~3m、Cycle 3 ~8m、Cycle 4 续做 ~3.5m、Cycle 5 ~2.5m）：合计约 `22 分钟`（**平均每次约 `4.4 分钟`**）；
+    - 验收者（5 圈：Cycle 1 ~4m、Cycle 2 ~3m、Cycle 3 ~5m、Cycle 4 ~3m、Cycle 5 ~2m）：合计约 `17 分钟`（**平均每圈约 `3.4 分钟`**）；
+    - 运行期复评次数与圈数之比：`0 / 5 = 0.0`。
+- **人工介入次数**：`0` 次。
+- **对协议的改进建议**：
+  1. 增量缓存/截断类任务（如 `RelayoutBoundary` 与 `LayoutCache` 组合）在立项最小验证脚本中建议强制包含「祖先重算 × 至少 1 层干净缓存中间容器 × 下层脏边界」的 3 层拓扑切片，可将 `DEF-02` 类深层交互缺陷从实现验收期前移至 `d0`/`d1` 立项评审期拦截（证据：`docs/layout-arena-tree/evidence/cycle-3/acceptor-verify.txt`）。
+  2. 涉及集合补丁与外部并发修改的状态同步模块，建议在验收记录「输入范围」模板中默认要求“全脱节源 × 全增量补丁形态”笛卡尔矩阵测试（尤其包含 `delete_count == 0` 插入与非排列类 `Reorder`），可避免 `DEF-01` 类仅测全量 `ReplaceAll` 的用例盲区（证据：`docs/layout-arena-tree/evidence/cycle-1/acceptor-verify.txt`）。

@@ -1,0 +1,227 @@
+=== Cycle 5 Independent Acceptor Verification ===
+Timestamp: 2026-12-11T17:21:36Z
+DELTA_DIR: /Users/draco/Work/fluxionlab/delta
+
+=== 1. Verify origin/main, merge commit parents, and no-rebase history ===
+origin/main: 81682cdd67f30470cf544bef50aac2f3c5f5b82c
+expected merge commit: 81682cdd67f30470cf544bef50aac2f3c5f5b82c
+mergeCommit is ancestor of (or equal to) origin/main: YES
+Merge commit parents:
+81682cdd67f30470cf544bef50aac2f3c5f5b82c ec7f8eb6e86c79c781b907deb2768cb17307bcc0 cf150b02e5f06dcc0bb653ce41d3eb22b5f773ea
+Merge commit metadata:
+commit 81682cdd67f30470cf544bef50aac2f3c5f5b82c
+Merge: ec7f8eb cf150b0
+Author:     Zhenyu Hou <skyking_H@hotmail.com>
+AuthorDate: Sat Dec 12 01:19:20 2026 +0800
+Commit:     GitHub <noreply@github.com>
+CommitDate: Sat Dec 12 01:19:20 2026 +0800
+
+    Merge pull request #4 from fluxionlab/layout-arena-tree
+    
+    layout arena tree
+Ancestor check for M-01/M-02 accepted code checkpoints (no rebase):
+  ancestor OK: ec7f8eb6e86c79c781b907deb2768cb17307bcc0
+  ancestor OK: 495b51ed8a0373c29862bdc8a675cda6ee47a8fc
+  ancestor OK: 04345415addc4a4fef6e68b8ee0011d10d4f846e
+  ancestor OK: 6847c979d3621472dda0f50088a795539535d0eb
+  ancestor OK: 7f1aec3d39037d5c8473e6e2a8d65182ed154e25
+  ancestor OK: cf150b02e5f06dcc0bb653ce41d3eb22b5f773ea
+
+=== 2. Verify zero code drift between M-02 accepted commit (7f1aec3) and mergeCommit / branch HEAD ===
+git diff 7f1aec3..81682cdd67f30470cf544bef50aac2f3c5f5b82c -- src/: EMPTY (exact code match)
+git diff 7f1aec3..HEAD -- src/: EMPTY (exact code match)
+
+=== 3. Verify PR #4 state ===
+{"baseRefName":"main","headRefName":"layout-arena-tree","mergeCommit":{"oid":"81682cdd67f30470cf544bef50aac2f3c5f5b82c"},"mergedAt":"2026-12-11T17:19:20Z","number":4,"state":"MERGED","url":"https://github.com/fluxionlab/layout/pull/4"}
+
+=== 4. Create independent clean clone from remote origin URL ===
+Remote origin URL: git@github.com:fluxionlab/layout.git
+Cloning into '/tmp/layout-arena-tree-c5-verify.IIi4Oz/repo'...
+Clean clone HEAD: 81682cdd67f30470cf544bef50aac2f3c5f5b82c
+Clean clone status: 0 dirty entries
+
+=== 5. Verify merge commit path isolation (<merge_commit>^1..<merge_commit>) ===
+docs/layout-arena-tree/evidence/cycle-1/acceptor-verify.txt
+docs/layout-arena-tree/evidence/cycle-1/ci.txt
+docs/layout-arena-tree/evidence/cycle-1/isolation-check.txt
+docs/layout-arena-tree/evidence/cycle-2/acceptor-verify.txt
+docs/layout-arena-tree/evidence/cycle-2/ci.txt
+docs/layout-arena-tree/evidence/cycle-2/def01-red.txt
+docs/layout-arena-tree/evidence/cycle-2/isolation-check.txt
+docs/layout-arena-tree/evidence/cycle-3/acceptor-verify.txt
+docs/layout-arena-tree/evidence/cycle-3/ci.txt
+docs/layout-arena-tree/evidence/cycle-3/isolation-check.txt
+docs/layout-arena-tree/evidence/cycle-4/acceptor-verify.txt
+docs/layout-arena-tree/evidence/cycle-4/ci.txt
+docs/layout-arena-tree/evidence/cycle-4/def02-red.txt
+docs/layout-arena-tree/evidence/cycle-4/isolation-check.txt
+docs/layout-arena-tree/evidence/cycle-5/ci.txt
+docs/layout-arena-tree/evidence/cycle-5/static-checks.txt
+docs/layout-arena-tree/evidence/d0/baseline-ci.txt
+docs/layout-arena-tree/evidence/d0/d0-invariants.txt
+docs/layout-arena-tree/evidence/d0/delta-moonbit-probe.txt
+docs/layout-arena-tree/evidence/d0/review-d0-verify.txt
+docs/layout-arena-tree/evidence/d0/verify_d0_invariants.mjs
+docs/layout-arena-tree/evidence/d1/d1-reverify.txt
+docs/layout-arena-tree/evidence/d1/verify_d1_invariants.mjs
+docs/layout-arena-tree/evidence/snapshots/design-d1/layout-arena-tree-review.md
+docs/layout-arena-tree/evidence/snapshots/design-d1/layout-arena-tree.md
+docs/layout-arena-tree/layout-arena-tree-acceptance.md
+docs/layout-arena-tree/layout-arena-tree-review.md
+docs/layout-arena-tree/layout-arena-tree-task.md
+docs/layout-arena-tree/layout-arena-tree.md
+docs/layout-arena-tree/retro.md
+src/tree/diagnostics.mbt
+src/tree/engine.mbt
+src/tree/engine_test.mbt
+src/tree/engine_wbtest.mbt
+src/tree/layout_cache.mbt
+src/tree/moon.pkg
+src/tree/pkg.generated.mbti
+src/tree/reactive.mbt
+src/tree/slot.mbt
+src/tree/solver.mbt
+src/tree/topology.mbt
+src/tree/tree.mbt
+src/tree/tree_test.mbt
+src/tree/tree_wbtest.mbt
+Path isolation check (<merge_commit>^1..<merge_commit>): PASS (0 violations)
+
+=== 6. Verify src/tree/ zero extern and moon.pkg strict 4-package imports ===
+Zero extern check (src/tree): PASS (0 matches)
+--- src/tree/moon.pkg ---
+import {
+  "fluxionlab/delta",
+  "fluxionlab/layout/geom",
+  "fluxionlab/layout/style",
+  "fluxionlab/layout/text",
+}
+
+=== 7. Run bash scripts/ci.sh on clean clone of origin/main ===
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: ran 3 tasks, now up to date
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 22 tasks, now up to date
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 27 tasks, now up to date
+Finished. moon: ran 27 tasks, now up to date
+Finished. moon: ran 27 tasks, now up to date
+==> [4/6] Running test suite on native backend...
+Total tests: 84, passed: 84, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 84, passed: 84, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 84, passed: 84, failed: 0.
+==> All CI gates passed.
+ci.sh exit code: 0, elapsed: 3s
+
+=== 8. Verbose src/tree test listing across native/js/wasm-gc ===
+--- moon test --target native -p fluxionlab/layout/tree -v ---
+./_build/native/debug/test/fluxionlab/layout/tree/tree.blackbox_test.exe tree_test.mbt:0-9/engine_test.mbt:0-13
+./_build/native/debug/test/fluxionlab/layout/tree/tree.whitebox_test.exe tree_wbtest.mbt:0-5/engine_wbtest.mbt:0-3
+[fluxionlab/layout] test tree/tree_test.mbt:2 ("REQ-01: Arena generational lifecycle, slot reuse, and stale-handle rejection") ok
+[fluxionlab/layout] test tree/tree_test.mbt:85 ("REQ-01: topology mutations, reparenting, cycle rejection, and deep iterative remove") ok
+[fluxionlab/layout] test tree/tree_test.mbt:184 ("REQ-02: OwnerScope auto-attachment, explicit owner, and disposed/disposing rejection") ok
+[fluxionlab/layout] test tree/tree_test.mbt:255 ("REQ-03: bind_style and bind_text support Atom, Computed, inline closures, QueueScheduler, rebinding, and re-entrancy") ok
+[fluxionlab/layout] test tree/tree_test.mbt:379 ("REQ-04: bind_children preserves unaffected siblings, supports QueueScheduler, batch fallback, and adversarial inputs") ok
+[fluxionlab/layout] test tree/tree_test.mbt:473 ("R-03 & REQ-08: high-density nested OwnerScope, early manual remove, rebinding, and 5-patch interleaved stress achieves dual-zero") ok
+[fluxionlab/layout] test tree/tree_test.mbt:613 ("REQ-03 & REQ-04: disposed bindings stop executing, derived RxList works, and remove_node cleanup re-entrancy is safe") ok
+[fluxionlab/layout] test tree/tree_test.mbt:730 ("DEF-01 repro 1-5: desynced RxList incremental Reorder and Splice preserve exact sanitized order") ok
+[fluxionlab/layout] test tree/tree_test.mbt:807 ("DEF-01 matrix: all 4 desync sources (including QueueScheduler pre-flush) x all 5 ListPatch kinds and recovery") ok
+[fluxionlab/layout] test tree/engine_test.mbt:249 ("REQ-05: 1,100+ node tree RelayoutBoundary single Atom edit (< 20 visited) and static rerun (0)") ok
+[fluxionlab/layout] test tree/engine_test.mbt:398 ("REQ-05: nested RelayoutBoundary ancestor domination, own-style non-truncation, and AlignItems::Baseline exclusion") ok
+[fluxionlab/layout] test tree/engine_test.mbt:521 ("REQ-06: two-pass LayoutCache hits, ComputeSize non-pollution, MeasureCache reuse, and NaN-free LayoutInput/Output") ok
+[fluxionlab/layout] test tree/engine_test.mbt:621 ("REQ-06/REQ-07 (B-02): Display::None hide & recovery, reparent into hidden container, root switch (disjoint & zoom-in)") ok
+[fluxionlab/layout] test tree/engine_test.mbt:771 ("REQ-07: transient add+remove cancellation, same-frame delete+slot-reuse ABA Remove-before-Upsert, and RxList detach cleanup") ok
+[fluxionlab/layout] test tree/engine_test.mbt:873 ("REQ-07 (B-01/N-06): high-DPI scale_factor gapless alignment, clean-tree switching (1.0 -> 1.5 -> None -> NaN -> 1.25), and translated clean-child realignment matching cold layout") ok
+[fluxionlab/layout] test tree/engine_test.mbt:1242 ("REQ-06/REQ-07 (B-03): deferred MeasureCache drain prevents early release on probe eviction + adopt, and text->container / clear_text release old ShapedTextId") ok
+[fluxionlab/layout] test tree/engine_test.mbt:1317 ("REQ-08: nested OwnerScope + early manual remove_node + reactive bindings + compute_incremental mixed lifecycle achieves strict triple-zero") ok
+[fluxionlab/layout] test tree/engine_test.mbt:1435 ("adversarial: text-leaf RelayoutBoundary, simultaneous boundary edit + scale_factor switch, mutate-while-hidden recovery, and dead-root cleanup") ok
+[fluxionlab/layout] test tree/engine_test.mbt:1591 ("DEF-02 repro 1 & 3: need_full_root_solve (sibling edit & viewport resize) preserves dirty RelayoutBoundary beneath clean cached intermediate container") ok
+[fluxionlab/layout] test tree/engine_test.mbt:1701 ("DEF-02 repro 2: nested RelayoutBoundary separated by clean cached mid solves inner_b once while direct child boundary also solves strictly once") ok
+[fluxionlab/layout] test tree/engine_test.mbt:1788 ("DEF-02 repro 4 & 3-level nested: high-DPI 1.5x/1.25x/None simultaneous outer translation of clean intermediates + dirty inner boundaries matches cold layout bit-for-bit") ok
+[fluxionlab/layout] test tree/engine_test.mbt:2027 ("DEF-02 repro 5 & same-frame hide clean mid: zoom-out root switch preserves dirty inner boundary, and hiding clean mid skips & cleans dirty inner boundary") ok
+[fluxionlab/layout] test tree/tree_wbtest.mbt:60 ("wb: intrusive doubly-linked list invariants across all 5 ListPatch kinds") ok
+[fluxionlab/layout] test tree/tree_wbtest.mbt:156 ("wb: bind_style and bind_text equality short-circuit avoids dirtying clean nodes") ok
+[fluxionlab/layout] test tree/tree_wbtest.mbt:218 ("wb: MeasureCache diagnostics and independent ShapedTextId retirement achieve triple-zero") ok
+[fluxionlab/layout] test tree/tree_wbtest.mbt:288 ("wb: cross-parent stealing via ListPatch, sibling replace_child, and set_children keep both parents' links consistent") ok
+[fluxionlab/layout] test tree/tree_wbtest.mbt:341 ("wb: children_synced tracks all 4 desync sources, restores 1:1 fast path on clean recovery, and keeps links consistent") ok
+[fluxionlab/layout] test tree/engine_wbtest.mbt:2 ("wb: LayoutCache 9-slot LRU eviction, final_entry sharing, and isolation between ComputeSize and PerformLayout") ok
+[fluxionlab/layout] test tree/engine_wbtest.mbt:135 ("wb: N-01 ComputeSize non-pollution, N-03 detached_committed ABA safety, and N-04 boundary promotion cache clear") ok
+[fluxionlab/layout] test tree/engine_wbtest.mbt:216 ("wb: dirty_propagated_epoch re-propagates across frames even if a custom solver skipped a subtree") ok
+Total tests: 30, passed: 30, failed: 0.
+--- moon test --target js -p fluxionlab/layout/tree -v ---
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/layout/tree/tree.blackbox_test.js tree_test.mbt:0-9/engine_test.mbt:0-13
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/layout/tree/tree.whitebox_test.js tree_wbtest.mbt:0-5/engine_wbtest.mbt:0-3
+[fluxionlab/layout] test tree/tree_test.mbt:2 ("REQ-01: Arena generational lifecycle, slot reuse, and stale-handle rejection") ok
+[fluxionlab/layout] test tree/tree_test.mbt:85 ("REQ-01: topology mutations, reparenting, cycle rejection, and deep iterative remove") ok
+[fluxionlab/layout] test tree/tree_test.mbt:184 ("REQ-02: OwnerScope auto-attachment, explicit owner, and disposed/disposing rejection") ok
+[fluxionlab/layout] test tree/tree_test.mbt:255 ("REQ-03: bind_style and bind_text support Atom, Computed, inline closures, QueueScheduler, rebinding, and re-entrancy") ok
+[fluxionlab/layout] test tree/tree_test.mbt:379 ("REQ-04: bind_children preserves unaffected siblings, supports QueueScheduler, batch fallback, and adversarial inputs") ok
+[fluxionlab/layout] test tree/tree_test.mbt:473 ("R-03 & REQ-08: high-density nested OwnerScope, early manual remove, rebinding, and 5-patch interleaved stress achieves dual-zero") ok
+[fluxionlab/layout] test tree/tree_test.mbt:613 ("REQ-03 & REQ-04: disposed bindings stop executing, derived RxList works, and remove_node cleanup re-entrancy is safe") ok
+[fluxionlab/layout] test tree/tree_test.mbt:730 ("DEF-01 repro 1-5: desynced RxList incremental Reorder and Splice preserve exact sanitized order") ok
+[fluxionlab/layout] test tree/tree_test.mbt:807 ("DEF-01 matrix: all 4 desync sources (including QueueScheduler pre-flush) x all 5 ListPatch kinds and recovery") ok
+[fluxionlab/layout] test tree/engine_test.mbt:249 ("REQ-05: 1,100+ node tree RelayoutBoundary single Atom edit (< 20 visited) and static rerun (0)") ok
+[fluxionlab/layout] test tree/engine_test.mbt:398 ("REQ-05: nested RelayoutBoundary ancestor domination, own-style non-truncation, and AlignItems::Baseline exclusion") ok
+[fluxionlab/layout] test tree/engine_test.mbt:521 ("REQ-06: two-pass LayoutCache hits, ComputeSize non-pollution, MeasureCache reuse, and NaN-free LayoutInput/Output") ok
+[fluxionlab/layout] test tree/engine_test.mbt:621 ("REQ-06/REQ-07 (B-02): Display::None hide & recovery, reparent into hidden container, root switch (disjoint & zoom-in)") ok
+[fluxionlab/layout] test tree/engine_test.mbt:771 ("REQ-07: transient add+remove cancellation, same-frame delete+slot-reuse ABA Remove-before-Upsert, and RxList detach cleanup") ok
+[fluxionlab/layout] test tree/engine_test.mbt:873 ("REQ-07 (B-01/N-06): high-DPI scale_factor gapless alignment, clean-tree switching (1.0 -> 1.5 -> None -> NaN -> 1.25), and translated clean-child realignment matching cold layout") ok
+[fluxionlab/layout] test tree/engine_test.mbt:1242 ("REQ-06/REQ-07 (B-03): deferred MeasureCache drain prevents early release on probe eviction + adopt, and text->container / clear_text release old ShapedTextId") ok
+[fluxionlab/layout] test tree/engine_test.mbt:1317 ("REQ-08: nested OwnerScope + early manual remove_node + reactive bindings + compute_incremental mixed lifecycle achieves strict triple-zero") ok
+[fluxionlab/layout] test tree/engine_test.mbt:1435 ("adversarial: text-leaf RelayoutBoundary, simultaneous boundary edit + scale_factor switch, mutate-while-hidden recovery, and dead-root cleanup") ok
+[fluxionlab/layout] test tree/engine_test.mbt:1591 ("DEF-02 repro 1 & 3: need_full_root_solve (sibling edit & viewport resize) preserves dirty RelayoutBoundary beneath clean cached intermediate container") ok
+[fluxionlab/layout] test tree/engine_test.mbt:1701 ("DEF-02 repro 2: nested RelayoutBoundary separated by clean cached mid solves inner_b once while direct child boundary also solves strictly once") ok
+[fluxionlab/layout] test tree/engine_test.mbt:1788 ("DEF-02 repro 4 & 3-level nested: high-DPI 1.5x/1.25x/None simultaneous outer translation of clean intermediates + dirty inner boundaries matches cold layout bit-for-bit") ok
+[fluxionlab/layout] test tree/engine_test.mbt:2027 ("DEF-02 repro 5 & same-frame hide clean mid: zoom-out root switch preserves dirty inner boundary, and hiding clean mid skips & cleans dirty inner boundary") ok
+[fluxionlab/layout] test tree/tree_wbtest.mbt:60 ("wb: intrusive doubly-linked list invariants across all 5 ListPatch kinds") ok
+[fluxionlab/layout] test tree/tree_wbtest.mbt:156 ("wb: bind_style and bind_text equality short-circuit avoids dirtying clean nodes") ok
+[fluxionlab/layout] test tree/tree_wbtest.mbt:218 ("wb: MeasureCache diagnostics and independent ShapedTextId retirement achieve triple-zero") ok
+[fluxionlab/layout] test tree/tree_wbtest.mbt:288 ("wb: cross-parent stealing via ListPatch, sibling replace_child, and set_children keep both parents' links consistent") ok
+[fluxionlab/layout] test tree/tree_wbtest.mbt:341 ("wb: children_synced tracks all 4 desync sources, restores 1:1 fast path on clean recovery, and keeps links consistent") ok
+[fluxionlab/layout] test tree/engine_wbtest.mbt:2 ("wb: LayoutCache 9-slot LRU eviction, final_entry sharing, and isolation between ComputeSize and PerformLayout") ok
+[fluxionlab/layout] test tree/engine_wbtest.mbt:135 ("wb: N-01 ComputeSize non-pollution, N-03 detached_committed ABA safety, and N-04 boundary promotion cache clear") ok
+[fluxionlab/layout] test tree/engine_wbtest.mbt:216 ("wb: dirty_propagated_epoch re-propagates across frames even if a custom solver skipped a subtree") ok
+Total tests: 30, passed: 30, failed: 0.
+--- moon test --target wasm-gc -p fluxionlab/layout/tree -v ---
+moonrun '--test-args=tree_test.mbt:0-9/engine_test.mbt:0-13' ./_build/wasm-gc/debug/test/fluxionlab/layout/tree/tree.blackbox_test.wasm --
+moonrun '--test-args=tree_wbtest.mbt:0-5/engine_wbtest.mbt:0-3' ./_build/wasm-gc/debug/test/fluxionlab/layout/tree/tree.whitebox_test.wasm --
+[fluxionlab/layout] test tree/tree_test.mbt:2 ("REQ-01: Arena generational lifecycle, slot reuse, and stale-handle rejection") ok
+[fluxionlab/layout] test tree/tree_test.mbt:85 ("REQ-01: topology mutations, reparenting, cycle rejection, and deep iterative remove") ok
+[fluxionlab/layout] test tree/tree_test.mbt:184 ("REQ-02: OwnerScope auto-attachment, explicit owner, and disposed/disposing rejection") ok
+[fluxionlab/layout] test tree/tree_test.mbt:255 ("REQ-03: bind_style and bind_text support Atom, Computed, inline closures, QueueScheduler, rebinding, and re-entrancy") ok
+[fluxionlab/layout] test tree/tree_test.mbt:379 ("REQ-04: bind_children preserves unaffected siblings, supports QueueScheduler, batch fallback, and adversarial inputs") ok
+[fluxionlab/layout] test tree/tree_test.mbt:473 ("R-03 & REQ-08: high-density nested OwnerScope, early manual remove, rebinding, and 5-patch interleaved stress achieves dual-zero") ok
+[fluxionlab/layout] test tree/tree_test.mbt:613 ("REQ-03 & REQ-04: disposed bindings stop executing, derived RxList works, and remove_node cleanup re-entrancy is safe") ok
+[fluxionlab/layout] test tree/tree_test.mbt:730 ("DEF-01 repro 1-5: desynced RxList incremental Reorder and Splice preserve exact sanitized order") ok
+[fluxionlab/layout] test tree/tree_test.mbt:807 ("DEF-01 matrix: all 4 desync sources (including QueueScheduler pre-flush) x all 5 ListPatch kinds and recovery") ok
+[fluxionlab/layout] test tree/engine_test.mbt:249 ("REQ-05: 1,100+ node tree RelayoutBoundary single Atom edit (< 20 visited) and static rerun (0)") ok
+[fluxionlab/layout] test tree/engine_test.mbt:398 ("REQ-05: nested RelayoutBoundary ancestor domination, own-style non-truncation, and AlignItems::Baseline exclusion") ok
+[fluxionlab/layout] test tree/engine_test.mbt:521 ("REQ-06: two-pass LayoutCache hits, ComputeSize non-pollution, MeasureCache reuse, and NaN-free LayoutInput/Output") ok
+[fluxionlab/layout] test tree/engine_test.mbt:621 ("REQ-06/REQ-07 (B-02): Display::None hide & recovery, reparent into hidden container, root switch (disjoint & zoom-in)") ok
+[fluxionlab/layout] test tree/engine_test.mbt:771 ("REQ-07: transient add+remove cancellation, same-frame delete+slot-reuse ABA Remove-before-Upsert, and RxList detach cleanup") ok
+[fluxionlab/layout] test tree/engine_test.mbt:873 ("REQ-07 (B-01/N-06): high-DPI scale_factor gapless alignment, clean-tree switching (1.0 -> 1.5 -> None -> NaN -> 1.25), and translated clean-child realignment matching cold layout") ok
+[fluxionlab/layout] test tree/engine_test.mbt:1242 ("REQ-06/REQ-07 (B-03): deferred MeasureCache drain prevents early release on probe eviction + adopt, and text->container / clear_text release old ShapedTextId") ok
+[fluxionlab/layout] test tree/engine_test.mbt:1317 ("REQ-08: nested OwnerScope + early manual remove_node + reactive bindings + compute_incremental mixed lifecycle achieves strict triple-zero") ok
+[fluxionlab/layout] test tree/engine_test.mbt:1435 ("adversarial: text-leaf RelayoutBoundary, simultaneous boundary edit + scale_factor switch, mutate-while-hidden recovery, and dead-root cleanup") ok
+[fluxionlab/layout] test tree/engine_test.mbt:1591 ("DEF-02 repro 1 & 3: need_full_root_solve (sibling edit & viewport resize) preserves dirty RelayoutBoundary beneath clean cached intermediate container") ok
+[fluxionlab/layout] test tree/engine_test.mbt:1701 ("DEF-02 repro 2: nested RelayoutBoundary separated by clean cached mid solves inner_b once while direct child boundary also solves strictly once") ok
+[fluxionlab/layout] test tree/engine_test.mbt:1788 ("DEF-02 repro 4 & 3-level nested: high-DPI 1.5x/1.25x/None simultaneous outer translation of clean intermediates + dirty inner boundaries matches cold layout bit-for-bit") ok
+[fluxionlab/layout] test tree/engine_test.mbt:2027 ("DEF-02 repro 5 & same-frame hide clean mid: zoom-out root switch preserves dirty inner boundary, and hiding clean mid skips & cleans dirty inner boundary") ok
+[fluxionlab/layout] test tree/tree_wbtest.mbt:60 ("wb: intrusive doubly-linked list invariants across all 5 ListPatch kinds") ok
+[fluxionlab/layout] test tree/tree_wbtest.mbt:156 ("wb: bind_style and bind_text equality short-circuit avoids dirtying clean nodes") ok
+[fluxionlab/layout] test tree/tree_wbtest.mbt:218 ("wb: MeasureCache diagnostics and independent ShapedTextId retirement achieve triple-zero") ok
+[fluxionlab/layout] test tree/tree_wbtest.mbt:288 ("wb: cross-parent stealing via ListPatch, sibling replace_child, and set_children keep both parents' links consistent") ok
+[fluxionlab/layout] test tree/tree_wbtest.mbt:341 ("wb: children_synced tracks all 4 desync sources, restores 1:1 fast path on clean recovery, and keeps links consistent") ok
+[fluxionlab/layout] test tree/engine_wbtest.mbt:2 ("wb: LayoutCache 9-slot LRU eviction, final_entry sharing, and isolation between ComputeSize and PerformLayout") ok
+[fluxionlab/layout] test tree/engine_wbtest.mbt:135 ("wb: N-01 ComputeSize non-pollution, N-03 detached_committed ABA safety, and N-04 boundary promotion cache clear") ok
+[fluxionlab/layout] test tree/engine_wbtest.mbt:216 ("wb: dirty_propagated_epoch re-propagates across frames even if a custom solver skipped a subtree") ok
+Total tests: 30, passed: 30, failed: 0.
+
+=== 9. Verify upstream DELTA_DIR untouched & clean clone working tree clean ===
+Upstream DELTA_DIR status: CLEAN (HEAD 539019b5ef6494b136bc958d06d2b795e9499194)
+Clean clone status after CI: CLEAN
+
+=== ALL CYCLE 5 ACCEPTOR CHECKS PASSED ===
