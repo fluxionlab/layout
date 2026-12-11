@@ -1,0 +1,40 @@
+=== Independent Review d0 Verification Evidence ===
+Date: 2026-12-12
+Worktree: /Users/draco/Work/fluxionlab/layout/layout-flex-solver
+HEAD: 522b44a0bee83ea800ae0266f67ab135487987c7
+origin/main: da149df7a5618ac304430034c2a29e53a9bed623 (1 commit ahead: docs/layout/layout.md Q-06 status)
+.deps/delta HEAD: 539019b5ef6494b136bc958d06d2b795e9499194 (working tree clean)
+
+1. Baseline CI Independent Verification:
+   Command: bash scripts/ci.sh
+   Result: exit=0; native 84/84, js 84/84, wasm-gc 84/84; 0 warnings; .mbti clean; .deps/delta clean.
+
+2. Counterexample for B-01 (D-08 & D-04 MeasureCache 100% hit claim):
+   Source: src/text/measure_cache.mbt:47-56 (axis_compatible)
+     Definite(v_prev) =>
+       match req {
+         Definite(v_req) =>
+           v_req == v_prev || (v_req <= v_prev && entry_actual <= v_req + cache_tol(entry_actual, v_req))
+         _ => false
+       }
+   Source: src/tree/solver.mbt:473-488 (compute_text_leaf_idx)
+     inner_avail_h = inner_available_space(known_h, max_h, input.available_height(), v_inset)
+   Trace:
+     - Row container with definite height H = 20.0 (avail_inner_h = 20.0), text leaf wraps to final_h = 32.0 (or stretched by sibling to final_h = 60.0 > 20.0).
+     - Probe per D-08 passes known_height=None, available_height=Definite(20.0) -> caches entry_req_h=Definite(20.0), entry_actual_h=32.0.
+     - PerformLayout per D-08 passes known_height=Some(32.0) -> inner_avail_h=Definite(32.0).
+     - axis_compatible(Definite(20.0), 32.0, Definite(32.0)): 32.0 == 20.0 is false, 32.0 <= 20.0 is false -> CACHE MISS -> redundant TextMeasurer::measure() call!
+     - Same failure occurs in D-04 §9.2 MaxContent probe when definite container cross height < text natural single-line height (e.g. Row height=16, font_size=24 -> actual_h=24 > 16).
+     - Contrast: probing text leaves with available_height=MaxContent when known_height=None caches entry_req_h=MaxContent, for which axis_compatible(MaxContent, actual_h, Definite(final_h)) returns true for ALL final_h >= actual_h.
+
+3. Counterexample for B-02 (D-04 multi-line indefinite main & max_inner_main capping):
+   - D-04 §9.3 checks avail_inner_main == Definite(limit) without capping avail_inner_main by container max_inner_main when input.available_main is MaxContent or Definite(> max_inner_main) (contrast src/tree/solver.mbt:353-373 inner_available_space).
+   - D-04 §9.7 target main size under node_inner_main == None only specifies "对单行取 clamp(total_hypothetical, ...)", leaving multi-line (Wrap/WrapReverse) containers with width: Auto undefined (violating W3C §9.3/§9.9.1 where container inner main = clamp(max_line_hypothetical_main, min_inner_main, min_opt(max_inner_main, avail_definite_main)) and each wrapped line resolves §9.7 against that container inner main).
+
+4. Verification of B-03 (C-02 command gaps):
+   - C-02 declares src/flex/moon.pkg import boundary in population and unknown-is-fail, but omits any executable check command for src/flex/moon.pkg imports.
+   - C-02 extern regex `(^|[[:space:]])extern[[:space:]]+"(js|C|c)"` fails to match MoonBit `extern "wasm"`, `extern "wasm-gc"`, bare `extern fn`, or `extern type`.
+
+5. Code check for N-01 (text leaf predicate):
+   - src/tree/tree.mbt:405: is_text_node checks only `slot.text is Some(_)`.
+   - src/tree/solver.mbt:576: compute_node_idx dispatches to compute_text_leaf_idx iff `(slot.child_count == 0, slot.text, slot.text_style)` all hold.

@@ -1,0 +1,23 @@
+=== Verify VirtualTextMeasurer available_height usage (B-01) ===
+679:  _available_height : @style.AvailableSpace,
+999:  available_height,
+1006:    available_height,
+=== C-02 Upgraded Static Checks & Positive/Negative Qualification (B-03) ===
+POS_EXTERN_EXISTING_SRC: files=40 hits=0
+NEG_EXTERN_REJECTED: extern "js" fn f() -> Unit = "x"
+NEG_EXTERN_REJECTED: extern "C" fn f() -> Unit = "x"
+NEG_EXTERN_REJECTED: extern "wasm" fn f() -> Unit = "x"
+NEG_EXTERN_REJECTED: extern "wasm-gc" fn f() -> Unit = "x"
+NEG_EXTERN_REJECTED: extern fn f() -> Unit = "x"
+NEG_EXTERN_REJECTED: pub extern type Handle
+NEG_EXTERN_REJECTED: extern type Raw
+POS_MOON_PKG_VALID: errors=0
+POS_EXISTING_TREE_MOON_PKG: errors=0
+NEG_MOON_PKG_REJECTED: prod-delta -> forbidden prod import: fluxionlab/delta
+NEG_MOON_PKG_REJECTED: prod-grid -> forbidden prod import: fluxionlab/layout/grid
+NEG_MOON_PKG_REJECTED: test-wire -> forbidden test import: fluxionlab/layout/wire
+NEG_MOON_PKG_REJECTED: unknown-target -> unknown import target: wbtest
+NEG_MOON_PKG_REJECTED: unparsed-directive -> unexpected moon.pkg content: supported_targets = "+js"
+=== Exact C-02 Command Snippet Verification (d1) ===
+C02_EXACT_POS_PASS: errors=0
+C02_EXACT_NEG_UNKNOWN_TARGET: unknown target: other

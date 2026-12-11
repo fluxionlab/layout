@@ -1,0 +1,51 @@
+# Cycle 2 Independent Acceptance Verification Log (decd8e3)
+
+- Verified Commit: decd8e3c6ae3d347ad9b4f5675c11b7d116329c2
+- Clean Clone Path: /tmp/accept-flex-c2-52628 (deleted after verification)
+- DELTA_DIR: /Users/draco/Work/fluxionlab/delta
+
+## 1. C-01: Full Gate (bash scripts/ci.sh) in Clean Clone
+- [0/6] .deps/delta ensured
+- [1/6] moon fmt --check ./src: PASS
+- [2/6] .mbti update & drift check: PASS (zero drift, src/flex/pkg.generated.mbti intact)
+- [3/6] moon check --deny-warn across native/js/wasm-gc: PASS (0 warnings)
+- [4/6] native backend: Total tests: 99, passed: 99, failed: 0
+- [5/6] js backend: Total tests: 99, passed: 99, failed: 0
+- [6/6] wasm-gc backend: Total tests: 99, passed: 99, failed: 0
+- Exit code: 0
+
+## 2. C-02: Static Boundary & Isolation Checks
+- C-02.1 Full-form zero extern scan (src/flex/*.mbt): PASS (0 hits)
+- C-02.2 src/flex/moon.pkg strict import boundary (prod: geom/style/tree; test: delta/text): PASS
+- C-02.3 Path isolation (522b44a..decd8e3 & 522b44a..HEAD strictly within src/flex/ and docs/layout-flex-solver/): PASS
+- C-02.4 .deps/delta read-only diff check: PASS
+
+## 3. Structural Verification of DEF-01..DEF-03 Closures
+- DEF-01 (sizing.mbt:1158-1208): `line_may_shrink` triggers lazy `MinContent` only when `sum_outer_hyp > target_main + 1e-9` or when an equal-sum line has negative initial free space (`target_main - init_used < -1e-9`). Auto-width, exact-fit, growing, and non-shrinking multi-line rows incur zero redundant `MinContent` probes.
+- DEF-02 (sizing.mbt:716-765, 1204): Single authoritative `base_min_main = max(c_main_inset, eff_explicit_min_main)` unconditionally initialized before all `Overflow` and `flex_basis` branches; §4.5 `compute_auto_min_size` composes orthogonally via `max(base_min_main, auto_min)` / `max(it.min_main, auto_min)`.
+- DEF-03 (sizing.mbt:597, 673-675; flex.mbt:388-401): Single authority `is_leaf = (ctx.child_count(child_id) == 0)`; `cached_leaf_probe_out` and `initial_probed_bl` are populated exclusively for leaves, and Step 4 `can_reuse` is restricted to `it.is_leaf`. Non-empty containers always re-solve cross size with `known_main = Some(target_main)`.
+
+## 4. Adversarial Variant Probes (Clean Clone, All 3 Backends)
+- Probe 1 (DEF-01 & D-08 variants):
+  - 1a. Column(height: Auto, width: 200) > Text("alpha beta gamma"): 128x20, measure_calls == 1, triple-clean -> PASS
+  - 1b. Column(height: 20, width: 200) > Text("alpha beta gamma"): 128x20, measure_calls == 1, triple-clean -> PASS
+  - 1c. Wrap Row(200x20, Stretch) > [Box(40x50), Text("alpha beta gamma")]: Text stretched to 128x50 (> container h=20), measure_calls == 1 (D-08 MeasureCache hit), triple-clean -> PASS
+  - 1d. Equal-sum shrinking base Row(178) > [Text(128, shrink:1), Box(w:100, max_w:50, shrink:1)]: converges to 128 + 50, triple-clean -> PASS
+  - 1e. Display::None Text child: measure_calls == 0, triple-clean -> PASS
+- Probe 2 (DEF-02 variants):
+  - 2a. Column + min_width=80 + aspect_ratio=2.0 + Overflow::Scroll -> 80x40 -> PASS
+  - 2b. Column + ContentBox + padding=10 + min_width=40 + aspect_ratio=2.0 + Overflow::Clip -> 60x40 -> PASS
+  - 2c. Column + BorderBox + padding=10 + min_width=80 + aspect_ratio=2.0 + Overflow::Hidden -> 80x40 -> PASS
+  - 2d. Row + flex_grow=1 + max_height=30 + aspect_ratio=2.0 -> 60x30 -> PASS
+- Probe 3 (DEF-03 & core variants):
+  - 3a. Column(h:200) > Row(h:Auto) > [Box(10x100), Box(h:50%, aspect_ratio:1.0)] -> Row=60x100, pct_sq=50x50, Column=60x200 -> PASS
+  - 3b. Extreme Int32 order stability (-2147483648, 2147483647, 0, 0) -> PASS
+  - 3c. Auto-width + max_width=100 + Wrap with two 60x20 boxes -> 60x40 wrapped -> PASS
+- Probe 4 (Column shrinking text & freeze-loop boundaries):
+  - 4a. Column(80x100) > [Text("alpha beta gamma", shrink:1, Overflow::Visible), Box(80x80, shrink:0)] -> Text stays 80x40, measure_calls == 1 -> PASS
+  - 4b. Same Column with Overflow::Hidden -> Text shrinks to 80x20 -> PASS
+  - 4c. Freeze loop: min_width(70) > max_width(40) + BorderBox zero inner base (padding=20, basis=40, shrink=1) -> 70x20 and 40x40, no NaN -> PASS
+- Backends: native (PASS), js (PASS), wasm-gc (PASS).
+
+## 5. Conclusion
+- Verdict: 接受 (M-01 marked 已完成, R-03 marked 已退休, advance to M-02 Step 1).

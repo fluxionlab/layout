@@ -1,0 +1,44 @@
+=== C-02.1: Full-form zero extern scan (src/flex/*.mbt) ===
+Scanned 6 .mbt files: absolute.mbt, axis.mbt, flex.mbt, flex_test.mbt, flex_wbtest.mbt, sizing.mbt
+PASS: 0 extern hits
+=== C-02.2: src/flex/moon.pkg strict import whitelist ===
+PASS: src/flex/moon.pkg strictly within whitelist
+=== C-02.3: Path isolation check (origin/main..HEAD) ===
+docs/layout-flex-solver/evidence/cycle-1/accept-c1.txt
+docs/layout-flex-solver/evidence/cycle-1/c02-static.txt
+docs/layout-flex-solver/evidence/cycle-1/ci.txt
+docs/layout-flex-solver/evidence/cycle-2/accept-c2.txt
+docs/layout-flex-solver/evidence/cycle-2/c02-static.txt
+docs/layout-flex-solver/evidence/cycle-2/ci.txt
+docs/layout-flex-solver/evidence/cycle-2/red-repro.txt
+docs/layout-flex-solver/evidence/cycle-3/accept-c3.txt
+docs/layout-flex-solver/evidence/cycle-3/c02-static.txt
+docs/layout-flex-solver/evidence/cycle-3/ci.txt
+docs/layout-flex-solver/evidence/cycle-4/accept-c4.txt
+docs/layout-flex-solver/evidence/cycle-4/c02-static.txt
+docs/layout-flex-solver/evidence/cycle-4/ci.txt
+docs/layout-flex-solver/evidence/cycle-4/red-repro.txt
+docs/layout-flex-solver/evidence/d0/baseline-ci.txt
+docs/layout-flex-solver/evidence/d0/contract-slice-run.txt
+docs/layout-flex-solver/evidence/d0/review-d0-verify.txt
+docs/layout-flex-solver/evidence/d0/tree-seam-audit.txt
+docs/layout-flex-solver/evidence/d1/c02-qualification.txt
+docs/layout-flex-solver/evidence/d1/review-d1-verify.txt
+docs/layout-flex-solver/evidence/snapshots/design-d1/layout-flex-solver-review.md
+docs/layout-flex-solver/evidence/snapshots/design-d1/layout-flex-solver.md
+docs/layout-flex-solver/layout-flex-solver-acceptance.md
+docs/layout-flex-solver/layout-flex-solver-review.md
+docs/layout-flex-solver/layout-flex-solver-task.md
+docs/layout-flex-solver/layout-flex-solver.md
+docs/layout-flex-solver/retro.md
+src/flex/absolute.mbt
+src/flex/axis.mbt
+src/flex/flex.mbt
+src/flex/flex_test.mbt
+src/flex/flex_wbtest.mbt
+src/flex/moon.pkg
+src/flex/pkg.generated.mbti
+src/flex/sizing.mbt
+PASS: 0 out-of-scope paths relative to origin/main
+=== C-02.4: .deps/delta read-only check ===
+PASS: .deps/delta clean

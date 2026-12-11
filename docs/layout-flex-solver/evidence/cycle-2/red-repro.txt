@@ -1,0 +1,6 @@
+[fluxionlab/layout] test flex/flex_test.mbt:1024 ("M-01 DEF-01 regression: non-shrinking Auto-width, exact-fit, and multi-line Rows incur zero MinContent probes") failed: src/flex/flex_test.mbt:1048:3-1048:35@fluxionlab/layout FAILED: `2 != 1`
+diff:
+-2 +1
+[fluxionlab/layout] test flex/flex_test.mbt:1136 ("M-01 DEF-02 regression: transferred min_cross via aspect_ratio preserved across Overflow::Hidden/Scroll/Clip, flex_basis, and max_width") failed: src/flex/flex_test.mbt:12:3-12:27@fluxionlab/layout FAILED: `false` is not true
+[fluxionlab/layout] test flex/flex_test.mbt:1208 ("M-01 DEF-03 regression: non-empty nested container re-solves cross size with known_main = Some(target_main)") failed: src/flex/flex_test.mbt:12:3-12:27@fluxionlab/layout FAILED: `false` is not true
+Total tests: 15, passed: 12, failed: 3.
