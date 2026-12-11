@@ -1,0 +1,22 @@
+=== R-01 Re-verification: Right-Associative Edge Formula, ox!=0, Negative & 1e7 Coords ===
+
+--- Batch: fractional_nonzero_ox (500 sibling pairs per scale) ---
+{"scale":1,"count":500,"physGaps":0,"absPhysGaps":0,"relUlpFails":0,"pow2BitwiseFails":0,"maxRelErr":0,"naiveWidthGaps":124}
+{"scale":1.25,"count":500,"physGaps":0,"absPhysGaps":0,"relUlpFails":0,"pow2BitwiseFails":0,"maxRelErr":1.3061447348531254e-16,"naiveWidthGaps":129}
+{"scale":1.5,"count":500,"physGaps":0,"absPhysGaps":0,"relUlpFails":0,"pow2BitwiseFails":0,"maxRelErr":1.402386978473882e-16,"naiveWidthGaps":123}
+{"scale":2,"count":500,"physGaps":0,"absPhysGaps":0,"relUlpFails":0,"pow2BitwiseFails":0,"maxRelErr":0,"naiveWidthGaps":127}
+{"scale":3,"count":500,"physGaps":0,"absPhysGaps":0,"relUlpFails":0,"pow2BitwiseFails":0,"maxRelErr":1.2538989454590003e-16,"naiveWidthGaps":126}
+
+--- Batch: negative_coords (500 sibling pairs per scale) ---
+{"scale":1,"count":500,"physGaps":0,"absPhysGaps":0,"relUlpFails":0,"pow2BitwiseFails":0,"maxRelErr":0,"naiveWidthGaps":92}
+{"scale":1.25,"count":500,"physGaps":0,"absPhysGaps":0,"relUlpFails":0,"pow2BitwiseFails":0,"maxRelErr":1.8503717077085943e-16,"naiveWidthGaps":124}
+{"scale":1.5,"count":500,"physGaps":0,"absPhysGaps":0,"relUlpFails":0,"pow2BitwiseFails":0,"maxRelErr":1.6653345369377348e-16,"naiveWidthGaps":154}
+{"scale":2,"count":500,"physGaps":0,"absPhysGaps":0,"relUlpFails":0,"pow2BitwiseFails":0,"maxRelErr":0,"naiveWidthGaps":101}
+{"scale":3,"count":500,"physGaps":0,"absPhysGaps":0,"relUlpFails":0,"pow2BitwiseFails":0,"maxRelErr":1.9032394707859825e-16,"naiveWidthGaps":110}
+
+--- Batch: large_coords_1e7 (500 sibling pairs per scale) ---
+{"scale":1,"count":500,"physGaps":0,"absPhysGaps":0,"relUlpFails":0,"pow2BitwiseFails":0,"maxRelErr":0,"naiveWidthGaps":121}
+{"scale":1.25,"count":500,"physGaps":0,"absPhysGaps":0,"relUlpFails":0,"pow2BitwiseFails":0,"maxRelErr":0,"naiveWidthGaps":123}
+{"scale":1.5,"count":500,"physGaps":0,"absPhysGaps":0,"relUlpFails":0,"pow2BitwiseFails":0,"maxRelErr":0,"naiveWidthGaps":114}
+{"scale":2,"count":500,"physGaps":0,"absPhysGaps":0,"relUlpFails":0,"pow2BitwiseFails":0,"maxRelErr":0,"naiveWidthGaps":128}
+{"scale":3,"count":500,"physGaps":0,"absPhysGaps":0,"relUlpFails":0,"pow2BitwiseFails":0,"maxRelErr":0,"naiveWidthGaps":125}

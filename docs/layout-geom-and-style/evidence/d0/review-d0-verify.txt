@@ -1,0 +1,5 @@
+=== Independent Review d0 Verification ===
+--- 1. Floating-point associativity gap test: (ox + x) + w vs ox + (x + w) ---
+{"gapsLeftAssoc":353,"gapsRightAssoc":0,"example":{"ox":0.1,"scale":1,"x_i":3.7199999999999998,"w_i":8.68,"x_next_actual":12.399999999999999,"r_left":13,"l_next":12,"r_right":12}}
+--- 2. Large coordinate (1e7) absolute 1e-12 vs relative ULP tolerance test ---
+{"scale":1.25,"maxErr":3.725290298461914e-9,"exceeds_1e_12":true,"ex":{"rel_l":8000001.6,"rel_r":28000004.8,"w":20000003.200000003,"err":3.725290298461914e-9}}
