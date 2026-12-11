@@ -1,0 +1,54 @@
+=== Date ===
+2026-12-11T18:15:46Z
+=== moon test native ./src/grid ===
+Total tests: 32, passed: 32, failed: 0.
+=== moon test js ./src/grid ===
+Total tests: 32, passed: 32, failed: 0.
+=== moon test wasm-gc ./src/grid ===
+Total tests: 32, passed: 32, failed: 0.
+=== bash scripts/ci.sh ===
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: ran 3 tasks, now up to date
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: no work to do
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 18 tasks, now up to date
+Finished. moon: ran 18 tasks, now up to date
+Finished. moon: ran 18 tasks, now up to date
+==> [4/6] Running test suite on native backend...
+Total tests: 116, passed: 116, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 116, passed: 116, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 116, passed: 116, failed: 0.
+==> All CI gates passed.
+=== Static C-03 checks ===
+-- extern check --
+OK: 0 extern
+-- moon.pkg check --
+import {
+  "fluxionlab/layout/geom",
+  "fluxionlab/layout/style",
+  "fluxionlab/layout/tree",
+}
+
+import {
+  "fluxionlab/delta",
+  "fluxionlab/layout/text",
+} for "test"
+-- git status --porcelain --
+ M src/grid/alignment.mbt
+ M src/grid/grid_test.mbt
+ M src/grid/placement.mbt
+ M src/grid/placement_wbtest.mbt
+ M src/grid/solver.mbt
+ M src/grid/track_sizing.mbt
+ M src/grid/types.mbt
+?? docs/layout-grid-solver/evidence/cycle-2/
+?? src/grid/grid_m02_test.mbt
+?? src/grid/track_sizing_wbtest.mbt
+-- path isolation check (working tree) --
+OK: 0 out-of-scope files
+-- .deps/delta clean check --
+OK: .deps/delta clean
