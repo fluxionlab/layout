@@ -201,7 +201,7 @@ next-step: M-03 Step 1
 - **初始步划分**：
   - **`M-02 Step 1`**：实现 `LayoutCache`、`ChildSolver` / `LayoutContext`、`Display::None` 集中清理、叶节点文本缓存调用与采纳、`RelayoutBoundary` 截断与 `dirty_roots` 祖先支配队列、`compute_incremental` 增量提交与 `scale_factor` 像素对齐及退役塑形排空；编写 `MockStackSolver` 全维度测试，运行 `bash scripts/update-mbti.sh` 与 `bash scripts/ci.sh` 全绿并提交检查点。
 
-### `M-03`：合并最新 `origin/main`、PR 合入 `main` 与干净克隆终验（状态：`开放`）
+### `M-03`：合并最新 `origin/main`、PR 合入 `main` 与干净克隆终验（状态：`待审`）
 - **可观察结果**：分支 `layout-arena-tree` 普通合并最新 `origin/main`（无 rebase）并通过本地 `bash scripts/ci.sh` 全绿，经 GitHub PR 合入 `main`（`MERGED`）；验收者在临时干净克隆的 `origin/main`（`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）独立运行 `bash scripts/ci.sh` 三后端零警告全绿且确认合并提交零越界。
 - **覆盖要求**：`REQ-09`（核心目标 3 终验）。
 - **前置里程碑**：`M-02`。

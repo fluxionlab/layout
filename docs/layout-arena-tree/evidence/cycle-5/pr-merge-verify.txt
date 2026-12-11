@@ -1,0 +1,82 @@
+=== PR #4 Merge Metadata ===
+{"baseRefName":"main","headRefName":"layout-arena-tree","mergeCommit":{"oid":"81682cdd67f30470cf544bef50aac2f3c5f5b82c"},"number":4,"state":"MERGED","url":"https://github.com/fluxionlab/layout/pull/4"}
+
+=== origin/main HEAD ===
+origin/main: 81682cdd67f30470cf544bef50aac2f3c5f5b82c
+mergeCommit: 81682cdd67f30470cf544bef50aac2f3c5f5b82c
+parents:     81682cdd67f30470cf544bef50aac2f3c5f5b82c ec7f8eb6e86c79c781b907deb2768cb17307bcc0 cf150b02e5f06dcc0bb653ce41d3eb22b5f773ea
+
+=== Clean Clone of origin/main ===
+Cloning into '/tmp/layout-arena-tree-m03-verify.oaVowp'...
+Clean clone HEAD: 81682cdd67f30470cf544bef50aac2f3c5f5b82c
+
+=== Clean Clone bash scripts/ci.sh ===
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: ran 3 tasks, now up to date
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 22 tasks, now up to date
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 27 tasks, now up to date
+Finished. moon: ran 27 tasks, now up to date
+Finished. moon: ran 27 tasks, now up to date
+==> [4/6] Running test suite on native backend...
+Total tests: 84, passed: 84, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 84, passed: 84, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 84, passed: 84, failed: 0.
+==> All CI gates passed.
+
+=== Clean Clone extern check (src/tree) ===
+PASS: 0 extern declarations in src/tree
+
+=== Merge Commit Path Isolation (81682cdd67f30470cf544bef50aac2f3c5f5b82c^1..81682cdd67f30470cf544bef50aac2f3c5f5b82c) ===
+docs/layout-arena-tree/evidence/cycle-1/acceptor-verify.txt
+docs/layout-arena-tree/evidence/cycle-1/ci.txt
+docs/layout-arena-tree/evidence/cycle-1/isolation-check.txt
+docs/layout-arena-tree/evidence/cycle-2/acceptor-verify.txt
+docs/layout-arena-tree/evidence/cycle-2/ci.txt
+docs/layout-arena-tree/evidence/cycle-2/def01-red.txt
+docs/layout-arena-tree/evidence/cycle-2/isolation-check.txt
+docs/layout-arena-tree/evidence/cycle-3/acceptor-verify.txt
+docs/layout-arena-tree/evidence/cycle-3/ci.txt
+docs/layout-arena-tree/evidence/cycle-3/isolation-check.txt
+docs/layout-arena-tree/evidence/cycle-4/acceptor-verify.txt
+docs/layout-arena-tree/evidence/cycle-4/ci.txt
+docs/layout-arena-tree/evidence/cycle-4/def02-red.txt
+docs/layout-arena-tree/evidence/cycle-4/isolation-check.txt
+docs/layout-arena-tree/evidence/cycle-5/ci.txt
+docs/layout-arena-tree/evidence/cycle-5/static-checks.txt
+docs/layout-arena-tree/evidence/d0/baseline-ci.txt
+docs/layout-arena-tree/evidence/d0/d0-invariants.txt
+docs/layout-arena-tree/evidence/d0/delta-moonbit-probe.txt
+docs/layout-arena-tree/evidence/d0/review-d0-verify.txt
+docs/layout-arena-tree/evidence/d0/verify_d0_invariants.mjs
+docs/layout-arena-tree/evidence/d1/d1-reverify.txt
+docs/layout-arena-tree/evidence/d1/verify_d1_invariants.mjs
+docs/layout-arena-tree/evidence/snapshots/design-d1/layout-arena-tree-review.md
+docs/layout-arena-tree/evidence/snapshots/design-d1/layout-arena-tree.md
+docs/layout-arena-tree/layout-arena-tree-acceptance.md
+docs/layout-arena-tree/layout-arena-tree-review.md
+docs/layout-arena-tree/layout-arena-tree-task.md
+docs/layout-arena-tree/layout-arena-tree.md
+docs/layout-arena-tree/retro.md
+src/tree/diagnostics.mbt
+src/tree/engine.mbt
+src/tree/engine_test.mbt
+src/tree/engine_wbtest.mbt
+src/tree/layout_cache.mbt
+src/tree/moon.pkg
+src/tree/pkg.generated.mbti
+src/tree/reactive.mbt
+src/tree/slot.mbt
+src/tree/solver.mbt
+src/tree/topology.mbt
+src/tree/tree.mbt
+src/tree/tree_test.mbt
+src/tree/tree_wbtest.mbt
+PASS: merge commit strictly limited to src/tree/ and docs/layout-arena-tree/
+
+=== Read-only upstream DELTA_DIR status ===
+PASS: /Users/draco/Work/fluxionlab/delta git status --porcelain is empty

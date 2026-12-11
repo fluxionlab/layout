@@ -51,4 +51,20 @@
 
 ## 工作者提案
 
-（待 `M-03 Step 1` 工作者完成后覆盖写入）
+- **本步做了什么（`M-03 Step 1`）**：
+  1. 提交 Cycle 4 验收与 Cycle 5 派发落盘文档（`e9a77dcfcbdf91ad59946932efa56ec6a5b35770`），随后执行 `git fetch origin && git merge --no-edit origin/main`（`origin/main` 为 `ec7f8eb6e86c79c781b907deb2768cb17307bcc0`，普通合并无冲突、无 rebase）。
+  2. 在合并后的分支运行全量本地门禁 `bash scripts/ci.sh`（`native` / `js` / `wasm-gc` 三后端全部 `84/84` 通过、零警告、`.mbti` 零漂移）及静态边界检查（`src/tree/` 零 `extern`、`origin/main..HEAD` 严格限于 `src/tree/` 与 `docs/layout-arena-tree/`、`src/tree/moon.pkg` 仅依赖 4 个允许包、只读上游 `/Users/draco/Work/fluxionlab/delta` 零改动），记录证据至 `docs/layout-arena-tree/evidence/cycle-5/{ci.txt,static-checks.txt}` 并提交检查点（`cf150b02e5f06dcc0bb653ce41d3eb22b5f773ea`）。
+  3. 推送 `origin layout-arena-tree`，执行 `gh pr create --base main --head layout-arena-tree --fill` 与 `gh pr merge layout-arena-tree --merge`，PR `#4`（`https://github.com/fluxionlab/layout/pull/4`）已正式合入 `main`（状态 `MERGED`，`mergeCommit`: `81682cdd67f30470cf544bef50aac2f3c5f5b82c`，双父提交为 `ec7f8eb6e86c79c781b907deb2768cb17307bcc0` 与 `cf150b02e5f06dcc0bb653ce41d3eb22b5f773ea`）。
+  4. 执行 `git fetch origin` 确认 `origin/main` 指向 `81682cdd67f30470cf544bef50aac2f3c5f5b82c`，在独立临时干净克隆（`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）上自查运行 `bash scripts/ci.sh`（三后端 `84/84` 全绿零警告）、`! grep -rnE '\bextern\b' src/tree`（`0` 处）、`git diff --name-only 81682cdd67f30470cf544bef50aac2f3c5f5b82c^1..81682cdd67f30470cf544bef50aac2f3c5f5b82c`（严格限于 `src/tree/` 与 `docs/layout-arena-tree/`）及 `.deps/delta` 零改动校验，全部通过并已清理临时克隆目录；完整自查输出留存至 `docs/layout-arena-tree/evidence/cycle-5/pr-merge-verify.txt`。
+  5. 将 `M-03` 标为 `待审`，提交检查点并推送至 `origin layout-arena-tree`。
+- **实际投入**：活动墙钟约 `2.5 分钟`，付费验证用量 `0 美元`（执行环境不报告 token/费用，记为「无」）。
+- **对照预期的完成情况**：
+  - 不变量 1（普通合并最新 `origin/main`，禁止 rebase）：已完成，无冲突无 rebase；
+  - 不变量 2（合并后全量门禁全绿且强隔离零越界）：`bash scripts/ci.sh` 三后端 `84/84` 零警告通过、`src/tree/` 零 `extern`、`.deps/delta` 零改动、合并提交 `<merge_commit>^1..<merge_commit>` 严格限于 `src/tree/` 与 `docs/layout-arena-tree/`；
+  - 不变量 3（PR 正式合入 `main`）：PR `#4`（`https://github.com/fluxionlab/layout/pull/4`）状态 `MERGED`，`mergeCommit` 为 `81682cdd67f30470cf544bef50aac2f3c5f5b82c`；
+  - 不变量 4（独立干净克隆自查通过并清理）：已在临时干净克隆的 `origin/main` 全部通过并已清理临时目录。
+  - 注：最终判定由 Cycle 5 独立验收者作出。
+- **进度量的本步值及来源**：`remaining-milestones(down)` 当前仍为 `1`（状态头待 Cycle 5 验收者终验 `M-03` 后更新；若验收通过将归 `0`），来源：`docs/layout-arena-tree/layout-arena-tree.md` 状态头及 `docs/layout-arena-tree/evidence/cycle-5/pr-merge-verify.txt`。
+- **下一步提案及理由**：建议 Cycle 5 验收者在 `origin/main`（`81682cdd67f30470cf544bef50aac2f3c5f5b82c`）临时干净克隆（`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）独立复验 `bash scripts/ci.sh`、零 `extern`、合并提交路径隔离与 `.deps/delta` 零改动；若全部通过，退休 `R-05`、将 `M-03` 标为 `已完成`（`milestones: 3/3`、`risks: 5/5`、`remaining-milestones` 归 `0`）并按全任务终验进入 `status: 已完成`。
+- **复评或换量提案**：无。
+- **向主 agent 提过的问题及得到的回答**：无。
