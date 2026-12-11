@@ -1019,3 +1019,284 @@ test "M-01 self-audit edge cases: min>max aspect transfer, unresolvable percent 
   assert_true(tree.remove_node(r3))
   assert_triple_clean(tree, rt, measurer)
 }
+
+///|
+test "M-01 DEF-01 regression: non-shrinking Auto-width, exact-fit, and multi-line Rows incur zero MinContent probes" {
+  let solver = @flex.FlexSolver::new()
+  let ts = @text.TextStyle::default()
+    .with_font_size(16.0)
+    .with_line_height(@text.LineHeight::px(20.0))
+
+  // 1. Auto-width Row > Text("alpha beta gamma") (natural 128x20): exact 1 measure call
+  let rt1 = @delta.Runtime::new()
+  let tree1 = @tree.LayoutTree::new(rt1)
+  let m1 = @text.VirtualTextMeasurer::new()
+  let row1 = tree1.create_node()
+  let txt1 = tree1.create_text_node("alpha beta gamma", text_style=ts)
+  assert_true(tree1.append_child(row1, txt1))
+  ignore(
+    tree1.compute_incremental(
+      row1,
+      @style.AvailableSpace::max_content(),
+      @style.AvailableSpace::max_content(),
+      solver,
+      m1,
+    ),
+  )
+  assert_rect(tree1.committed_frame(row1), 0.0, 0.0, 128.0, 20.0)
+  assert_rect(tree1.committed_frame(txt1), 0.0, 0.0, 128.0, 20.0)
+  assert_eq(m1.measure_calls(), 1)
+  assert_true(tree1.remove_node(row1))
+  assert_triple_clean(tree1, rt1, m1)
+
+  // 2. Exact-fit Row(width: Px(128)) > Text("alpha beta gamma"): exact 1 measure call
+  let rt2 = @delta.Runtime::new()
+  let tree2 = @tree.LayoutTree::new(rt2)
+  let m2 = @text.VirtualTextMeasurer::new()
+  let row2 = tree2.create_node(
+    style=@style.BoxStyle::default().with_width(@style.Dimension::px(128.0)),
+  )
+  let txt2 = tree2.create_text_node("alpha beta gamma", text_style=ts)
+  assert_true(tree2.append_child(row2, txt2))
+  ignore(
+    tree2.compute_incremental(
+      row2,
+      @style.AvailableSpace::definite(128.0),
+      @style.AvailableSpace::max_content(),
+      solver,
+      m2,
+    ),
+  )
+  assert_rect(tree2.committed_frame(row2), 0.0, 0.0, 128.0, 20.0)
+  assert_rect(tree2.committed_frame(txt2), 0.0, 0.0, 128.0, 20.0)
+  assert_eq(m2.measure_calls(), 1)
+  assert_true(tree2.remove_node(row2))
+  assert_triple_clean(tree2, rt2, m2)
+
+  // 3. Auto-width Row > Column(width: Auto) > Text("alpha beta gamma"): exact 1 measure call
+  let rt3 = @delta.Runtime::new()
+  let tree3 = @tree.LayoutTree::new(rt3)
+  let m3 = @text.VirtualTextMeasurer::new()
+  let row3 = tree3.create_node()
+  let col3 = tree3.create_node(
+    style=@style.BoxStyle::default().with_flex_direction(
+      @style.FlexDirection::Column,
+    ),
+  )
+  let txt3 = tree3.create_text_node("alpha beta gamma", text_style=ts)
+  assert_true(tree3.append_child(col3, txt3))
+  assert_true(tree3.append_child(row3, col3))
+  ignore(
+    tree3.compute_incremental(
+      row3,
+      @style.AvailableSpace::max_content(),
+      @style.AvailableSpace::max_content(),
+      solver,
+      m3,
+    ),
+  )
+  assert_rect(tree3.committed_frame(row3), 0.0, 0.0, 128.0, 20.0)
+  assert_rect(tree3.committed_frame(col3), 0.0, 0.0, 128.0, 20.0)
+  assert_rect(tree3.committed_frame(txt3), 0.0, 0.0, 128.0, 20.0)
+  assert_eq(m3.measure_calls(), 1)
+  assert_true(tree3.remove_node(row3))
+  assert_triple_clean(tree3, rt3, m3)
+
+  // 4. Multi-line Wrap Row(width: 128) with two 128px text items (each fits its line exactly):
+  //    exact 1 measure call per text leaf => total 2 measure calls
+  let rt4 = @delta.Runtime::new()
+  let tree4 = @tree.LayoutTree::new(rt4)
+  let m4 = @text.VirtualTextMeasurer::new()
+  let row4 = tree4.create_node(
+    style=@style.BoxStyle::default()
+      .with_width(@style.Dimension::px(128.0))
+      .with_flex_wrap(@style.FlexWrap::Wrap),
+  )
+  let t4a = tree4.create_text_node("alpha beta gamma", text_style=ts)
+  let t4b = tree4.create_text_node("alpha beta gamma", text_style=ts)
+  assert_true(tree4.set_children(row4, [t4a, t4b]))
+  ignore(
+    tree4.compute_incremental(
+      row4,
+      @style.AvailableSpace::definite(128.0),
+      @style.AvailableSpace::max_content(),
+      solver,
+      m4,
+    ),
+  )
+  assert_rect(tree4.committed_frame(row4), 0.0, 0.0, 128.0, 40.0)
+  assert_rect(tree4.committed_frame(t4a), 0.0, 0.0, 128.0, 20.0)
+  assert_rect(tree4.committed_frame(t4b), 0.0, 20.0, 128.0, 20.0)
+  assert_eq(m4.measure_calls(), 2)
+  assert_true(tree4.remove_node(row4))
+  assert_triple_clean(tree4, rt4, m4)
+}
+
+///|
+test "M-01 DEF-02 regression: transferred min_cross via aspect_ratio preserved across Overflow::Hidden/Scroll/Clip, flex_basis, and max_width" {
+  let rt = @delta.Runtime::new()
+  let tree = @tree.LayoutTree::new(rt)
+  let solver = @flex.FlexSolver::new()
+  let measurer = @text.VirtualTextMeasurer::new()
+
+  let root = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_width(@style.Dimension::px(500.0))
+      .with_height(@style.Dimension::px(100.0))
+      .with_align_items(@style.AlignItems::FlexStart),
+  )
+
+  // 1. Overflow::Hidden / Scroll / Clip all preserve transferred min_width = 80 (40 * 2.0)
+  let c_hidden = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_min_height(@style.Dimension::px(40.0))
+      .with_aspect_ratio(Some(2.0))
+      .with_overflow_x(@style.Overflow::Hidden),
+  )
+  let c_scroll = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_min_height(@style.Dimension::px(40.0))
+      .with_aspect_ratio(Some(2.0))
+      .with_overflow_x(@style.Overflow::Scroll),
+  )
+  let c_clip = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_min_height(@style.Dimension::px(40.0))
+      .with_aspect_ratio(Some(2.0))
+      .with_overflow_x(@style.Overflow::Clip),
+  )
+  // 2. Definite flex_basis=10 + overflow Hidden + transferred min_width=80 => 80 x 40
+  let c_basis = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_flex_basis(@style.Dimension::px(10.0))
+      .with_min_height(@style.Dimension::px(40.0))
+      .with_aspect_ratio(Some(2.0))
+      .with_overflow_x(@style.Overflow::Hidden),
+  )
+  // 3. Explicit max_width=60 caps transferred min_width (80 -> 60), min_height=40 => 60 x 40
+  let c_capped = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_max_width(@style.Dimension::px(60.0))
+      .with_min_height(@style.Dimension::px(40.0))
+      .with_aspect_ratio(Some(2.0))
+      .with_overflow_x(@style.Overflow::Hidden),
+  )
+  assert_true(
+    tree.set_children(root, [c_hidden, c_scroll, c_clip, c_basis, c_capped]),
+  )
+
+  ignore(
+    tree.compute_incremental(
+      root,
+      @style.AvailableSpace::definite(500.0),
+      @style.AvailableSpace::definite(100.0),
+      solver,
+      measurer,
+    ),
+  )
+  assert_rect(tree.committed_frame(c_hidden), 0.0, 0.0, 80.0, 40.0)
+  assert_rect(tree.committed_frame(c_scroll), 80.0, 0.0, 80.0, 40.0)
+  assert_rect(tree.committed_frame(c_clip), 160.0, 0.0, 80.0, 40.0)
+  assert_rect(tree.committed_frame(c_basis), 240.0, 0.0, 80.0, 40.0)
+  assert_rect(tree.committed_frame(c_capped), 320.0, 0.0, 60.0, 40.0)
+
+  assert_true(tree.remove_node(root))
+  assert_triple_clean(tree, rt, measurer)
+}
+
+///|
+test "M-01 DEF-03 regression: non-empty nested container re-solves cross size with known_main = Some(target_main)" {
+  let rt = @delta.Runtime::new()
+  let tree = @tree.LayoutTree::new(rt)
+  let solver = @flex.FlexSolver::new()
+  let measurer = @text.VirtualTextMeasurer::new()
+
+  // 1. Exact DEF-03 reproducer:
+  //    Row(200, FlexStart) > Column(width: Auto, FlexStart) > [Box(100x10), Box(width: 50%, aspect_ratio: 1.0)]
+  //    Must resolve Column = 100 x 60, pct_sq = 50 x 50, outer_row = 200 x 60!
+  let outer_row = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_width(@style.Dimension::px(200.0))
+      .with_align_items(@style.AlignItems::FlexStart),
+  )
+  let col = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_flex_direction(@style.FlexDirection::Column)
+      .with_align_items(@style.AlignItems::FlexStart),
+  )
+  let wide_box = tree.create_node(
+    style=@style.BoxStyle::default().with_size(
+      @style.Dimension::px(100.0),
+      @style.Dimension::px(10.0),
+    ),
+  )
+  let pct_sq = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_width(@style.Dimension::percent(0.5))
+      .with_aspect_ratio(Some(1.0)),
+  )
+  assert_true(tree.set_children(col, [wide_box, pct_sq]))
+  assert_true(tree.append_child(outer_row, col))
+
+  ignore(
+    tree.compute_incremental(
+      outer_row,
+      @style.AvailableSpace::definite(200.0),
+      @style.AvailableSpace::max_content(),
+      solver,
+      measurer,
+    ),
+  )
+  assert_rect(tree.committed_frame(outer_row), 0.0, 0.0, 200.0, 60.0)
+  assert_rect(tree.committed_frame(col), 0.0, 0.0, 100.0, 60.0)
+  assert_rect(tree.committed_frame(wide_box), 0.0, 0.0, 100.0, 10.0)
+  assert_rect(tree.committed_frame(pct_sq), 0.0, 10.0, 50.0, 50.0)
+
+  // 2. Sibling variant: nested Column containing a percentage-width wrapping text leaf:
+  //    Row(200, FlexStart) > Column(width: Auto, FlexStart) > [Box(140x10), Text(width: 50%, "alpha beta gamma")]
+  //    At known_w=140 (> 128 natural text width), 50% = 70px => text wraps to 3 lines (70x60) => Column = 140 x 70!
+  let ts = @text.TextStyle::default()
+    .with_font_size(16.0)
+    .with_line_height(@text.LineHeight::px(20.0))
+  let row_txt = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_width(@style.Dimension::px(200.0))
+      .with_align_items(@style.AlignItems::FlexStart),
+  )
+  let col_txt = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_flex_direction(@style.FlexDirection::Column)
+      .with_align_items(@style.AlignItems::FlexStart),
+  )
+  let header = tree.create_node(
+    style=@style.BoxStyle::default().with_size(
+      @style.Dimension::px(140.0),
+      @style.Dimension::px(10.0),
+    ),
+  )
+  let pct_txt = tree.create_text_node(
+    "alpha beta gamma",
+    text_style=ts,
+    style=@style.BoxStyle::default().with_width(@style.Dimension::percent(0.5)),
+  )
+  assert_true(tree.set_children(col_txt, [header, pct_txt]))
+  assert_true(tree.append_child(row_txt, col_txt))
+
+  ignore(
+    tree.compute_incremental(
+      row_txt,
+      @style.AvailableSpace::definite(200.0),
+      @style.AvailableSpace::max_content(),
+      solver,
+      measurer,
+    ),
+  )
+  assert_rect(tree.committed_frame(row_txt), 0.0, 0.0, 200.0, 70.0)
+  assert_rect(tree.committed_frame(col_txt), 0.0, 0.0, 140.0, 70.0)
+  assert_rect(tree.committed_frame(header), 0.0, 0.0, 140.0, 10.0)
+  assert_rect(tree.committed_frame(pct_txt), 0.0, 10.0, 70.0, 60.0)
+
+  assert_true(tree.remove_node(outer_row))
+  assert_true(tree.remove_node(row_txt))
+  assert_triple_clean(tree, rt, measurer)
+}

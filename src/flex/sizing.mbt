@@ -334,12 +334,11 @@ priv struct FlexItem {
   mut min_main : Double
   eff_max_main : Double?
   spec_or_trans_min : Double?
-  transferred_min_main : Double?
-  indefinite_both : Bool
   mut needs_lazy_min : Bool
   hypothetical_main : Double
   outer_hypothetical_main : Double
-  cached_probe_out : @tree.LayoutOutput?
+  is_leaf : Bool
+  cached_leaf_probe_out : @tree.LayoutOutput?
   mut target_main : Double
   mut hypothetical_cross : Double
   mut target_cross : Double
@@ -375,25 +374,17 @@ fn FlexLine::new(start : Int32, end : Int32) -> FlexLine {
 }
 
 ///|
-fn finalize_auto_min_size(
+/// Computes W3C §4.5 automatic content minimum size (orthogonal to the
+/// authoritative explicit/transferred `base_min_main` floor).
+fn compute_auto_min_size(
   spec_or_trans : Double?,
   content_min : Double,
   eff_max_main : Double?,
   main_inset : Double,
-  transferred_min_main : Double?,
-  indefinite_both : Bool,
 ) -> Double {
-  let content_with_transfer = if indefinite_both {
-    match transferred_min_main {
-      Some(tm) => max_double(content_min, tm)
-      None => content_min
-    }
-  } else {
-    content_min
-  }
   let content_capped = match eff_max_main {
-    Some(hi) => min_double(content_with_transfer, hi)
-    None => content_with_transfer
+    Some(hi) => min_double(content_min, hi)
+    None => content_min
   }
   let raw_auto = match spec_or_trans {
     Some(s) => min_double(s, content_capped)
@@ -603,11 +594,14 @@ fn collect_and_size_items(
         )
     }
 
-    let child_is_text_leaf = is_text_leaf(ctx, child_id)
+    let child_is_leaf = ctx.child_count(child_id) == 0
+    let child_is_text_leaf = child_is_leaf &&
+      ctx.is_text_node(child_id) &&
+      ctx.text_style(child_id) is Some(_)
 
     // W3C §9.2.3: Determine Flex Base Size
     let mut flex_base_size = c_main_inset
-    let mut cached_probe_out : @tree.LayoutOutput? = None
+    let mut cached_leaf_probe_out : @tree.LayoutOutput? = None
     let mut base_from_min_content = false
     let mut base_from_max_content = false
     let mut base_from_definite_basis = false
@@ -672,7 +666,13 @@ fn collect_and_size_items(
                   out.size().height(),
                 )
                 flex_base_size = max_double(c_main_inset, measured_main)
-                cached_probe_out = Some(out)
+                // Structural guard (DEF-03): only cache `known_main = None`
+                // probe outputs for leaf nodes (`child_count == 0`). Non-empty
+                // containers may contain percentage-sized descendants whose
+                // cross size and baseline change once `known_main` is definite.
+                if child_is_leaf {
+                  cached_leaf_probe_out = Some(out)
+                }
                 if probe_avail_main is @style.AvailableSpace::MinContent {
                   base_from_min_content = true
                 } else {
@@ -708,69 +708,60 @@ fn collect_and_size_items(
         }
     }
 
-    let mut min_main = c_main_inset
+    // Structural single-authority minimum floor (DEF-02): explicit `min_main`
+    // and aspect-ratio-transferred `min_cross` (already capped by explicit
+    // `max_main` in `eff_explicit_min_main`) apply uniformly across ALL
+    // `Overflow` modes and `flex_basis` forms; W3C §4.5 automatic minimum size
+    // is composed orthogonally via `max(base_min_main, auto_min)`.
+    let base_min_main = max_double(
+      c_main_inset,
+      eff_explicit_min_main.unwrap_or(c_main_inset),
+    )
+    let mut min_main = base_min_main
     let mut needs_lazy_min = false
 
-    match explicit_min_main {
-      Some(_) =>
-        min_main = max_double(
-          c_main_inset,
-          eff_explicit_min_main.unwrap_or(c_main_inset),
+    if explicit_min_main is None && main_overflow == @style.Overflow::Visible {
+      if base_from_min_content {
+        let auto_min = compute_auto_min_size(
+          spec_or_trans_min, flex_base_size, eff_max_main, c_main_inset,
         )
-      None =>
-        if main_overflow != @style.Overflow::Visible {
-          min_main = c_main_inset
-        } else if base_from_min_content {
-          min_main = finalize_auto_min_size(
-            spec_or_trans_min, flex_base_size, eff_max_main, c_main_inset, transferred_min_main,
-            indefinite_both,
-          )
-        } else if base_from_max_content ||
-          base_from_style_main ||
-          base_from_aspect_ratio {
-          // auto_min <= flex_base_size is mathematically guaranteed unless a
-          // transferred_min_main from min_cross pushes above flex_base_size.
-          let floor_from_transfer = if indefinite_both {
-            match eff_explicit_min_main {
-              Some(t_lo) => max_double(c_main_inset, t_lo)
-              None => c_main_inset
-            }
-          } else {
-            c_main_inset
-          }
-          min_main = floor_from_transfer
-          needs_lazy_min = true
-        } else if base_from_definite_basis {
-          let can_defer = match spec_or_trans_min {
-            Some(s) => s <= flex_base_size
-            None => false
-          }
-          if can_defer {
-            min_main = c_main_inset
-            needs_lazy_min = true
-          } else {
-            let min_out = probe_child_size(
-              ctx,
-              child_id,
-              child_is_text_leaf,
-              axis,
-              None,
-              definite_cross,
-              cb_w,
-              cb_h,
-              @style.AvailableSpace::min_content(),
-              probe_avail_cross,
-            )
-            let content_min = max_double(
-              c_main_inset,
-              axis.main_val(min_out.size().width(), min_out.size().height()),
-            )
-            min_main = finalize_auto_min_size(
-              spec_or_trans_min, content_min, eff_max_main, c_main_inset, transferred_min_main,
-              indefinite_both,
-            )
-          }
+        min_main = max_double(base_min_main, auto_min)
+      } else if base_from_max_content ||
+        base_from_style_main ||
+        base_from_aspect_ratio {
+        // auto_min <= flex_base_size is mathematically guaranteed, so defer
+        // `MinContent` probing until §9.7 if this line actually shrinks.
+        needs_lazy_min = true
+      } else if base_from_definite_basis {
+        let can_defer = match spec_or_trans_min {
+          Some(s) => s <= flex_base_size
+          None => false
         }
+        if can_defer {
+          needs_lazy_min = true
+        } else {
+          let min_out = probe_child_size(
+            ctx,
+            child_id,
+            child_is_text_leaf,
+            axis,
+            None,
+            definite_cross,
+            cb_w,
+            cb_h,
+            @style.AvailableSpace::min_content(),
+            probe_avail_cross,
+          )
+          let content_min = max_double(
+            c_main_inset,
+            axis.main_val(min_out.size().width(), min_out.size().height()),
+          )
+          let auto_min = compute_auto_min_size(
+            spec_or_trans_min, content_min, eff_max_main, c_main_inset,
+          )
+          min_main = max_double(base_min_main, auto_min)
+        }
+      }
     }
 
     let hypothetical_main = clamp_border_box(
@@ -781,7 +772,7 @@ fn collect_and_size_items(
     )
     let outer_hypothetical_main = hypothetical_main + margin_main_sum
 
-    let initial_probed_bl : Double? = match cached_probe_out {
+    let initial_probed_bl : Double? = match cached_leaf_probe_out {
       Some(out) => out.first_baseline()
       None => None
     }
@@ -824,12 +815,11 @@ fn collect_and_size_items(
       min_main,
       eff_max_main,
       spec_or_trans_min,
-      transferred_min_main,
-      indefinite_both,
       needs_lazy_min,
       hypothetical_main,
       outer_hypothetical_main,
-      cached_probe_out,
+      is_leaf: child_is_leaf,
+      cached_leaf_probe_out,
       target_main: hypothetical_main,
       hypothetical_cross: c_cross_inset,
       target_cross: c_cross_inset,
@@ -1159,10 +1149,33 @@ fn resolve_flexible_lengths(
     for i = line.start; i < line.end; i = i + 1 {
       sum_outer_hyp = sum_outer_hyp + items[i].outer_hypothetical_main
     }
-    let growing = sum_outer_hyp < target_main
+    // Lazily resolve W3C §4.5 MinContent auto minimum size ONLY when this line
+    // actually has negative free space to shrink (DEF-01): strictly shrinking
+    // lines (`sum_outer_hyp > target_main`), or non-growing lines where an
+    // unfrozen item's `flex_base_size > hypothetical_main` produces negative
+    // initial free space. Non-shrinking Auto-width / exact-fit / growing lines
+    // incur zero `MinContent` probes.
+    let strictly_shrinking = sum_outer_hyp > target_main + 1.0e-9
+    let line_may_shrink = if strictly_shrinking {
+      true
+    } else if sum_outer_hyp < target_main - 1.0e-9 {
+      false
+    } else {
+      let mut init_used = line_gaps
+      for i = line.start; i < line.end; i = i + 1 {
+        let it = items[i]
+        let inflexible = it.flex_shrink <= 0.0 ||
+          it.flex_base_size < it.hypothetical_main
+        if inflexible {
+          init_used = init_used + it.hypothetical_main + it.margin_main_sum
+        } else {
+          init_used = init_used + it.flex_base_size + it.margin_main_sum
+        }
+      }
+      target_main - init_used < -1.0e-9
+    }
 
-    // Lazily resolve W3C §4.5 MinContent auto minimum size only if shrinking
-    if !growing {
+    if line_may_shrink {
       for i = line.start; i < line.end; i = i + 1 {
         let it = items[i]
         if it.needs_lazy_min && it.flex_shrink > 0.0 {
@@ -1182,14 +1195,13 @@ fn resolve_flexible_lengths(
             it.main_inset,
             axis.main_val(min_out.size().width(), min_out.size().height()),
           )
-          it.min_main = finalize_auto_min_size(
+          let auto_min = compute_auto_min_size(
             it.spec_or_trans_min,
             content_min,
             it.eff_max_main,
             it.main_inset,
-            it.transferred_min_main,
-            it.indefinite_both,
           )
+          it.min_main = max_double(it.min_main, auto_min)
           it.needs_lazy_min = false
         }
       }

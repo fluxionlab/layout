@@ -385,18 +385,22 @@ pub fn compute_flex_layout(
               match (it.definite_cross, it.can_stretch_cross) {
                 (Some(dc), true) => it.hypothetical_cross = dc
                 _ => {
-                  let can_reuse = match it.cached_probe_out {
-                    Some(out) => {
-                      let m = axis.main_val(
-                        out.size().width(),
-                        out.size().height(),
-                      )
-                      abs_double(m - it.target_main) <= 1.0e-6
+                  let can_reuse = if it.is_leaf {
+                    match it.cached_leaf_probe_out {
+                      Some(out) => {
+                        let m = axis.main_val(
+                          out.size().width(),
+                          out.size().height(),
+                        )
+                        abs_double(m - it.target_main) <= 1.0e-6
+                      }
+                      None => false
                     }
-                    None => false
+                  } else {
+                    false
                   }
                   if can_reuse {
-                    match it.cached_probe_out {
+                    match it.cached_leaf_probe_out {
                       Some(out) => {
                         let c = axis.cross_val(
                           out.size().width(),
