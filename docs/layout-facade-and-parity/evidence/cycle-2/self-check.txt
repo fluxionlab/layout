@@ -1,0 +1,20 @@
+=== Cycle 2 Pre-Acceptance Negative Mutation Self-Check ===
+
+--- Probe 1: Remove half-boundary ULP stabilizer in src/geom/pixel_grid.mbt (REQ-06) ---
+Probe 1 exit code (expect non-zero): 2
+[fluxionlab/layout] test parity_stress_test.mbt:642 ("req-06: high-DPI 1.25x/1.5x/2.0x/3.0x seamless pixel-grid closure across nested 1fr 2fr 1fr Grid and 3-way Flex") failed: src/parity_stress_test.mbt:26:5-28:6@fluxionlab/layout FAILED: parity_assert_near(row[last].right sf=1.5 ox=70.66666666666667 p=(13.333333333333334,13.333333333333334) s0=(0,2.6666666666666665) sl=(10,2.666666666666666)) failed: actual=12.666666666666666, expected=13.333333333333334, diff=0.6666666666666679, eps=1e-9
+Total tests: 13, passed: 12, failed: 1.
+
+--- Probe 2: Disable RelayoutBoundary truncation in src/tree/engine.mbt (REQ-07) ---
+Probe 2 exit code (expect non-zero): 2
+[fluxionlab/layout] test parity_stress_test.mbt:654 ("req-07: 5,000+ node strict O(|delta_layout|) RelayoutBoundary pruning, wire round-trip, and RxList splice/reorder") failed: src/parity_stress_test.mbt:869:3-869:38@fluxionlab/layout FAILED: `true` is not false
+Total tests: 13, passed: 12, failed: 1.
+
+--- Probe 3: Skip ShapedTextId release in src/tree/engine.mbt (REQ-08) ---
+Probe 3 exit code (expect non-zero): 2
+[fluxionlab/layout] test parity_stress_test.mbt:1102 ("req-08: 2,000+ round Perceus, @delta OwnerScope, Display flip, RxList, and ShapedTextId triple zero-leak stress gate") failed: src/parity_stress_test.mbt:1251:7-1251:51@fluxionlab/layout FAILED: `false` is not true
+[fluxionlab/layout] test facade_nesting_test.mbt:268 ("req-05: 4+ layer Flex<->Grid<->Block<->Text workbench, zero duplicate shaping, UTF-16 surrogates, and full retirement") failed: src/facade_nesting_test.mbt:688:3-688:61@fluxionlab/layout FAILED: `true` is not false
+Total tests: 13, passed: 11, failed: 2.
+
+--- Post-restore verification ---
+Total tests: 13, passed: 13, failed: 0.

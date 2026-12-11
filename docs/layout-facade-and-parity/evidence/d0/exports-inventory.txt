@@ -1,0 +1,27 @@
+=== Subpackage Symbol Inventory ===
+[geom] types(9): ['Edges', 'LayoutFrame', 'LayoutNodeId', 'LayoutPatch', 'NodeIdAllocator', 'Point', 'Rect', 'ShapedTextId', 'Size']
+[geom] fns(7): ['round_layout_frame_to_pixel_grid', 'round_rect_to_pixel_grid', 'round_rect_with_origin', 'sanitize_finite', 'sanitize_non_negative', 'try_finite', 'try_positive_finite']
+[style] types(23): ['AlignContent', 'AlignItems', 'AlignSelf', 'AvailableSpace', 'BoxSizing', 'BoxStyle', 'Dimension', 'DimensionEdges', 'Display', 'FlexDirection', 'FlexWrap', 'GridAutoFlow', 'GridLine', 'GridMaxTrack', 'GridMinTrack', 'GridPlacement', 'GridTrackSize', 'JustifyContent', 'LengthPercentage', 'LengthPercentageEdges', 'Overflow', 'OverflowAxes', 'Position']
+[text] types(11): ['TextMeasurerError', 'FontStyle', 'FontWeight', 'LineHeight', 'MeasureCache', 'TextAffinity', 'TextHitResult', 'TextMeasureResult', 'TextStyle', 'TextWrap', 'VirtualTextMeasurer']
+[text] traits(2): ['TextLayoutQuery', 'TextMeasurer']
+[wire] types(3): ['WireError', 'WireEncoder', 'WireHeader']
+[wire] fns(8): ['checked_frame_byte_length', 'decode_header', 'decode_header_array_view', 'decode_header_view', 'decode_patches', 'decode_patches_array_view', 'decode_patches_view', 'encode_patches']
+[wire] consts(33): ['HEADER_OFFSET_FLAGS', 'HEADER_OFFSET_MAGIC', 'HEADER_OFFSET_REMOVE_COUNT', 'HEADER_OFFSET_UPSERT_COUNT', 'HEADER_OFFSET_VERSION', 'REMOVE_OFFSET_NODE_ID', 'REMOVE_OFFSET_USER_TAG', 'UPSERT_FLAG_HAS_FIRST_BASELINE', 'UPSERT_OFFSET_BORDER_BOTTOM', 'UPSERT_OFFSET_BORDER_LEFT', 'UPSERT_OFFSET_BORDER_RIGHT', 'UPSERT_OFFSET_BORDER_TOP', 'UPSERT_OFFSET_CONTENT_HEIGHT', 'UPSERT_OFFSET_CONTENT_WIDTH', 'UPSERT_OFFSET_FIRST_BASELINE', 'UPSERT_OFFSET_NODE_ID', 'UPSERT_OFFSET_PADDING_BOTTOM', 'UPSERT_OFFSET_PADDING_LEFT', 'UPSERT_OFFSET_PADDING_RIGHT', 'UPSERT_OFFSET_PADDING_TOP', 'UPSERT_OFFSET_RECORD_FLAGS', 'UPSERT_OFFSET_RECT_HEIGHT', 'UPSERT_OFFSET_RECT_WIDTH', 'UPSERT_OFFSET_RECT_X', 'UPSERT_OFFSET_RECT_Y', 'UPSERT_OFFSET_SHAPED_TEXT_ID', 'UPSERT_OFFSET_USER_TAG', 'WIRE_HEADER_FLAGS_NONE', 'WIRE_HEADER_SIZE', 'WIRE_MAGIC', 'WIRE_REMOVE_RECORD_SIZE', 'WIRE_UPSERT_RECORD_SIZE', 'WIRE_VERSION']
+[tree] types(9): ['ComputeResult', 'LayoutContext', 'LayoutInput', 'LayoutOutput', 'LayoutTree', 'RetainedDiagnostics', 'RunMode', 'SizingMode', 'SolverStats']
+[tree] traits(1): ['ChildSolver']
+[flex] types(1): ['FlexSolver']
+[flex] fns(1): ['compute_flex_layout']
+[grid] types(1): ['GridSolver']
+[grid] fns(1): ['compute_grid_layout']
+
+=== Collision Audit ===
+total_unique_symbols=110 collisions=0
+
+=== Excluded Internal Symbols (must NOT appear in src/pkg.generated.mbti) ===
+excluded_from_facade: ['NodeIdAllocator', 'sanitize_finite', 'sanitize_non_negative', 'try_finite', 'try_positive_finite']
+all_excluded_verified_present_in_subpkgs=true
+
+=== Root src/pkg.generated.mbti Leak Check (Positive & Negative Qualification) ===
+real_root_leaks=0 ([])
+negative_probe_leaks_detected=1 (['NodeIdAllocator'])
+facade_leak_gate_qualification=PASS

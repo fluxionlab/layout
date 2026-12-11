@@ -1,0 +1,15 @@
+=== native --release ===
+Total tests: 158, passed: 158, failed: 0.
+real 8.69
+user 53.63
+sys 2.94
+=== js --release ===
+Total tests: 158, passed: 158, failed: 0.
+real 0.68
+user 3.60
+sys 0.98
+=== wasm-gc --release ===
+Total tests: 158, passed: 158, failed: 0.
+real 0.58
+user 3.14
+sys 0.82

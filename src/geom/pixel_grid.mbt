@@ -1,6 +1,14 @@
 ///|
+/// Snaps a scaled physical pixel coordinate to the nearest integer with a tiny
+/// relative half-boundary stabilizer (`1e-11 * max(1, |v|)`), so IEEE-754
+/// 1-ULP non-associativity around exact `.5` half-pixel cliffs (e.g.
+/// `ox + (rx + rw)` vs `(ox + rx) + rw` when `1/3` fractions are scaled by
+/// `1.5x` or `3.0x`) never splits a parent edge and its last child edge apart
+/// by 1 physical pixel.
 fn snap_px(v : Double) -> Double {
-  let r = v.round()
+  let mag = if v < 0.0 { -v } else { v }
+  let scale = if mag > 1.0 { mag } else { 1.0 }
+  let r = (v + 1.0e-11 * scale).round()
   if r == 0.0 {
     0.0
   } else {

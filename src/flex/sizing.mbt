@@ -1037,8 +1037,13 @@ fn solve_flex_line_freeze_loop(
       for i = 0; i < count; i = i + 1 {
         let it = specs[i]
         if !it.frozen {
-          it.target_main = it.flex_base_size +
+          let num = remaining_free_space * it.flex_grow
+          let delta = if num.is_inf() {
             remaining_free_space * (it.flex_grow / sum_factors)
+          } else {
+            num / sum_factors
+          }
+          it.target_main = it.flex_base_size + delta
         }
       }
     } else if !growing && remaining_free_space < 0.0 {
@@ -1055,8 +1060,14 @@ fn solve_flex_line_freeze_loop(
           let it = specs[i]
           if !it.frozen {
             let inner_base = max_double(0.0, it.flex_base_size - it.main_inset)
-            let ratio = it.flex_shrink * inner_base / sum_scaled_shrink
-            it.target_main = it.flex_base_size + remaining_free_space * ratio
+            let scaled_shrink = it.flex_shrink * inner_base
+            let num = remaining_free_space * scaled_shrink
+            let delta = if num.is_inf() {
+              remaining_free_space * (scaled_shrink / sum_scaled_shrink)
+            } else {
+              num / sum_scaled_shrink
+            }
+            it.target_main = it.flex_base_size + delta
           }
         }
       }

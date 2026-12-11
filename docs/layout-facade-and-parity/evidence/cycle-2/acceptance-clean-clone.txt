@@ -1,0 +1,31 @@
+=== Cycle 2 Independent Clean-Clone Acceptance Verification ===
+Verified code commit: 7a1dabfc943830377f6d94f69cad44181e5a043b
+Clean clone directory: /tmp/layout-m02-accept-6YzG70 (deleted after verification)
+DELTA_DIR: /Users/draco/Work/fluxionlab/delta
+
+--- 1. bash scripts/ci.sh (Debug 3-target CI + moon fmt + .mbti zero drift + --deny-warn + README doctest) ---
+Exit code: 0
+native:  Total tests: 158, passed: 158, failed: 0.
+js:      Total tests: 158, passed: 158, failed: 0.
+wasm-gc: Total tests: 158, passed: 158, failed: 0.
+
+--- 2. 3-target --release full test suite (all src/ packages + README.mbt.md) ---
+native --release:  Total tests: 158, passed: 158, failed: 0. (real 8.82s)
+js --release:      Total tests: 158, passed: 158, failed: 0. (real 0.81s)
+wasm-gc --release: Total tests: 158, passed: 158, failed: 0. (real 0.71s)
+
+--- 3. C-01 Facade cleanliness & single-package black-box check ---
+PASS: 0 leaked internal symbols in src/pkg.generated.mbti
+PASS: 0 direct subpackage references in src/facade_nesting_test.mbt, src/parity_stress_test.mbt, README.mbt.md
+
+--- 4. C-03 Static pure-MoonBit & read-only checks ---
+PASS: 0 extern declarations across 62 .mbt files
+PASS: .deps/delta dirty files = 0
+PASS: docs/layout/layout.md diff = 0
+PASS: subpackage .mbti diff in M-02 (0c783db..7a1dabf) = 0
+
+--- 5. Independent Adversarial Probes (run in clean clone across native/js/wasm-gc --release) ---
+1) adversarial-1: 200-viewport sweep (50 prime/odd/fractional viewports x 4 scales 1.25x/1.5x/2.0x/3.0x) covering Grid(1fr 2fr 1fr), Grid(1fr 1fr 1fr), Flex(3-way grow, 5-way grow, 3-way shrink 1:2:1) nested with 19px odd offset -> PASS across all 3 targets (0 pixel gaps/overlaps, triple clean)
+2) adversarial-2: negative cumulative origins (-37,-23), (-100.333...,-45.666...), (-0.5,-1.5) across 1.25x/1.5x/2.0x/3.0x and ULP cliff widths -> PASS across all 3 targets (consistent with MoonBit round-half-up)
+3) adversarial-3: free encode_patches bit-for-bit equality with LayoutEngine::compute_wire, plus RxList splicing nested text subtrees with Remove strictly before Upsert and exact ShapedTextId retirement -> PASS across all 3 targets (triple clean)
+Total tests with adversarial probes in clean clone src/: 16/16 passed on native, js, and wasm-gc (--release).

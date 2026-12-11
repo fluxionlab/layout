@@ -3490,3 +3490,63 @@ test "M-02 DEF-05 regression: Auto-width Row/Column consistent parent_width acro
   assert_true(tree.remove_node(def_row))
   assert_triple_clean(tree, rt, measurer)
 }
+
+///|
+test "REQ-06 regression: flex_grow avoids double rounding so 3-way equal split matches single division and closes cleanly" {
+  let rt = @delta.Runtime::new()
+  let tree = @tree.LayoutTree::new(rt)
+  let solver = @flex.FlexSolver::new()
+  let measurer = @text.VirtualTextMeasurer::new()
+
+  for vw in [7.0, 148.0] {
+    let row = tree.create_node(
+      style=@style.BoxStyle::default()
+        .with_flex_direction(@style.FlexDirection::Row)
+        .with_size(@style.Dimension::px(vw), @style.Dimension::px(20.0)),
+    )
+    let items : Array[@geom.LayoutNodeId] = []
+    for _i = 0; _i < 3; _i = _i + 1 {
+      items.push(
+        tree.create_node(
+          style=@style.BoxStyle::default()
+            .with_flex_grow(1.0)
+            .with_flex_basis(@style.Dimension::px(0.0)),
+        ),
+      )
+    }
+    assert_true(tree.set_children(row, items))
+    // Unrounded layout: each item's width must equal `vw / 3.0` (single division, no double rounding).
+    ignore(
+      tree.compute_incremental(
+        row,
+        @style.AvailableSpace::definite(vw),
+        @style.AvailableSpace::definite(20.0),
+        solver,
+        measurer,
+      ),
+    )
+    let f0 = tree.committed_frame(items[0]).unwrap()
+    let f2 = tree.committed_frame(items[2]).unwrap()
+    assert_eq(f0.rect().width(), vw / 3.0)
+    assert_eq(f2.rect().x() + f2.rect().width(), vw)
+    // Also verify high-DPI 1.5x closure against parent right edge.
+    ignore(
+      tree.compute_incremental(
+        row,
+        @style.AvailableSpace::definite(vw),
+        @style.AvailableSpace::definite(20.0),
+        solver,
+        measurer,
+        scale_factor=1.5,
+      ),
+    )
+    let f_row_hi = tree.committed_frame(row).unwrap()
+    let f2_hi = tree.committed_frame(items[2]).unwrap()
+    assert_eq(
+      ((f2_hi.rect().x() + f2_hi.rect().width()) * 1.5).round(),
+      (f_row_hi.rect().width() * 1.5).round(),
+    )
+    assert_true(tree.remove_node(row))
+  }
+  assert_triple_clean(tree, rt, measurer)
+}
