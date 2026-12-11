@@ -224,7 +224,13 @@ test "wb: MeasureCache diagnostics and independent ShapedTextId retirement achie
     let n1 = tree.create_text_node("Hello world")
     let cache = @text.MeasureCache::new()
     let max_c = @style.AvailableSpace::max_content()
-    let r1 = cache.measure(vm, "Hello world", @text.TextStyle::default(), max_c, max_c)
+    let r1 = cache.measure(
+      vm,
+      "Hello world",
+      @text.TextStyle::default(),
+      max_c,
+      max_c,
+    )
     let r2 = cache.measure(
       vm,
       "Hello world",

@@ -299,7 +299,9 @@ test "REQ-03: bind_style and bind_text support Atom, Computed, inline closures, 
     // QueueScheduler deferred updates
     assert_true(
       tree.bind_style(n2, scheduler=q, fn() {
-        @style.BoxStyle::default().with_width(@style.Dimension::px(w_atom.get()))
+        @style.BoxStyle::default().with_width(
+          @style.Dimension::px(w_atom.get()),
+        )
       }),
     )
     assert_true(
@@ -310,10 +312,7 @@ test "REQ-03: bind_style and bind_text support Atom, Computed, inline closures, 
     w_atom.set(160.0)
     text_atom.set("World")
     // n1 updated immediately, n2 deferred until flush()
-    assert_eq(
-      tree.style(n1).unwrap().width(),
-      @style.Dimension::px(160.0),
-    )
+    assert_eq(tree.style(n1).unwrap().width(), @style.Dimension::px(160.0))
     assert_eq(tree.text(n1), Some("World!"))
     assert_eq(tree.style(n2).unwrap().width(), @style.Dimension::px(80.0))
     assert_eq(tree.text(n2), Some("Hello"))
@@ -401,7 +400,9 @@ test "REQ-04: bind_children preserves unaffected siblings, supports QueueSchedul
     let b_width = @delta.atom(rt, 50.0)
     assert_true(
       tree.bind_style(b, fn() {
-        @style.BoxStyle::default().with_width(@style.Dimension::px(b_width.get()))
+        @style.BoxStyle::default().with_width(
+          @style.Dimension::px(b_width.get()),
+        )
       }),
     )
 
@@ -494,7 +495,9 @@ test "R-03 & REQ-08: high-density nested OwnerScope, early manual remove, rebind
         style_atoms.push(pw)
         assert_true(
           tree.bind_style(panel, fn() {
-            @style.BoxStyle::default().with_width(@style.Dimension::px(pw.get()))
+            @style.BoxStyle::default().with_width(
+              @style.Dimension::px(pw.get()),
+            )
           }),
         )
         let child_list : @delta.RxList[@geom.LayoutNodeId] = @delta.rx_list_empty(

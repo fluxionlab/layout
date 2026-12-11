@@ -72,8 +72,10 @@ fn LayoutTree::detach_from_parent_idx(
   slot.parent = NO_NODE
   slot.prev_sibling = NO_NODE
   slot.next_sibling = NO_NODE
+  slot.dirty_propagated_epoch = -1
   self.slots[parent_idx].child_count = self.slots[parent_idx].child_count - 1
   self.slots[parent_idx].children_synced = false
+  self.record_detached_committed_idx(child_idx)
   parent_idx
 }
 
@@ -112,6 +114,7 @@ fn LayoutTree::link_before_idx(
   }
   parent.child_count = parent.child_count + 1
   parent.children_synced = false
+  self.record_detached_committed_idx(child_idx)
 }
 
 ///|
@@ -144,6 +147,8 @@ fn LayoutTree::replace_in_place_idx(
   old_slot.prev_sibling = NO_NODE
   old_slot.next_sibling = NO_NODE
   self.slots[parent_idx].children_synced = false
+  self.record_detached_committed_idx(old_idx)
+  self.record_detached_committed_idx(new_idx)
 }
 
 ///|
@@ -340,6 +345,7 @@ fn LayoutTree::apply_validated_children_idx(
     c_slot.parent = NO_NODE
     c_slot.prev_sibling = NO_NODE
     c_slot.next_sibling = NO_NODE
+    self.record_detached_committed_idx(cur)
     cur = next
   }
   self.slots[p_idx].first_child = NO_NODE
@@ -357,6 +363,7 @@ fn LayoutTree::apply_validated_children_idx(
     if !was_in_parent[i] {
       self.slots[c_idx].style_dirty = true
       self.slots[c_idx].self_dirty = true
+      self.slots[c_idx].layout_cache.clear()
     }
   }
   self.mark_descendant_dirty_idx(p_idx)
@@ -697,6 +704,7 @@ fn LayoutTree::apply_splice_patch(
     if !deleted_set.contains(c_idx) {
       self.slots[c_idx].style_dirty = true
       self.slots[c_idx].self_dirty = true
+      self.slots[c_idx].layout_cache.clear()
     }
   }
   self.mark_descendant_dirty_idx(p_idx)
@@ -1006,6 +1014,7 @@ fn LayoutTree::apply_clear_patch(self : LayoutTree, p_idx : Int32) -> Bool {
     c_slot.parent = NO_NODE
     c_slot.prev_sibling = NO_NODE
     c_slot.next_sibling = NO_NODE
+    self.record_detached_committed_idx(cur)
     cur = next
   }
   self.slots[p_idx].first_child = NO_NODE

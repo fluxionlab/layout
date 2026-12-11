@@ -11,6 +11,13 @@ pub struct LayoutTree {
   priv pending_retired_shaped : Array[@geom.ShapedTextId]
   priv pending_retired_shaped_set : Map[@geom.ShapedTextId, Unit]
   priv nodes_with_pending_measure_drain : Array[@geom.LayoutNodeId]
+  priv dirty_roots : Array[@geom.LayoutNodeId]
+  priv detached_committed : Array[@geom.LayoutNodeId]
+  priv pending_removes : Array[@geom.LayoutPatch]
+  priv mut last_root_id : @geom.LayoutNodeId?
+  priv mut last_root_input : LayoutInput?
+  priv mut last_scale_factor : Double?
+  priv mut frame_seq : Int32
 }
 
 ///|
@@ -26,6 +33,13 @@ pub fn LayoutTree::new(rt : @delta.Runtime) -> LayoutTree {
     pending_retired_shaped: [],
     pending_retired_shaped_set: Map([]),
     nodes_with_pending_measure_drain: [],
+    dirty_roots: [],
+    detached_committed: [],
+    pending_removes: [],
+    last_root_id: None,
+    last_root_input: None,
+    last_scale_factor: None,
+    frame_seq: 0,
   }
 }
 
@@ -114,10 +128,7 @@ pub fn LayoutTree::create_text_node(
 
 ///|
 /// Returns `true` iff `id` currently refers to a live node in this tree.
-pub fn LayoutTree::is_alive(
-  self : LayoutTree,
-  id : @geom.LayoutNodeId,
-) -> Bool {
+pub fn LayoutTree::is_alive(self : LayoutTree, id : @geom.LayoutNodeId) -> Bool {
   self.allocator.is_alive(id)
 }
 
@@ -195,15 +206,7 @@ fn LayoutTree::mark_descendant_dirty_idx(
   self : LayoutTree,
   start_idx : Int32,
 ) -> Unit {
-  let mut cur = start_idx
-  while cur != NO_NODE {
-    let slot = self.slots[cur]
-    if slot.has_dirty_descendant {
-      break
-    }
-    slot.has_dirty_descendant = true
-    cur = slot.parent
-  }
+  self.propagate_dirty_up_idx(start_idx)
 }
 
 ///|
@@ -211,8 +214,12 @@ fn LayoutTree::mark_style_dirty_idx(self : LayoutTree, idx : Int32) -> Unit {
   let slot = self.slots[idx]
   slot.style_dirty = true
   slot.self_dirty = true
+  slot.dirty_propagated_epoch = -1
+  slot.layout_cache.clear()
   if slot.parent != NO_NODE {
-    self.mark_descendant_dirty_idx(slot.parent)
+    self.propagate_dirty_up_idx(slot.parent)
+  } else {
+    self.enqueue_dirty_root_idx(idx)
   }
 }
 
@@ -220,8 +227,13 @@ fn LayoutTree::mark_style_dirty_idx(self : LayoutTree, idx : Int32) -> Unit {
 fn LayoutTree::mark_text_dirty_idx(self : LayoutTree, idx : Int32) -> Unit {
   let slot = self.slots[idx]
   slot.self_dirty = true
-  if slot.parent != NO_NODE {
-    self.mark_descendant_dirty_idx(slot.parent)
+  slot.layout_cache.clear()
+  if self.is_relayout_boundary_idx(idx) && !slot.style_dirty {
+    self.enqueue_dirty_root_idx(idx)
+  } else if slot.parent != NO_NODE {
+    self.propagate_dirty_up_idx(slot.parent)
+  } else {
+    self.enqueue_dirty_root_idx(idx)
   }
 }
 
@@ -277,6 +289,14 @@ pub fn LayoutTree::remove_node(
       cache.clear_all()
       self.drain_measure_cache_into_pending(cache)
       slot.measure_cache = None
+    }
+    if slot.has_committed_frame {
+      self.pending_removes.push(
+        @geom.LayoutPatch::Remove(
+          node_id=slot.id,
+          user_tag=slot.committed_user_tag,
+        ),
+      )
     }
     let node_id = slot.id
     slot.reset_dead()
@@ -353,10 +373,7 @@ pub fn LayoutTree::set_style(
 ///|
 /// Returns the text content of `id`, or `None` if `id` is not live or has no
 /// text attached.
-pub fn LayoutTree::text(
-  self : LayoutTree,
-  id : @geom.LayoutNodeId,
-) -> String? {
+pub fn LayoutTree::text(self : LayoutTree, id : @geom.LayoutNodeId) -> String? {
   if !self.is_alive(id) {
     return None
   }
@@ -453,15 +470,39 @@ pub fn LayoutTree::clear_text(
 ///|
 /// Returns `true` iff `id` is live and currently marked dirty (either itself
 /// or via a dirty descendant).
-pub fn LayoutTree::is_dirty(
+pub fn LayoutTree::is_dirty(self : LayoutTree, id : @geom.LayoutNodeId) -> Bool {
+  if !self.is_alive(id) {
+    return false
+  }
+  let slot = self.slots[id.index()]
+  slot.style_dirty || slot.self_dirty || slot.has_dirty_descendant
+}
+
+///|
+/// Returns the last committed `LayoutFrame` for `id`, or `None` if `id` is not
+/// live or has not been committed in a visible layout tree.
+pub fn LayoutTree::committed_frame(
+  self : LayoutTree,
+  id : @geom.LayoutNodeId,
+) -> @geom.LayoutFrame? {
+  if !self.is_alive(id) {
+    return None
+  }
+  self.slots[id.index()].committed_frame
+}
+
+///|
+/// Returns `true` iff `id` is live and currently qualifies as a
+/// `RelayoutBoundary` (committed frame + valid cached layout input/origin +
+/// `BoxStyle::is_relayout_boundary_candidate_in_parent`).
+pub fn LayoutTree::is_relayout_boundary(
   self : LayoutTree,
   id : @geom.LayoutNodeId,
 ) -> Bool {
   if !self.is_alive(id) {
     return false
   }
-  let slot = self.slots[id.index()]
-  slot.style_dirty || slot.self_dirty || slot.has_dirty_descendant
+  self.is_relayout_boundary_idx(id.index())
 }
 
 ///|
