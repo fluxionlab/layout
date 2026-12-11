@@ -1,0 +1,111 @@
+# M-03 Step 1 Verification Evidence (Cycle 3 · 工作者)
+
+## 1. Pre-PR Ordinary Merge of `origin/main` (No Rebase)
+
+- Worktree: `/Users/draco/Work/fluxionlab/layout/layout-grid-solver` (branch `layout-grid-solver`)
+- Command: `git fetch origin && git merge --no-edit origin/main`
+- Result: `Already up to date.`
+  - `HEAD` before PR: `8be94b7dfc7ebef4c7e73a02cea471cd2bf9aa89`
+  - `origin/main` before PR: `da149df7a5618ac304430034c2a29e53a9bed623`
+
+## 2. Pre-PR Static Isolation & Full Local CI
+
+- `src/grid/moon.pkg`:
+  ```
+  import {
+    "fluxionlab/layout/geom",
+    "fluxionlab/layout/style",
+    "fluxionlab/layout/tree",
+  }
+
+  import {
+    "fluxionlab/delta",
+    "fluxionlab/layout/text",
+  } for "test"
+  ```
+- `grep -rnE '\bextern\b' src/grid`: 0 matches
+- `git diff --name-only origin/main..HEAD | grep -vE '^(src/grid/|docs/layout-grid-solver/)'`: 0 out-of-scope files (23 files total, all under `src/grid/` or `docs/layout-grid-solver/`)
+- `git -C .deps/delta diff --exit-code` & `git -C .deps/delta status --porcelain`: exit 0, empty (clean)
+- `bash scripts/ci.sh` (local worktree, `DELTA_DIR=/Users/draco/Work/fluxionlab/delta`):
+  - `[0/6]` Ensuring `.deps/delta` -> OK
+  - `[1/6]` `moon fmt --check ./src` -> OK
+  - `[2/6]` Updating & verifying `.mbti` -> OK (0 drift)
+  - `[3/6]` Typechecking all packages & README doctests across targets (`--deny-warn`) -> OK (0 warnings)
+  - `[4/6]` `native` tests -> `Total tests: 116, passed: 116, failed: 0.`
+  - `[5/6]` `js` tests -> `Total tests: 116, passed: 116, failed: 0.`
+  - `[6/6]` `wasm-gc` tests -> `Total tests: 116, passed: 116, failed: 0.`
+  - Result: `All CI gates passed.`
+
+## 3. Branch Push & Ordinary PR Merge to `main`
+
+- `git push -u origin layout-grid-solver`: succeeded
+- `gh pr create --base main --head layout-grid-solver --fill`: created PR #5 (`https://github.com/fluxionlab/layout/pull/5`)
+- `gh pr merge layout-grid-solver --merge`: `✓ Merged pull request fluxionlab/layout#5 (layout grid solver)` (branch retained)
+- `gh pr view layout-grid-solver --json number,url,state,mergeCommit,baseRefName,headRefName`:
+  ```json
+  {
+    "baseRefName": "main",
+    "headRefName": "layout-grid-solver",
+    "mergeCommit": {
+      "oid": "9688c913758e4fa8e26b04bab764321eaa4a780d"
+    },
+    "number": 5,
+    "state": "MERGED",
+    "url": "https://github.com/fluxionlab/layout/pull/5"
+  }
+  ```
+
+## 4. Post-Merge Commit Topology & Path Isolation Check
+
+- `git fetch origin`: `da149df..9688c91 main -> origin/main`
+- `git rev-parse origin/main`: `9688c913758e4fa8e26b04bab764321eaa4a780d`
+- `git rev-list --parents -n 1 9688c913758e4fa8e26b04bab764321eaa4a780d`:
+  `9688c913758e4fa8e26b04bab764321eaa4a780d da149df7a5618ac304430034c2a29e53a9bed623 8be94b7dfc7ebef4c7e73a02cea471cd2bf9aa89`
+  (confirmed 2-parent ordinary merge commit, no rebase)
+- `git diff --name-only 9688c913758e4fa8e26b04bab764321eaa4a780d^1..9688c913758e4fa8e26b04bab764321eaa4a780d | grep -vE '^(src/grid/|docs/layout-grid-solver/)'`:
+  0 out-of-scope files. Changed file list (23 files):
+  - `docs/layout-grid-solver/evidence/cycle-1/c1-acceptance-verify.txt`
+  - `docs/layout-grid-solver/evidence/cycle-1/m01-step1-verify.txt`
+  - `docs/layout-grid-solver/evidence/cycle-2/c2-acceptance-verify.txt`
+  - `docs/layout-grid-solver/evidence/cycle-2/m02-step1-verify.txt`
+  - `docs/layout-grid-solver/evidence/d0/baseline-and-seam-verify.txt`
+  - `docs/layout-grid-solver/evidence/snapshots/design-d1/layout-grid-solver-review.md`
+  - `docs/layout-grid-solver/evidence/snapshots/design-d1/layout-grid-solver.md`
+  - `docs/layout-grid-solver/layout-grid-solver-acceptance.md`
+  - `docs/layout-grid-solver/layout-grid-solver-review.md`
+  - `docs/layout-grid-solver/layout-grid-solver-task.md`
+  - `docs/layout-grid-solver/layout-grid-solver.md`
+  - `docs/layout-grid-solver/retro.md`
+  - `src/grid/alignment.mbt`
+  - `src/grid/grid_m02_test.mbt`
+  - `src/grid/grid_test.mbt`
+  - `src/grid/moon.pkg`
+  - `src/grid/pkg.generated.mbti`
+  - `src/grid/placement.mbt`
+  - `src/grid/placement_wbtest.mbt`
+  - `src/grid/solver.mbt`
+  - `src/grid/track_sizing.mbt`
+  - `src/grid/track_sizing_wbtest.mbt`
+  - `src/grid/types.mbt`
+
+## 5. Independent Temporary Clean Clone of `origin/main` Self-Check
+
+- Clone command: `git clone --branch main --single-branch git@github.com:fluxionlab/layout.git /tmp/layout-grid-m03-clean-clone.XR1ZPM`
+- `CLEAN_CLONE_HEAD`: `9688c913758e4fa8e26b04bab764321eaa4a780d`
+- Environment: `DELTA_DIR=/Users/draco/Work/fluxionlab/delta`
+- `grep -rnE '\bextern\b' src/grid`: 0 matches
+- `bash scripts/ci.sh`:
+  - `[0/6]` Ensuring `.deps/delta` -> OK
+  - `[1/6]` `moon fmt --check ./src` -> OK (`Finished. moon: ran 3 tasks, now up to date`)
+  - `[2/6]` Updating & verifying `.mbti` -> OK (`Finished. moon: ran 24 tasks, now up to date`, 0 drift)
+  - `[3/6]` Typechecking all packages & README doctests across targets (`--deny-warn`) -> OK (3 targets x 30 tasks, 0 warnings)
+  - `[4/6]` `native` tests -> `Total tests: 116, passed: 116, failed: 0.`
+  - `[5/6]` `js` tests -> `Total tests: 116, passed: 116, failed: 0.`
+  - `[6/6]` `wasm-gc` tests -> `Total tests: 116, passed: 116, failed: 0.`
+  - Result: `All CI gates passed.`
+- Per-backend `moon test --target {native,js,wasm-gc} ./src/grid`:
+  - `native`: `Total tests: 32, passed: 32, failed: 0.`
+  - `js`: `Total tests: 32, passed: 32, failed: 0.`
+  - `wasm-gc`: `Total tests: 32, passed: 32, failed: 0.`
+- `git -C .deps/delta diff --exit-code` & `git -C .deps/delta status --porcelain`: exit 0, clean
+- Temporary directory `/tmp/layout-grid-m03-clean-clone.XR1ZPM`: deleted on exit.

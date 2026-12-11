@@ -190,7 +190,7 @@ next-step: M-03 Step 1：路径隔离核验、普通合并 origin/main、全量�
 - **估算圈数及依据**：预计 `1–2` 圈（引用 `Q-04 M-02` 实测工作者 ~8 分钟、验收 ~3–5 分钟，预留 1 圈对抗审查缓冲）。
 - **初始步划分**：`M-02 Step 1`（在 `M-01` 骨架上完整实现 W3C §11 轨道求解、区域对齐/基线、绝对定位与全维度测试矩阵，更新 `.mbti`，跑通三后端全量 CI 并标 `待审`）。
 
-### M-03：路径隔离核验、普通合并 `origin/main`、PR 合入 `main` 与干净克隆终验（状态：`开放`）
+### M-03：路径隔离核验、普通合并 `origin/main`、PR 合入 `main` 与干净克隆终验（状态：`待审`）
 - **可观察结果**：将最新 `origin/main` 普通合并进 `layout-grid-solver`（无 rebase），分支全量 `bash scripts/ci.sh` 与静态隔离检查全绿后推送并创建合并 PR 到 `main`，并在 `origin/main` 独立临时干净克隆（`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）独立运行 `bash scripts/ci.sh` 全绿通过。
 - **覆盖要求**：`REQ-09`（及全量 `REQ-01..REQ-08` 回归）。
 - **前置里程碑**：`M-02`。

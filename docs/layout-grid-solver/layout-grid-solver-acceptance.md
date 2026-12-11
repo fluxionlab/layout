@@ -63,4 +63,19 @@
 
 ## 工作者提案
 
-（待 `M-03 Step 1` 工作者填写）
+- **本步做了什么（`M-03 Step 1`）**：
+  1. 在 `/Users/draco/Work/fluxionlab/layout/layout-grid-solver` 执行 `git fetch origin && git merge --no-edit origin/main`（普通合并、无 rebase，分支相对 `origin/main` `da149df` 已最新，代码头 `8be94b7`）；
+  2. 完成合入前全量本地门禁与 `C-03` 静态强隔离核验：`bash scripts/ci.sh` 在 `native`/`js`/`wasm-gc` 三后端 `116/116` 全绿、零警告、`.mbti` 零漂移、`.deps/delta` 零改动、`src/grid/` 0 `extern`、`src/grid/moon.pkg` 生产依赖严格为 `{geom, style, tree}`、`origin/main..HEAD` 0 越界文件（全部 23 个文件均位于 `src/grid/` 与 `docs/layout-grid-solver/`）；
+  3. 推送 `layout-grid-solver` 并创建与普通合并 PR #5（`https://github.com/fluxionlab/layout/pull/5`）至 `main`：`gh pr merge layout-grid-solver --merge` 合并完成，`gh pr view` 确认 `state: "MERGED"`、`mergeCommit: 9688c913758e4fa8e26b04bab764321eaa4a780d`、`baseRefName: "main"`、`headRefName: "layout-grid-solver"`；
+  4. `git fetch origin` 后确认 `origin/main == 9688c913758e4fa8e26b04bab764321eaa4a780d` 为双父提交普通合并（父提交 `da149df` 与 `8be94b7`），且 `9688c913758e4fa8e26b04bab764321eaa4a780d^1..9688c913758e4fa8e26b04bab764321eaa4a780d` 改动路径 0 越界；
+  5. 在独立临时目录克隆最新 `origin/main`（`9688c913758e4fa8e26b04bab764321eaa4a780d`，设置 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）执行 `bash scripts/ci.sh` 与三后端 `moon test ./src/grid` 自查：全仓 `116/116`（含 `src/grid` `32/32`）在 `native`/`js`/`wasm-gc` 三后端全绿、零警告、`.mbti` 零漂移、0 `extern`、`.deps/delta` 零改动，自查后已删除临时克隆目录并记录证据于 `docs/layout-grid-solver/evidence/cycle-3/m03-step1-verify.txt`；
+  6. 已将 `M-03` 标为 `待审`，并推送文档与证据检查点至 `origin layout-grid-solver`。
+- **实际投入**：约 `3 分钟`（符合预计 `3–5 分钟`），付费验证已用量 `0 美元`。
+- **对照预期的完成情况**：
+  1. 预期 1（普通合并 `origin/main` 无 rebase + `gh pr merge --merge` 合入 `main` + `<merge_commit>^1..<merge_commit>` 0 越界）：已全部执行并验证通过（PR #5 `MERGED`，双父合并提交 `9688c913758e4fa8e26b04bab764321eaa4a780d`，23 个改动文件 0 越界）。
+  2. 预期 2（`origin/main` 独立临时干净克隆运行 `bash scripts/ci.sh` 三后端全绿、零警告、`.mbti` 零漂移、0 `extern`、`.deps/delta` 零改动）：已自查通过（`116/116` 含 `src/grid` `32/32`），待验收者独立复验并退休 `R-05`。
+  3. 预期 3（完成自查、保存 `evidence/cycle-3/` 证据、写好「工作者提案」并将 `M-03` 标为 `待审`）：已完成。
+- **进度量的本步值及来源**：待验收者独立复验后判定；当前状态头 `remaining-milestones(down): 1`，若验收者复验 `M-03` 通过并退休 `R-05`，`remaining-milestones` 将推进至 `0`（`milestones: 3/3`，`risks: 5/5`）。
+- **下一步提案及理由**：建议交由 Cycle 3 独立验收者在最新 `origin/main`（`9688c913758e4fa8e26b04bab764321eaa4a780d`）独立临时干净克隆上复验 `C-03` 全部静态检查、PR #5 双父普通合并记录与全量 `bash scripts/ci.sh`（同时确认 `M-01`、`M-02`、`M-03` 与 `REQ-01..REQ-09` 全部满足）；若无阻塞缺陷，将 `M-03` 标为 `已完成`、退休 `R-05` 并以 `已完成` 终态交回主 agent 执行终态记录归档与队列接力。
+- **复评或换量提案**：无。
+- **向主 agent 提过的问题及得到的回答**：无（本步无歧义或阻塞，无需提问）。
