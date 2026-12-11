@@ -1,0 +1,43 @@
+=== HEAD ===
+07ca6269858dfea6d6ccd8c3af335a204e803225
+=== git diff --name-only origin/main...HEAD ===
+docs/layout-geom-and-style/evidence/cycle-1/boundary-check.txt
+docs/layout-geom-and-style/evidence/cycle-1/ci.txt
+docs/layout-geom-and-style/evidence/d0/baseline-ci.txt
+docs/layout-geom-and-style/evidence/d0/pixel-grid-ieee754-exp.txt
+docs/layout-geom-and-style/evidence/d0/review-d0-verify.txt
+docs/layout-geom-and-style/evidence/d1/pixel-grid-r01-reverify.txt
+docs/layout-geom-and-style/evidence/d1/review-d1-verify.txt
+docs/layout-geom-and-style/evidence/snapshots/design-d1/layout-geom-and-style-review.md
+docs/layout-geom-and-style/evidence/snapshots/design-d1/layout-geom-and-style.md
+docs/layout-geom-and-style/layout-geom-and-style-acceptance.md
+docs/layout-geom-and-style/layout-geom-and-style-review.md
+docs/layout-geom-and-style/layout-geom-and-style-task.md
+docs/layout-geom-and-style/layout-geom-and-style.md
+docs/layout-geom-and-style/retro.md
+src/geom/frame.mbt
+src/geom/geom_test.mbt
+src/geom/ids.mbt
+src/geom/ids_wbtest.mbt
+src/geom/moon.pkg
+src/geom/pixel_grid.mbt
+src/geom/pkg.generated.mbti
+src/geom/primitives.mbt
+src/geom/sanitize.mbt
+src/style/box_style.mbt
+src/style/dimension.mbt
+src/style/flex.mbt
+src/style/grid.mbt
+src/style/moon.pkg
+src/style/pkg.generated.mbti
+src/style/style_test.mbt
+src/style/style_wbtest.mbt
+=== Disallowed path check (must be empty) ===
+<NONE>
+=== src/style/moon.pkg ===
+import {
+  "fluxionlab/layout/geom",
+}
+=== extern check in src/style/ (must be empty) ===
+<NONE>
+=== All boundary checks passed ===

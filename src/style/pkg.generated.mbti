@@ -1,0 +1,364 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/layout/style"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum AlignContent {
+  Stretch
+  FlexStart
+  FlexEnd
+  Center
+  SpaceBetween
+  SpaceAround
+  SpaceEvenly
+}
+pub fn AlignContent::default() -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum AlignItems {
+  Stretch
+  FlexStart
+  FlexEnd
+  Center
+  Baseline
+}
+pub fn AlignItems::default() -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum AlignSelf {
+  Auto
+  Stretch
+  FlexStart
+  FlexEnd
+  Center
+  Baseline
+}
+pub fn AlignSelf::default() -> Self
+pub fn AlignSelf::resolve(Self, AlignItems) -> AlignItems
+
+#derive(Eq, Hash, @debug.Debug)
+pub enum AvailableSpace {
+  Definite(Double)
+  MinContent
+  MaxContent
+}
+pub fn AvailableSpace::definite(Double) -> Self
+pub fn AvailableSpace::into_option(Self) -> Double?
+pub fn AvailableSpace::is_definite(Self) -> Bool
+pub fn AvailableSpace::max_content() -> Self
+pub fn AvailableSpace::min_content() -> Self
+pub fn AvailableSpace::try_definite(Double) -> Self?
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum BoxSizing {
+  BorderBox
+  ContentBox
+}
+pub fn BoxSizing::default() -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct BoxStyle {
+  // private fields
+}
+pub fn BoxStyle::align_content(Self) -> AlignContent
+pub fn BoxStyle::align_items(Self) -> AlignItems
+pub fn BoxStyle::align_self(Self) -> AlignSelf
+pub fn BoxStyle::aspect_ratio(Self) -> Double?
+pub fn BoxStyle::border(Self) -> LengthPercentageEdges
+pub fn BoxStyle::box_sizing(Self) -> BoxSizing
+pub fn BoxStyle::column_gap(Self) -> LengthPercentage
+pub fn BoxStyle::default() -> Self
+pub fn BoxStyle::display(Self) -> Display
+pub fn BoxStyle::flex_basis(Self) -> Dimension
+pub fn BoxStyle::flex_direction(Self) -> FlexDirection
+pub fn BoxStyle::flex_grow(Self) -> Double
+pub fn BoxStyle::flex_shrink(Self) -> Double
+pub fn BoxStyle::flex_wrap(Self) -> FlexWrap
+pub fn BoxStyle::grid_auto_columns(Self) -> Array[GridTrackSize]
+pub fn BoxStyle::grid_auto_flow(Self) -> GridAutoFlow
+pub fn BoxStyle::grid_auto_rows(Self) -> Array[GridTrackSize]
+pub fn BoxStyle::grid_placement(Self) -> GridPlacement
+pub fn BoxStyle::grid_template_columns(Self) -> Array[GridTrackSize]
+pub fn BoxStyle::grid_template_rows(Self) -> Array[GridTrackSize]
+pub fn BoxStyle::height(Self) -> Dimension
+pub fn BoxStyle::inset(Self) -> DimensionEdges
+pub fn BoxStyle::is_relayout_boundary_candidate(Self) -> Bool
+pub fn BoxStyle::is_relayout_boundary_candidate_in_parent(Self, AlignItems) -> Bool
+pub fn BoxStyle::justify_content(Self) -> JustifyContent
+pub fn BoxStyle::margin(Self) -> DimensionEdges
+pub fn BoxStyle::max_height(Self) -> Dimension
+pub fn BoxStyle::max_width(Self) -> Dimension
+pub fn BoxStyle::min_height(Self) -> Dimension
+pub fn BoxStyle::min_width(Self) -> Dimension
+pub fn BoxStyle::order(Self) -> Int32
+pub fn BoxStyle::overflow(Self) -> OverflowAxes
+pub fn BoxStyle::padding(Self) -> LengthPercentageEdges
+pub fn BoxStyle::position(Self) -> Position
+pub fn BoxStyle::row_gap(Self) -> LengthPercentage
+pub fn BoxStyle::width(Self) -> Dimension
+pub fn BoxStyle::with_align_content(Self, AlignContent) -> Self
+pub fn BoxStyle::with_align_items(Self, AlignItems) -> Self
+pub fn BoxStyle::with_align_self(Self, AlignSelf) -> Self
+pub fn BoxStyle::with_aspect_ratio(Self, Double?) -> Self
+pub fn BoxStyle::with_border(Self, LengthPercentageEdges) -> Self
+pub fn BoxStyle::with_box_sizing(Self, BoxSizing) -> Self
+pub fn BoxStyle::with_column_gap(Self, LengthPercentage) -> Self
+pub fn BoxStyle::with_display(Self, Display) -> Self
+pub fn BoxStyle::with_flex_basis(Self, Dimension) -> Self
+pub fn BoxStyle::with_flex_direction(Self, FlexDirection) -> Self
+pub fn BoxStyle::with_flex_grow(Self, Double) -> Self
+pub fn BoxStyle::with_flex_shrink(Self, Double) -> Self
+pub fn BoxStyle::with_flex_wrap(Self, FlexWrap) -> Self
+pub fn BoxStyle::with_gap(Self, LengthPercentage, LengthPercentage) -> Self
+pub fn BoxStyle::with_grid_auto_columns(Self, Array[GridTrackSize]) -> Self
+pub fn BoxStyle::with_grid_auto_flow(Self, GridAutoFlow) -> Self
+pub fn BoxStyle::with_grid_auto_rows(Self, Array[GridTrackSize]) -> Self
+pub fn BoxStyle::with_grid_placement(Self, GridPlacement) -> Self
+pub fn BoxStyle::with_grid_template_columns(Self, Array[GridTrackSize]) -> Self
+pub fn BoxStyle::with_grid_template_rows(Self, Array[GridTrackSize]) -> Self
+pub fn BoxStyle::with_height(Self, Dimension) -> Self
+pub fn BoxStyle::with_inset(Self, DimensionEdges) -> Self
+pub fn BoxStyle::with_justify_content(Self, JustifyContent) -> Self
+pub fn BoxStyle::with_margin(Self, DimensionEdges) -> Self
+pub fn BoxStyle::with_max_height(Self, Dimension) -> Self
+pub fn BoxStyle::with_max_width(Self, Dimension) -> Self
+pub fn BoxStyle::with_min_height(Self, Dimension) -> Self
+pub fn BoxStyle::with_min_width(Self, Dimension) -> Self
+pub fn BoxStyle::with_order(Self, Int32) -> Self
+pub fn BoxStyle::with_overflow(Self, OverflowAxes) -> Self
+pub fn BoxStyle::with_overflow_x(Self, Overflow) -> Self
+pub fn BoxStyle::with_overflow_y(Self, Overflow) -> Self
+pub fn BoxStyle::with_padding(Self, LengthPercentageEdges) -> Self
+pub fn BoxStyle::with_position(Self, Position) -> Self
+pub fn BoxStyle::with_row_gap(Self, LengthPercentage) -> Self
+pub fn BoxStyle::with_size(Self, Dimension, Dimension) -> Self
+pub fn BoxStyle::with_width(Self, Dimension) -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub enum Dimension {
+  Auto
+  Px(Double)
+  Percent(Double)
+}
+pub fn Dimension::auto() -> Self
+pub fn Dimension::is_auto(Self) -> Bool
+pub fn Dimension::percent(Double) -> Self
+pub fn Dimension::px(Double) -> Self
+pub fn Dimension::resolve(Self, Double) -> Double?
+pub fn Dimension::try_percent(Double) -> Self?
+pub fn Dimension::try_px(Double) -> Self?
+pub fn Dimension::zero() -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) struct DimensionEdges {
+  top : Dimension
+  right : Dimension
+  bottom : Dimension
+  left : Dimension
+}
+pub fn DimensionEdges::auto() -> Self
+pub fn DimensionEdges::new(Dimension, Dimension, Dimension, Dimension) -> Self
+pub fn DimensionEdges::uniform(Dimension) -> Self
+pub fn DimensionEdges::xy(Dimension, Dimension) -> Self
+pub fn DimensionEdges::zero() -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum Display {
+  Flex
+  Grid
+  Block
+  None
+}
+pub fn Display::default() -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum FlexDirection {
+  Row
+  RowReverse
+  Column
+  ColumnReverse
+}
+pub fn FlexDirection::default() -> Self
+pub fn FlexDirection::is_column(Self) -> Bool
+pub fn FlexDirection::is_reverse(Self) -> Bool
+pub fn FlexDirection::is_row(Self) -> Bool
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum FlexWrap {
+  NoWrap
+  Wrap
+  WrapReverse
+}
+pub fn FlexWrap::default() -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum GridAutoFlow {
+  Row
+  Column
+  RowDense
+  ColumnDense
+}
+pub fn GridAutoFlow::default() -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub enum GridLine {
+  Auto
+  Index(Int32)
+  Span(Int32)
+}
+pub fn GridLine::auto() -> Self
+pub fn GridLine::index(Int32) -> Self
+pub fn GridLine::is_auto(Self) -> Bool
+pub fn GridLine::span(Int32) -> Self
+pub fn GridLine::try_index(Int32) -> Self?
+pub fn GridLine::try_span(Int32) -> Self?
+
+#derive(Eq, Hash, @debug.Debug)
+pub enum GridMaxTrack {
+  Auto
+  MinContent
+  MaxContent
+  Px(Double)
+  Percent(Double)
+  Fr(Double)
+}
+pub fn GridMaxTrack::auto() -> Self
+pub fn GridMaxTrack::fr(Double) -> Self
+pub fn GridMaxTrack::max_content() -> Self
+pub fn GridMaxTrack::min_content() -> Self
+pub fn GridMaxTrack::percent(Double) -> Self
+pub fn GridMaxTrack::px(Double) -> Self
+pub fn GridMaxTrack::try_fr(Double) -> Self?
+pub fn GridMaxTrack::try_percent(Double) -> Self?
+pub fn GridMaxTrack::try_px(Double) -> Self?
+
+#derive(Eq, Hash, @debug.Debug)
+pub enum GridMinTrack {
+  Auto
+  MinContent
+  MaxContent
+  Px(Double)
+  Percent(Double)
+}
+pub fn GridMinTrack::auto() -> Self
+pub fn GridMinTrack::max_content() -> Self
+pub fn GridMinTrack::min_content() -> Self
+pub fn GridMinTrack::percent(Double) -> Self
+pub fn GridMinTrack::px(Double) -> Self
+pub fn GridMinTrack::try_percent(Double) -> Self?
+pub fn GridMinTrack::try_px(Double) -> Self?
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) struct GridPlacement {
+  row_start : GridLine
+  row_end : GridLine
+  column_start : GridLine
+  column_end : GridLine
+}
+pub fn GridPlacement::auto() -> Self
+pub fn GridPlacement::default() -> Self
+pub fn GridPlacement::new(row_start? : GridLine, row_end? : GridLine, column_start? : GridLine, column_end? : GridLine) -> Self
+pub fn GridPlacement::row_col(GridLine, GridLine) -> Self
+pub fn GridPlacement::with_column(Self, GridLine, GridLine) -> Self
+pub fn GridPlacement::with_column_end(Self, GridLine) -> Self
+pub fn GridPlacement::with_column_start(Self, GridLine) -> Self
+pub fn GridPlacement::with_row(Self, GridLine, GridLine) -> Self
+pub fn GridPlacement::with_row_end(Self, GridLine) -> Self
+pub fn GridPlacement::with_row_start(Self, GridLine) -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub enum GridTrackSize {
+  Auto
+  MinContent
+  MaxContent
+  Px(Double)
+  Percent(Double)
+  Fr(Double)
+  MinMax(GridMinTrack, GridMaxTrack)
+  Repeat(Int32, Array[GridTrackSize])
+}
+pub fn GridTrackSize::auto() -> Self
+pub fn GridTrackSize::expand_tracks(Array[Self]) -> Array[Self]
+pub fn GridTrackSize::fr(Double) -> Self
+pub fn GridTrackSize::max_content() -> Self
+pub fn GridTrackSize::min_content() -> Self
+pub fn GridTrackSize::minmax(GridMinTrack, GridMaxTrack) -> Self
+pub fn GridTrackSize::percent(Double) -> Self
+pub fn GridTrackSize::px(Double) -> Self
+pub fn GridTrackSize::repeat(Int32, Array[Self]) -> Self
+pub fn GridTrackSize::try_fr(Double) -> Self?
+pub fn GridTrackSize::try_percent(Double) -> Self?
+pub fn GridTrackSize::try_px(Double) -> Self?
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum JustifyContent {
+  FlexStart
+  FlexEnd
+  Center
+  SpaceBetween
+  SpaceAround
+  SpaceEvenly
+}
+pub fn JustifyContent::default() -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub enum LengthPercentage {
+  Px(Double)
+  Percent(Double)
+}
+pub fn LengthPercentage::percent(Double) -> Self
+pub fn LengthPercentage::px(Double) -> Self
+pub fn LengthPercentage::resolve(Self, Double) -> Double
+pub fn LengthPercentage::try_percent(Double) -> Self?
+pub fn LengthPercentage::try_px(Double) -> Self?
+pub fn LengthPercentage::zero() -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) struct LengthPercentageEdges {
+  top : LengthPercentage
+  right : LengthPercentage
+  bottom : LengthPercentage
+  left : LengthPercentage
+}
+pub fn LengthPercentageEdges::new(LengthPercentage, LengthPercentage, LengthPercentage, LengthPercentage) -> Self
+pub fn LengthPercentageEdges::uniform(LengthPercentage) -> Self
+pub fn LengthPercentageEdges::xy(LengthPercentage, LengthPercentage) -> Self
+pub fn LengthPercentageEdges::zero() -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum Overflow {
+  Visible
+  Hidden
+  Scroll
+  Clip
+}
+pub fn Overflow::default() -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) struct OverflowAxes {
+  x : Overflow
+  y : Overflow
+}
+pub fn OverflowAxes::both(Overflow) -> Self
+pub fn OverflowAxes::default() -> Self
+pub fn OverflowAxes::visible() -> Self
+pub fn OverflowAxes::xy(Overflow, Overflow) -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum Position {
+  Relative
+  Absolute
+}
+pub fn Position::default() -> Self
+
+// Type aliases
+
+// Traits

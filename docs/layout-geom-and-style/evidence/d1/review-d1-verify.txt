@@ -1,0 +1,6 @@
+=== Independent Review d1 Verification ===
+Math.round {"totalPairs":16500,"physGaps":0,"absPhysGaps":0,"relUlpFails":0,"pow2Fails":0,"maxRelRatio":0.8571428571428571}
+roundHalfAwayFromZero {"totalPairs":16500,"physGaps":0,"absPhysGaps":0,"relUlpFails":0,"pow2Fails":0,"maxRelRatio":0.8571428571428571}
+--- Ledger status check ---
+--- Git status check ---
+?? docs/layout-geom-and-style/

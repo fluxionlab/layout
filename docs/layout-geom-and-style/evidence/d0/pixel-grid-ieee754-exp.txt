@@ -1,0 +1,8 @@
+=== IEEE-754 Pixel Grid Alignment Closure Experiment ===
+{"scale":1,"samples":1000,"physGapCount":0,"bitwiseMismatchCount":0,"maxErr":0}
+{"scale":1.25,"samples":1000,"physGapCount":0,"bitwiseMismatchCount":18,"maxErr":5.684341886080802e-14}
+{"scale":1.5,"samples":1000,"physGapCount":0,"bitwiseMismatchCount":21,"maxErr":5.684341886080802e-14}
+{"scale":2,"samples":1000,"physGapCount":0,"bitwiseMismatchCount":0,"maxErr":0}
+{"scale":3,"samples":1000,"physGapCount":0,"bitwiseMismatchCount":18,"maxErr":5.684341886080802e-14}
+Counterexample proving bitwise a + w == b impossible for some IEEE-754 doubles at scale=1.25:
+a = 14 / 1.25 = 11.2, b = 58 / 1.25 = 46.4, w = b - a = 35.2, a + w = 46.400000000000006

@@ -1,0 +1,25 @@
+=== Cycle 1 Independent Acceptor Verification ===
+Target commit: d9b5c865af65ba21bcf19d5cdc0a42cb3f83d015 (code commit: 5d5a2a412a9039cba3009d4b6e8cc5b848899a5a)
+Remote ref origin/layout-geom-and-style: d9b5c865af65ba21bcf19d5cdc0a42cb3f83d015 (matched HEAD)
+
+1. Path whitelist & isolation check (deec6dc...HEAD):
+- Only src/geom/ and docs/layout-geom-and-style/ modified/created: PASS
+- src/geom/moon.pkg byte size: 0 (zero internal/external dependencies): PASS
+- grep -rn 'extern "' src/geom/: empty (100% pure MoonBit): PASS
+
+2. Clean clone bash scripts/ci.sh (DELTA_DIR=/Users/draco/Work/fluxionlab/delta):
+- [0/6] .deps/delta ensured: PASS
+- [1/6] moon fmt --check ./src: PASS
+- [2/6] moon info & .mbti zero drift / zero untracked: PASS
+- [3/6] moon check --deny-warn (native, js, wasm-gc) + README.mbt.md: PASS (0 warnings)
+- [4/6] moon test --target native: Total tests: 14, passed: 14, failed: 0
+- [5/6] moon test --target js: Total tests: 14, passed: 14, failed: 0
+- [6/6] moon test --target wasm-gc: Total tests: 14, passed: 14, failed: 0
+- Upstream .deps/delta working tree untouched & clean clone git status empty: PASS
+
+3. Independent adversarial verification (in isolated temp clone):
+- Additional scale factors [0.75, 1.333, 1.75, 2.5, 4.0] x 3 origins (incl. negative and 1.0e7) x 39 sibling pairs: 0 physical pixel gaps across native/js/wasm-gc
+- Extreme finite overflow coords (-1e308 / +1e308) in Rect::union, Rect::right/bottom, Point::translate, Edges::horizontal/vertical_sum, Rect::inset, pixel_grid (scale=1e308): zero NaN/Inf escape, Eq reflexive across all 3 targets
+- Exhaustive 25-case 64-bit sign-bit boundary matrix for LayoutNodeId::from_u64/to_u64/is_valid: PASS across all 3 targets
+- Negative compile check (forging LayoutNodeId literal from external test): REJECTED by compiler
+- Negative compile check (forging Rect literal with NaN from external test): REJECTED by compiler
