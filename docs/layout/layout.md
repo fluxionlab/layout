@@ -114,7 +114,7 @@ ${范围}，深度求证其中指出的所有问题，如果问题存在就进�
 | Q-03 | P0 | 已修复 | 编排 | layout-binary-wire | Q-01 | worktree | 阅读本文 Q-03 正文 |
 | Q-04 | P0 | 已修复 | 编排 | layout-arena-tree | Q-02 | worktree | 阅读本文 Q-04 正文 |
 | Q-05 | P0 | 修复中 | 编排 | layout-flex-solver | Q-04 | worktree | 阅读本文 Q-05 正文 |
-| Q-06 | P0 | 修复中 | 编排 | layout-grid-solver | Q-04 | worktree | 阅读本文 Q-06 正文 |
+| Q-06 | P0 | 已修复 | 编排 | layout-grid-solver | Q-04 | worktree | 阅读本文 Q-06 正文 |
 | Q-07 | P0 | 未修复 | 编排 | layout-facade-and-parity | Q-03, Q-05, Q-06 | worktree | 阅读本文 Q-07 正文 |
 
 ### 各项共同约定
