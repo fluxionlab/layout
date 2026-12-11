@@ -8,6 +8,6 @@ Authoritative project profile, architectural invariants, package boundaries, and
   - `src/` is the root facade package (`fluxionlab/layout`).
   - `src/<subpkg>/` defines sub-packages (`fluxionlab/layout/<subpkg>`), each containing its own `moon.pkg`, source `.mbt` files, blackbox tests (`*_test.mbt`), whitebox tests (`*_wbtest.mbt`), and generated interface `pkg.generated.mbti`.
 - Separate top-level items with `///|` block markers.
-- Never hand-edit `*.mbti` files; run `moon info -p fluxionlab/layout && moon fmt ./src` after code changes and verify `pkg.generated.mbti` diffs.
+- Never hand-edit `*.mbti` files; run `bash scripts/update-mbti.sh` after code changes (never bare `moon info` without package paths, which would touch `.deps/delta`) and verify `pkg.generated.mbti` diffs.
 - Keep 100% pure MoonBit across all packages (zero `extern "js"` or OS-specific `extern "C"` calls). Before finishing any step or milestone, run `bash scripts/ci.sh` (must pass across `native`, `js`, and `wasm-gc` with zero warnings).
-- Upstream `../delta` (`/Users/draco/Work/fluxionlab/delta`) is **strictly read-only**; never modify files outside this repository.
+- Upstream `../delta` (`.deps/delta`) is **strictly read-only**; never modify files outside this repository.

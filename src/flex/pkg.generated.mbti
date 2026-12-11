@@ -3,14 +3,13 @@ package "fluxionlab/layout/flex"
 
 import {
   "fluxionlab/layout/geom",
-  "fluxionlab/layout/style",
   "fluxionlab/layout/text",
   "fluxionlab/layout/tree",
   "moonbitlang/core/debug",
 }
 
 // Values
-pub fn placeholder_solver_ready(@tree.LayoutTree, &@text.TextMeasurer, @style.FlexDirection) -> Bool
+pub fn solve_flex_node(@tree.LayoutTree, @geom.LayoutNodeId, @tree.LayoutInput, &@text.TextMeasurer, &@tree.ChildSolver) -> @geom.LayoutFrame
 
 // Errors
 

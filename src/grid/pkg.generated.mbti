@@ -6,25 +6,16 @@ import {
   "fluxionlab/layout/style",
   "fluxionlab/layout/text",
   "fluxionlab/layout/tree",
-  "moonbitlang/core/debug",
 }
 
 // Values
-pub fn placeholder_grid_ready(@tree.LayoutTree, &@text.TextMeasurer, @style.Display, @geom.Size) -> Bool
+pub fn solve_grid_node(@tree.LayoutTree, @geom.LayoutNodeId, @tree.LayoutInput, &@text.TextMeasurer, &@tree.ChildSolver) -> @geom.LayoutFrame
 
 // Errors
 
 // Types and methods
-#derive(Eq, @debug.Debug)
-pub(all) enum GridTrackSize {
-  Auto
-  Px(Double)
-  Percent(Double)
-  Fr(Double)
-  MinContent
-  MaxContent
-}
 
 // Type aliases
+pub using @style {type GridTrackSize}
 
 // Traits
