@@ -2,40 +2,66 @@
 
 ## 未闭合缺陷
 
-无（立项 `d1` 独立评审已通过，尚未进入实现圈）。
+无（Cycle 1 独立验收已于代码提交 `da542ded63a1536de7918f9c00b77be004713401` 干净克隆上复验通过，`M-01` 标为 `已完成`，风险 `R-02` 标为 `已退休`，无 `M-01` 阻塞实现缺陷或验证缺口）。
 
 ## 根因与范围
 
-- 立项阶段基线 `da149df7a5618ac304430034c2a29e53a9bed623` 门禁 `bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端 `84/84` 全绿、零警告、`.mbti` 零漂移、`.deps/delta` 零改动。
-- 风险 `R-01` 已退休；待退休风险：`R-02`（`M-01`）、`R-03`/`R-04`（`M-02`）、`R-05`（`M-03`）。
-- 严格路径范围：仅允许新建与修改 `src/grid/` 与 `docs/layout-grid-solver/`；`src/grid/moon.pkg` 生产依赖仅限 `fluxionlab/layout/geom`、`fluxionlab/layout/style`、`fluxionlab/layout/text`、`fluxionlab/layout/tree`（测试可按需 `for "test"` 导入 `fluxionlab/delta`），全部代码 100% 纯 MoonBit 零 `extern`。
+- **Cycle 1 核验结论**：`接受`（`M-01` -> `已完成`，`milestones: 1/3`，`risks: 2/5`，`progress: remaining-milestones(down): 3, 2`）。
+- **干净克隆复验与对抗审查证据**（`docs/layout-grid-solver/evidence/cycle-1/c1-acceptance-verify.txt`）：
+  - 在最后代码提交 `da542de` 独立干净克隆上运行 `bash scripts/ci.sh`：`native` / `js` / `wasm-gc` 三后端 `100/100` 全绿（原 `84` + `src/grid` `16`）、零警告、`.mbti` 零漂移、`.deps/delta` 零改动；
+  - 静态隔离核验：`0` `extern`、`0` 越界路径、`src/grid/moon.pkg` 生产依赖仅 `{geom, style, tree}`（严格属于允许 4 包子集，工作者将 `text` 移入 `for "test"` 的偏离完全满足 `REQ-01` 与 `--deny-warn` 目的）；
+  - 独立对抗探针（`B-02` 原反例、倒序/相等负线、跨零 `Span`、`Repeat(0)`、四模式 2D 多跨度混合、`0fr`、空显式纯负线网格）在干净克隆三后端 `20/20` 全部通过。
+- **当前剩余范围与风险**：
+  - 待退休风险：`R-03`、`R-04`（`M-02`），`R-05`（`M-03`）；
+  - 严格路径隔离：仅允许新建与修改 `src/grid/` 与 `docs/layout-grid-solver/`，严禁触碰其它子包、根包 `src/`、脚本或 `.deps/delta`，保持 100% 纯 MoonBit 零 `extern`。
 
 ## 下一步要达成的结果
 
-- **所属里程碑与步**：`M-01 Step 1`（竖切片——`src/grid/` 包骨架、显隐式拓扑、W3C §8 放置与基础端到端 Grid 求解）。
+- **所属里程碑与步**：`M-02 Step 1`（完整 W3C §11 轨道求解、区域对齐/基线、绝对定位与全维度三后端测试矩阵，退休 `R-03` 与 `R-04`）。
 - **要成立的不变量与输入范围**：
-  1. **包与接口契约（`REQ-01`）**：在 `src/grid/` 建立包 `fluxionlab/layout/grid`，公开 `compute_grid_layout(ctx : @tree.LayoutContext, node_id : @geom.LayoutNodeId, input : @tree.LayoutInput) -> @tree.LayoutOutput` 与实现 `@tree.ChildSolver` 的 `GridSolver`（对 `Display::Grid` 调用 `compute_grid_layout`，对 `Display::None` 返回零输出，对非 `Grid` 节点按 `D-01` 兼容标准盒模型与 `SizingMode` 语义）；`src/grid/moon.pkg` 生产依赖严格限于 4 个允许包；全部代码零 `extern`；`src/grid/pkg.generated.mbti` 经 `bash scripts/update-mbti.sh` 生成且零漂移。
-  2. **显隐式轨道拓扑与原点归一化（`REQ-02`、`D-02`）**：显式与隐式模板均经 `@style.GridTrackSize::expand_tracks` 展开（无残余 `Repeat`，空自动模板回退 `[Auto]`）；Origin-Zero 正负 1-based `GridLine::Index`、`Span(n>=1)`、`Auto` 解析符合 W3C §8.3；正负越界隐式轨道扩展后统一 `+neg_count` 归一化至 `0..total_tracks-1`，负侧与正侧隐式轨道按欧几里得余数循环取自动轨道模板。
-  3. **W3C §8.5 四步自动放置与占用矩阵（`REQ-03`、`D-03`、`R-02`）**：过滤 `Display::None`、分离 `Position::Absolute`、流内项按 `(order, dom_index)` 稳定排序；在 `Row`、`Column`、`RowDense`、`ColumnDense` 全部 4 种模式下严格执行 W3C §8.5 四步放置（含步骤 3 纳入全部未放置次轴确定项、步骤 3/4 负隐式网格边界 `[min_s, max_s)` 与游标 `(min_p, min_s)`）；极端越界场景（负索引 `-5`、空显式模板、`span > explicit_cols`、跨行/跨列多洞稠密回填）零越界、零重叠、零错位。
-  4. **端到端竖切求解（`REQ-04`/`REQ-05`/`REQ-06` 基础切片）**：通过 `LayoutTree::compute_incremental` 与 `GridSolver` 端到端跑通定长 `Px`、百分比 `Percent`、基础 `Auto`、`Fr` 与定长 `gap` 的网格容器布局并输出精确 `LayoutFrame`（含 `ComputeSize` 不污染提交状态）。
+  1. **W3C §11.4–11.5 轨道初始化与固有尺寸求解（`REQ-04`、`D-04`、`R-03`）**：
+     - 完整覆盖定长 `Px`、百分比 `Percent`、`Fr`、`MinMax`、`Auto`、`MinContent`、`MaxContent`、`Repeat` 混合轨道；
+     - 容器宽/高未定时百分比轨道回退 `Auto`、百分比 `gap` 先按 `0.0` 估算，得出容器最终内尺寸后执行至多一次有界重解析且不振荡；
+     - `span == 1` 与按 `span = 2, 3, 4, ...` 升序分批的跨多轨固有尺寸公平分摊，严格不突破既有有限 `growth_limit`，且对同 `span` 批次内子项枚举顺序无关；
+     - 跨 `Fr` 弹性轨道的多轨子项（`span >= 2`）满足 W3C §11.5 步骤 3：在最小内容或受限容器下，其最小贡献按 `fr` 比例分摊至所跨弹性轨道（不得将所跨 `fr` 轨留在 `0`）；
+     - 遵循 CSS Grid §6.6 `overflow == Visible` 与 `overflow != Visible`（`Hidden`/`Scroll`/`Clip`）的自动最小尺寸区分，同时保留 `MinContent` 最小轨对内容最小尺寸的保护；
+     - 列->行两阶段协商中，嵌套多行折行文本按已解列宽折行撑高行高，并在 `ComputeSize` -> `PerformLayout` 过程中精确命中 `@text.MeasureCache`（由 `VirtualTextMeasurer::measure_calls()` 精确断言无冗余跨界测量，且销毁后 `active_shaped_count() == 0`）。
+  2. **W3C §11.6–11.8 Maximize、`Fr` 冻结/反推、轨道分布与 `gap`（`REQ-05`、`D-04`、`D-05`、`R-03`）**：
+     - Maximize Tracks 在确定正自由空间下均分增宽至有限 `growth_limit`；
+     - `Fr` 迭代冻结精确处理高基础尺寸轨道触发冻结（`unit_fr * f < base_size`）、`sum(fr) < 1.0` 留白、以及 `0fr` 零除零 `NaN`；
+     - 不定容器（`MaxContent`）下 `fr` 固有尺寸反推同时覆盖常规 `fr`、跨 `fr` 轨子项与微小 `fr`（如 `0.001fr`）零无限膨胀；当容器存在 `min_width`/`max_width`（或 `min_height`/`max_height`）导致最终容器尺寸被夹紧偏离反推值时，弹性轨道按夹紧后的确定容器内尺寸重新求解（不得残留未夹紧前的轨道宽/高）；
+     - 完整验证 `JustifyContent`（全部 6 变体）与 `AlignContent`（全部 7 变体，含 `Stretch` 对行 `Auto` 轨拉伸及单轨/负自由空间边界），以及定长与百分比 `column_gap`/`row_gap`。
+  3. **合并网格区域内子项尺寸、5 种对齐、行基线聚合与 `content_size`（`REQ-06`、`D-05`、`R-04`）**：
+     - 合并网格区域内精确应用 `BoxSizing`（`BorderBox`/`ContentBox`）、百分比 `padding`/`border`/`margin`、`min`/`max` 夹紧、`margin: auto`（双 `auto` 居中、单侧 `auto` 推挤且优先于对齐）与 `aspect_ratio`（含双轴 `Auto` + `aspect_ratio` 项随行内拉伸宽推导块轴高，不被 `AlignItems::Stretch` 破坏宽高比）；
+     - 验证块轴 5 种对齐（`Stretch`/`FlexStart`/`FlexEnd`/`Center`/`Baseline`）；
+     - `Baseline` 对齐满足 `D-05` 第 3 项不变量：行轨尺寸阶段将同行 `Baseline` 参与项的 `row_max_ascent + row_max_descent` 纳入行高需求防止溢出，定位阶段全部参与项基线精确对齐至 `area_y + row_max_ascent[r]`（不重复计入上外边距），容器向上导出的 `first_baseline` 与首含基线行或按 `(row_start, col_start)` 的首个流内项一致；
+     - 精确计算未裁剪可见流内与绝对定位子内容撑开的 `content_size`；`ComputeSize` 阶段严格无提交位置/边副作用。
+  4. **`Position::Absolute` 网格区域绝对定位（`REQ-07`、`D-06`、`R-04`）**：
+     - 绝对定位子项不占用流内单元、不触发隐式轨道扩展；
+     - 依据 `GridPlacement` 在显式/隐式网格线上精确解析包含块（负线相对显式轨道数映射再平移 `+neg_implicit`），准确区分起始边与结束边以排除相邻外部 `gap` 与 `extra_gap`；`Auto` 线与越界线回退至容器 padding box 边界；
+     - 包含块内完整支持 `inset`（双边拉伸、单边锚定、双 `Auto` 静态对齐）、`width`/`height`、`min`/`max`、`aspect_ratio`、`margin: auto` 并计入容器 `content_size`。
+  5. **全维度矩阵与 `LayoutTree` 增量/高分屏/零泄漏集成验证（`REQ-08`、`R-03`、`R-04`）**：
+     - 覆盖 `LayoutTree` 下 1,000+ 节点中内嵌 Grid + `RelayoutBoundary` 局部变更（断言 `SolverStats` 访问节点数与增量变更数仅为局部子树 `O(|Δ_layout|)` 而非全树 `O(N)`）；
+     - 覆盖 `1.5x` 高分屏像素对齐无缝与 `tree.diagnostics().is_clean()`、`rt.diagnostics().is_clean()`、`measurer.assert_clean()` 三重严格归零。
 - **判定标准与完成条件**：
-  - 白盒与黑盒测试覆盖上述全部拓扑、四模式放置、极端越界场景与基础端到端 `LayoutTree` 求解；
+  - 上述 5 组不变量均有确定性白盒/黑盒单元测试与端到端集成测试覆盖，几何误差 `<= 1e-6`，轨道失真、无限膨胀、`NaN` 污染、冗余测量与句柄泄漏残余均为 `0`；
   - `bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端 100% 通过、零警告、`.mbti` 零漂移；
-  - 静态隔离门禁全绿（改动路径严格限于 `src/grid/` 与 `docs/layout-grid-solver/`、零 `extern`、4 个允许生产依赖、`.deps/delta` 零改动）；
-  - 产出本步检查点提交与「工作者提案」，满足条件时将 `M-01` 标为 `待审`（退休 `R-02` 证据就绪）。
-- **下一圈（Cycle 1）可二元判定预期**：
-  1. `src/grid/` 建包并经 `bash scripts/update-mbti.sh` 生成 `src/grid/pkg.generated.mbti`，`bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端全部通过、零警告、零路径越界、零 `extern`。
-  2. `src/grid/` 白盒与黑盒测试矩阵覆盖正负索引（含 `-5` 负越界）、空显式模板、`span > explicit_cols`、`order` 稳定排序、`Display::None` 过滤与全部 4 种 `GridAutoFlow` 模式（含未放置次轴确定项撑开隐式列与多洞稠密回填），且端到端接入 `LayoutTree::compute_incremental` 输出精确网格坐标，无越界与错位，支持退休 `R-02`。
-  3. 工作者在提交检查点前完成自查并标 `M-01` 为 `待审`。
-- **预计投入**：工作者约 `5–8 分钟`（1 步），验收者约 `3–4 分钟`（1 圈），硬预算消耗 `0 美元`。
+  - 静态隔离门禁全绿（仅改动 `src/grid/` 与 `docs/layout-grid-solver/`、零 `extern`、仅允许生产依赖、`.deps/delta` 零改动）；
+  - 产出检查点提交与「工作者提案」，满足条件时将 `M-02` 标为 `待审`（退休 `R-03`、`R-04` 证据就绪）。
+- **下一圈（Cycle 2）可二元判定预期**：
+  1. `bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端全部通过、零警告、`.mbti` 零漂移、零 `extern`、零路径越界、`.deps/delta` 零改动。
+  2. `src/grid/` 测试矩阵完整覆盖 `REQ-04`–`REQ-08` 全部核心场景（含跨 2~4 轨分摊不破 `growth_limit`、跨 `fr` 轨最小贡献、`Fr` 冻结/`sum(fr)<1`/微小 `fr` 反推与 `min`/`max` 重算、不定容器百分比轨道/`gap` 单次重解析、多行文本折行 `MeasureCache` 计数断言、5 种对齐/`Baseline` 行高聚合与首行基线传播/`margin: auto`/双轴 `Auto` `aspect_ratio`、绝对定位带 `gap` 起止边区分与 padding box 回退、溢出 `content_size`、以及 1,000+ 节点 `LayoutTree` `RelayoutBoundary` 局部重排 + `1.5x` 像素对齐 + 三重诊断归零），全部断言通过，支持退休 `R-03` 与 `R-04`。
+  3. 工作者在提交检查点前完成自查并标 `M-02` 为 `待审`。
+- **预计投入**：工作者约 `8–12 分钟`（1 步），验收者约 `4–5 分钟`（1 圈），硬预算消耗 `0 美元`。
 
 ## 门禁
 
-- **当前应红（尚未建包与实现 `src/grid/`）**：
-  ```bash
-  test -f src/grid/moon.pkg && test -f src/grid/pkg.generated.mbti
-  moon test --target native ./src/grid
-  ```
+- **当前应红（`M-02` 尚未补齐上述未覆盖语义与测试矩阵）**：
+  - 不定容器 `fr` 反推被容器 `min_width`/`max_width` 夹紧后弹性轨道重算断言；
+  - 跨多条 `fr` 轨子项最小贡献按 `fr` 比例分配至弹性轨道断言；
+  - `Baseline` 对齐组 `max_ascent + max_descent` 撑高 `Auto` 行轨断言；
+  - 双轴 `Auto` + `aspect_ratio` 项随拉伸宽推导块轴高断言；
+  - `M-02` 全维度 W3C/Taffy 与 1,000+ 节点增量/文本折行 `MeasureCache` 矩阵。
 - **完成应绿**：
   ```bash
   bash scripts/ci.sh
@@ -46,23 +72,8 @@
   ! git diff --name-only origin/main..HEAD | grep -vE '^(src/grid/|docs/layout-grid-solver/)'
   git -C .deps/delta diff --exit-code
   ```
-- **不得退化**：既有 `src/geom`、`src/style`、`src/text`、`src/tree`、`src/wire` 全量 `84/84` 测试在 `native` / `js` / `wasm-gc` 三后端全部通过、零警告、`.mbti` 零漂移、`.deps/delta` 零改动。
+- **不得退化**：`M-01` 全部显隐式拓扑与 W3C §8 四模式放置测试及既有 `src/geom`、`src/style`、`src/text`、`src/tree`、`src/wire` 全量 `84` 项测试在三后端全部通过、零警告、`.mbti` 零漂移、`.deps/delta` 零改动。
 
 ## 工作者提案
 
-- **检查点提交**：`da542ded63a1536de7918f9c00b77be004713401`（`feat(grid): implement M-01 topology, W3C §8 auto-placement, and end-to-end GridSolver`，随后的文档提交同步落盘 `M-01` `待审` 标记、证据与记录）。
-- **本步完成了什么**：
-  1. **包与接口契约（`REQ-01`、`D-01`）**：新建 `src/grid/moon.pkg`（生产依赖严格限于 `fluxionlab/layout/geom`、`fluxionlab/layout/style`、`fluxionlab/layout/tree`，均在 4 个允许生产依赖包集合内；测试专用 `for "test"` 导入 `fluxionlab/delta` 与 `fluxionlab/layout/text` 以避免 `--deny-warn` 未使用包告警）；实现 5 个单一职责模块 `types.mbt`、`placement.mbt`、`track_sizing.mbt`、`alignment.mbt`、`solver.mbt`；公开 `compute_grid_layout` 与 `GridSolver`（`GridSolver::new()`、`GridSolver::compute_container` 与 `pub impl @tree.ChildSolver for GridSolver`，支持 `Display::Grid`、`Display::None` 零输出及非 `Grid` 节点标准盒模型/块级回退）；经 `bash scripts/update-mbti.sh` 自动生成 `src/grid/pkg.generated.mbti` 且零漂移；全部代码 100% 纯 MoonBit 零 `extern`。
-  2. **显隐式拓扑与原点归一化（`REQ-02`、`D-02`）**：实现 `@style.GridTrackSize::expand_tracks` 展平嵌套 `Repeat`、空自动轨道模板回退 `[Auto]`、Origin-Zero 正负 1-based `GridLine::Index` / `Span` / `Auto` 全 9 组合解析、正负越界扩展 `+neg_count` 归一化及正负双侧欧几里得余数循环隐式轨道模板匹配。
-  3. **W3C §8.5 四步自动放置与有符号二维占用矩阵（`REQ-03`、`D-03`、`R-02`）**：实现支持任意正负坐标动态扩容的 `OccupancyGrid`、`Display::None` 过滤、`Position::Absolute` 脱离流分离、按 `(order, dom_index)` 稳定排序，以及 `Row`/`Column`/`RowDense`/`ColumnDense` 全部 4 种模式的 W3C §8.5 四步放置（含步骤 2 同主轴游标/稠密回填、步骤 3 吸收全部未放置次轴确定项与 `max_auto_s_span` 扩宽、步骤 4 负隐式网格游标 `(min_p, min_s)` 与稀疏/稠密扫描）。
-  4. **端到端竖切与基础 W3C §11 / §9.1 骨架（`REQ-04`–`REQ-07` 竖切）**：接入 `LayoutTree::compute_incremental`，实现 `Px`/`Percent`/`Auto`/`Fr`/`MinMax`/`Repeat` 与 `gap` 的两阶段（列->行）轨道求解（含固定轨跳过冗余子项探测以保护 `MeasureCache`）、`JustifyContent`/`AlignContent` 分布、区域内对齐/基线与 `Position::Absolute` 网格线锚定骨架，严格保证 `ComputeSize` 不污染提交状态。
-  5. **白盒与黑盒测试矩阵**：编写 `src/grid/placement_wbtest.mbt`（9 个白盒测试，含成对不重叠断言 `assert_no_overlaps`、极端负索引 `-5`、空模板、`span > explicit_cols`、Step 2/3/4 稀疏/稠密多洞回填与 `Column` 负行扩宽）与 `src/grid/grid_test.mbt`（7 个端到端黑盒集成测试，覆盖定长/百分比/`Fr`/`Repeat`/`Auto`/`gap`/负越界移位/`RowDense`/`ColumnDense`/`Display::None` 动态切换/`ComputeSize` 无污染探针/嵌套 Grid/非 Grid 盒模型及 `LayoutTree`/`Runtime`/`VirtualTextMeasurer` 三重诊断归零）。
-- **实际投入**：工作者约 `7 分钟`（1 步），硬预算消耗 `0 美元`。
-- **对照预期的完成情况**：
-  - 预期 1（建包、生成 `.mbti`、三后端 CI 全绿零警告零越界零 `extern`）：已达成——`bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端 `100/100` 通过（原 `84` + 新增 `16`），`0` 警告、`.mbti` 零漂移、`0` `extern`、`0` 越界路径、`.deps/delta` 零改动（证据：`docs/layout-grid-solver/evidence/cycle-1/m01-step1-verify.txt`）。
-  - 预期 2（白盒与黑盒矩阵覆盖 `-5` 负越界、空显式模板、`span > explicit_cols`、`order`、`Display::None`、全部 4 种 `GridAutoFlow` 及端到端 `LayoutTree` 坐标）：已达成，支持退休 `R-02`。
-  - 预期 3（自查并提交检查点、标 `M-01` 为 `待审`）：已达成——已在 `docs/layout-grid-solver/layout-grid-solver.md` 将 `M-01` 标为 `待审`。
-- **进度量的本步值及来源**：待验收者独立复验确认（若 `M-01` 验收通过，`remaining-milestones(down)` 由 `3 -> 2`，`R-02` 退休；当前 `src/grid` 新增 16/16 测试、全仓 100/100 三后端全绿，来源：`docs/layout-grid-solver/evidence/cycle-1/m01-step1-verify.txt`）。
-- **下一步提案及理由**：建议 `M-01` 验收通过后进入 **`M-02 Step 1`**——对照 W3C CSS Grid Level 1 §11 / §9.1 逐项深化与打磨轨道尺寸求解（含多轨 `span=2..4` 复杂分摊、有限 `growth_limit` 截断、跨 `fr` 轨分摊、未定容器百分比轨道/`gap` 单次重解析、`Fr` 迭代冻结与 `sum(fr)<1`、微小 `fr` 固有尺寸反推、行基线组合成高撑高行高、区域内 5 种对齐/`margin: auto`/`aspect_ratio`/`min`/`max`/`BoxSizing`、绝对定位带 `gap` 起止边区分与 `inset` 求解、嵌套多行文本折行 `MeasureCache` 精确计数断言，以及 1,000+ 节点 `LayoutTree` `RelayoutBoundary` / `1.5x` 像素对齐 / 三重诊断归零集成测试），以退休 `R-03` 与 `R-04`。
-- **复评或换量提案**：无（进度量 `remaining-milestones(down)` 与估算 `C = 5` 当前准确有效）。
-- **向主 agent 提过的问题及得到的回答**：无（Task、设计与项目规则无歧义）。
+（待 `M-02 Step 1` 工作者填写）

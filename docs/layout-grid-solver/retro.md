@@ -113,3 +113,57 @@
 - **本轮用量**：无（付费验证已用量 `0 美元`）
 - **活动墙钟**：约 7 分钟
 - **下一步**：交由主 agent 核对检查点与提案后派发 Cycle 1 验收者独立复验 `M-01`。
+
+---
+
+## Cycle 1 · 主 agent（核对 `M-01 Step 1` 交付并派发 Cycle 1 验收者）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已核对 `M-01 Step 1` 工作者交付完整（代码检查点 `da542ded63a1536de7918f9c00b77be004713401` 与文档证据提案提交 `e719c32` 均已推送至 `origin/layout-grid-solver`，工作区干净，`M-01` 已标 `待审`，验收记录末尾已写「工作者提案」）；现新起 Cycle 1 验收者在最后代码提交的干净克隆上独立复验 `M-01` 与 `R-02`。
+- **上一轮预期核对**：无（本圈预期由 Cycle 1 独立验收者核对）。
+- **本轮预期与预计投入**：预计验收者在约 `3–4 分钟`内于干净克隆上完成 Cycle 1 独立复验与对抗性审查并给出二元结论。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-grid-solver/layout-grid-solver-acceptance.md`、`docs/layout-grid-solver/evidence/cycle-1/m01-step1-verify.txt`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待 Cycle 1 验收者返回结论。
+
+---
+
+## Cycle 1 · 验收者（`M-01` 独立复验与对抗性审查）
+
+- **模型与强度**：Gemini 4 Neon / High（继承主会话）
+- **结论**：`接受`（`M-01` 标为 `已完成`，`R-02` 标为 `已退休`；状态头已更新为 `cycle: 1/5`、`current-milestone: M-02`、`milestones: 1/3`、`risks: 2/5`、`progress: remaining-milestones(down): 3, 2`、`next-step: M-02 Step 1：完整实现 W3C §11 轨道求解、区域对齐/基线、绝对定位与全维度三后端测试矩阵，退休 R-03 与 R-04 并标待审`）。
+- **上一轮预期核对**（核对 `d1` 独立评审写入验收记录的 Cycle 1 三条预期及主 agent 预期）：
+  1. 预期 1（`src/grid/` 建包并经 `update-mbti.sh` 生成 `pkg.generated.mbti`，三后端 `bash scripts/ci.sh` 全通过、零警告、零路径越界、零 `extern`）：**命中** — 在最后代码提交 `da542de` 的独立干净克隆上复跑 `bash scripts/ci.sh`，`native` / `js` / `wasm-gc` 三后端 `100/100` 全绿、0 警告、`.mbti` 零漂移、0 `extern`、0 路径越界、`.deps/delta` 零改动（证据：`docs/layout-grid-solver/evidence/cycle-1/c1-acceptance-verify.txt`）。
+  2. 预期 2（白盒与黑盒矩阵覆盖正负索引含 `-5`、空显式模板、`span > explicit_cols`、`order` 稳定排序、`Display::None` 过滤与全部 4 种 `GridAutoFlow` 模式，并端到端接入 `LayoutTree::compute_incremental` 输出精确网格坐标，支持退休 `R-02`）：**命中** — 既有 `16/16` 测试全绿，且验收者在干净克隆独立追加 4 项对抗探针（`B-02` 原反例、倒序/相等负线、跨零 `Span`、`Repeat(0)`、四模式 2D 多跨度混合、`0fr` 与空显式纯负线网格），三后端 `20/20` 全绿（证据：`docs/layout-grid-solver/evidence/cycle-1/c1-acceptance-verify.txt`）。
+  3. 预期 3（工作者完成自查与检查点提交并将 `M-01` 标为 `待审`）：**命中** — 代码检查点 `da542de` 与文档/提案提交 `e719c32` 均已落盘推送，`M-01` 已标 `待审`；工作者实测约 `7 分钟`（符合预计 `5–8 分钟`），验收者约 `4 分钟`（符合预计 `3–4 分钟`），估算 `C = 5` 保持可信。
+- **本轮预期与预计投入**（写入 `docs/layout-grid-solver/layout-grid-solver-acceptance.md` 供 Cycle 2 核对）：
+  1. `bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端全部通过、零警告、`.mbti` 零漂移、零 `extern`、零路径越界、`.deps/delta` 零改动。
+  2. `src/grid/` 测试矩阵完整覆盖 `REQ-04`–`REQ-08` 全部核心语义与已识别 `M-02` 不变量（含跨 2~4 轨分摊不破 `growth_limit`、跨 `fr` 轨最小贡献按 `fr` 比例分配、`Fr` 冻结/`sum(fr)<1`/微小 `fr` 反推及被容器 `min`/`max` 夹紧后重算、不定容器百分比轨道/`gap` 单次重解析、多行文本折行 `MeasureCache` 计数断言、5 种对齐/`Baseline` 组高聚合撑高 `Auto` 行与首行基线传播/`margin: auto`/双轴 `Auto` + `aspect_ratio`、绝对定位带 `gap` 起止边区分与 padding box 回退、溢出 `content_size`、以及 1,000+ 节点 `LayoutTree` `RelayoutBoundary` 局部重排 + `1.5x` 像素对齐 + 三重诊断归零），全部断言通过，支持退休 `R-03` 与 `R-04`。
+  3. 工作者在提交检查点前完成自查并标 `M-02` 为 `待审`。
+  - 预计投入：工作者约 `8–12 分钟`（1 步），验收者约 `4–5 分钟`（1 圈），硬预算消耗 `0 美元`。
+- **偏离说明**：
+  - 核对工作者在 `retro.md` 写明的偏离（`src/grid/moon.pkg` 将 `fluxionlab/layout/text` 置于 `for "test"` 而生产 `import` 仅含 `geom`/`style`/`tree`）：**目的满足** — 生产代码经 `@tree.LayoutContext::compute_child` 复用集中式文本测量管线，保留允许 4 包的真子集既严格满足 `REQ-01` 依赖隔离约束，又满足 `--deny-warn` 零未使用导入警告要求。
+  - 验收者本轮无偏离。
+- **证据位置**：
+  - `docs/layout-grid-solver/evidence/cycle-1/c1-acceptance-verify.txt`
+  - `docs/layout-grid-solver/layout-grid-solver-acceptance.md`
+  - `docs/layout-grid-solver/layout-grid-solver.md`（状态头、`M-01` `已完成`、`R-02` `已退休`）
+- **本轮用量**：无（付费验证已用量 `0 美元`）
+- **活动墙钟**：约 4 分钟
+- **下一步**：由主 agent 派发新工作者执行 `M-02 Step 1`。
+
+---
+
+## Cycle 2 · 主 agent（处理 Cycle 1 接受结论并派发新工作者 `M-02 Step 1`）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：Cycle 1 独立验收结论为 `接受`（干净克隆 `da542de` 三后端 `100/100` 全绿 + 4 项独立对抗探针 `20/20` 全绿，`M-01` 标为 `已完成`，`R-02` 标为 `已退休`，状态头更新为 `cycle: 1/5`、`current-milestone: M-02`、`milestones: 1/3`、`risks: 2/5`、`progress: remaining-milestones(down): 3, 2`、`next-step: M-02 Step 1...`）；已核对状态头与验收记录「下一步要达成的结果」完全一致并提交 Cycle 1 验收文档检查点；现新起工作者执行 `M-02 Step 1`（派发时刻：2026-12-12T02:01+08:00）。
+- **上一轮预期核对**：Cycle 1 独立验收全部 3 条预期均**命中**（工作者约 7 分钟、验收者约 4 分钟）。
+- **本轮预期与预计投入**：沿用验收记录写入的 Cycle 2 预期（工作者约 `8–12 分钟` 完整实现 W3C §11 轨道求解、区域对齐/基线、绝对定位与全维度三后端测试矩阵，跑通三后端 CI、推送检查点并标 `M-02` 为 `待审`）。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-grid-solver/layout-grid-solver-acceptance.md`、`docs/layout-grid-solver/evidence/cycle-1/c1-acceptance-verify.txt`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待 `M-02 Step 1` 工作者完成检查点提交与「工作者提案」返回（若工作者提问按「对话边界」及时回答）。

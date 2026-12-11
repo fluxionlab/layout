@@ -1,0 +1,32 @@
+# Cycle 1 独立验收核验证据（M-01 / R-02）
+
+- 核验提交：`da542ded63a1536de7918f9c00b77be004713401`（最后代码提交，`git diff da542de..e719c32 -- src/grid` 为空）
+- 核验环境：独立干净克隆 `/tmp/layout-grid-verify-c1`（已于核验结束后清理），`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`
+
+## 1. 全量门禁 `bash scripts/ci.sh`（干净克隆）
+- `[0/6]` `.deps/delta` 符号链接就绪
+- `[1/6]` `moon fmt --check ./src`：通过
+- `[2/6]` `moon info` + `.mbti` 零漂移检查：通过（0 漂移，0 未跟踪）
+- `[3/6]` `moon check --deny-warn`（`native` / `js` / `wasm-gc`）：全部通过，0 警告
+- `[4/6]` `moon test --target native`：Total tests: 100, passed: 100, failed: 0（原基线 84 + `src/grid` 16）
+- `[5/6]` `moon test --target js`：Total tests: 100, passed: 100, failed: 0
+- `[6/6]` `moon test --target wasm-gc`：Total tests: 100, passed: 100, failed: 0
+- `.deps/delta` 零改动检查：通过（`DELTA_CLEAN`）
+
+## 2. 静态隔离与契约 `C-03` 检查
+- `grep -rnE '\bextern\b' src/grid`：无匹配（`0` `extern`）
+- `git diff --name-only da149df7a5618ac304430034c2a29e53a9bed623..HEAD | grep -vE '^(src/grid/|docs/layout-grid-solver/)'`：无输出（`0` 越界文件）
+- `src/grid/moon.pkg` 生产依赖：`fluxionlab/layout/geom`、`fluxionlab/layout/style`、`fluxionlab/layout/tree`（严格属于允许 4 包子集）；`for "test"`：`fluxionlab/delta`、`fluxionlab/layout/text`
+- `src/grid/pkg.generated.mbti` 公开符号：`compute_grid_layout`、`GridSolver`（`new`、`compute_container`、`impl @tree.ChildSolver`）
+
+## 3. 独立对抗性探针（在干净克隆中运行后清理）
+追加 4 项对抗探针验证 `M-01` / `R-02` 未测边界：
+1. `B-02` 原反例（2 列显式网格 + 3 个 auto/auto 项 + 1 个未放置 `col:4/row:auto` 项 -> Step 3 扩宽至 4 列、四项均排在行 0）
+2. 倒序负索引 `(-1, -5)`、相等负索引 `(-5, -5)`、跨零 `Span(4)` 至 `Index(2)`、`Repeat(0, ...)` 空展平回退
+3. 4 种 `GridAutoFlow` 模式混合负索引 Step 1 阻塞项 + Step 2 主轴锁定项 + 2x2 与 1x3 多跨度自动项（成对不重叠断言）
+4. 空网格显式 `Px` 轨道带 `gap`、`Fr(0.0)` 零弹性无 `NaN`、空显式模板纯负索引 `(-3, -3)` 端到端布局与三重诊断归零
+
+三后端结果：
+- `moon test --target native ./src/grid`：Total tests: 20, passed: 20, failed: 0
+- `moon test --target js ./src/grid`：Total tests: 20, passed: 20, failed: 0
+- `moon test --target wasm-gc ./src/grid`：Total tests: 20, passed: 20, failed: 0

@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 1/3
-cycle: 0/5
-current-milestone: M-01
-milestones: 0/3
-risks: 1/5
-progress: remaining-milestones(down): 3
+cycle: 1/5
+current-milestone: M-02
+milestones: 1/3
+risks: 2/5
+progress: remaining-milestones(down): 3, 2
 reentries: 0
-next-step: M-01 Step 1：竖切片——建立 src/grid/ 包骨架、显隐式拓扑与 W3C §8 四步放置矩阵、基础端到端 Grid 求解并跑通三后端 CI 标待审
+next-step: M-02 Step 1：完整实现 W3C §11 轨道求解、区域对齐/基线、绝对定位与全维度三后端测试矩阵，退休 R-03 与 R-04 并标待审
 ```
 
 # CSS Grid 核心轨道与自动放置求解器设计文档（`layout-grid-solver`）
@@ -118,7 +118,7 @@ next-step: M-01 Step 1：竖切片——建立 src/grid/ 包骨架、显隐式�
 | 编号 | 不确定的量 | 依赖它的决定 | 消除方式与预设分支 | 状态 |
 |---|---|---|---|---|
 | `R-01` | `src/style` 冻结类型、`src/tree` `ChildSolver`/`LayoutContext`/`LayoutCache` 与 `src/text` `MeasureCache` 是否无缺口支持 Grid 全部核心特性 | `D-01`, `D-02`, `D-04`, `D-05` | **立项期义务**：核验 `pkg.generated.mbti`、`measure_cache.mbt`、`solver.mbt` 及基线 `bash scripts/ci.sh`（证据：`evidence/d0/baseline-and-seam-verify.txt`）。已确认零缺口（唯 `BoxStyle` 无 `justify_items`/`justify_self`、`JustifyContent` 无 `Stretch`，已写入 `D-04`/`D-05`）。 | **已退休** |
-| `R-02` | 极端越界放置（负索引 `-5`、空显式模板、`span > explicit_cols`、`RowDense`/`ColumnDense` 多洞回填）下有符号占用矩阵与原点归一化是否零越界零错位 | `D-02`, `D-03` | **`M-01` 退休**：在 `src/grid/placement_wbtest.mbt` 与 `grid_test.mbt` 建立极端边界矩阵与三后端全绿验证；若发现动态扩容边界缺陷，在 `placement.mbt` 修正坐标映射与扩容公式。 | 开放 |
+| `R-02` | 极端越界放置（负索引 `-5`、空显式模板、`span > explicit_cols`、`RowDense`/`ColumnDense` 多洞回填）下有符号占用矩阵与原点归一化是否零越界零错位 | `D-02`, `D-03` | **`M-01` 退休**：已在 `placement_wbtest.mbt` / `grid_test.mbt` 及 Cycle 1 干净克隆对抗探针（`evidence/cycle-1/c1-acceptance-verify.txt`）全量验证通过，三后端零越界零错位。 | **已退休** |
 | `R-03` | W3C §11 跨 2~4 轨固有尺寸分摊、`Fr` 迭代冻结与不定容器 `fr` 反推及文本折行多趟协商是否存在无限膨胀、`NaN` 泄漏或冗余 `TextMeasurer::measure` 调用 | `D-04` | **`M-02` 退休**：建立跨 2~4 轨分摊、微小/混合 `fr` 冻结与反推、长文本折行 `VirtualTextMeasurer::measure_calls()` 精确计数断言并在三后端通过；若发生多余测量，核查 `ComputeSize` 与 `PerformLayout` 传入的 `LayoutInput`/`available_height` 键一致性。 | 开放 |
 | `R-04` | `Position::Absolute` 带 `gap` 网格线锚定、`Baseline` 行基线传播以及与 `LayoutTree` `RelayoutBoundary`/高分屏对齐/双重 `RetainedDiagnostics` 协同是否存在像素偏移或句柄泄漏 | `D-05`, `D-06` | **`M-02` 退休**：建立绝对定位 `gap` 边界、多行基线对齐与向上传播、以及 1,000+ 节点 `LayoutTree` 内嵌 Grid 局部重排 + `1.5x` 对齐 + `tree.diagnostics().is_clean()` & `rt.diagnostics().is_clean()` & `measurer.active_shaped_count() == 0` 三重归零测试。 | 开放 |
 | `R-05` | 并行 worktree 普通合并最新 `origin/main` 与 PR 合入后是否与 Q-05（`src/flex/`）零冲突且在 `origin/main` 独立干净克隆三后端全绿 | `D-01` | **`M-03` 退休**：`git fetch origin && git merge --no-edit origin/main`（无 rebase）后验证 `git diff` 零越界、PR 合入 `main`，并由验收者在 `origin/main` 独立临时干净克隆（`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）运行 `bash scripts/ci.sh` 核验通过。 | 开放 |
@@ -168,7 +168,7 @@ next-step: M-01 Step 1：竖切片——建立 src/grid/ 包骨架、显隐式�
 
 全局进度量：`remaining-milestones(down)`，立项初值 `3`（待完成里程碑数 `M-01..M-03`）。
 
-### M-01：竖切片——`src/grid/` 包骨架、显隐式拓扑、W3C §8 放置与基础端到端 Grid 求解（状态：`待审`）
+### M-01：竖切片——`src/grid/` 包骨架、显隐式拓扑、W3C §8 放置与基础端到端 Grid 求解（状态：`已完成`）
 - **可观察结果**：`src/grid/` 完整建包并通过 `bash scripts/update-mbti.sh` 生成 `src/grid/pkg.generated.mbti`；公开 `compute_grid_layout` 与 `GridSolver`（实现 `@tree.ChildSolver`）；端到端接入 `LayoutTree::compute_incremental`，支持显隐式轨道展开与正负越界归一化、W3C §8 四步放置与 4 种 `GridAutoFlow` 占用矩阵、`order` 排序与 `Display::None` 过滤，以及定长/百分比/基础 `Auto`/`Fr` 轨道与 `gap` 的基础端到端布局定位。
 - **覆盖要求**：`REQ-01`、`REQ-02`、`REQ-03`，以及 `REQ-04`/`REQ-05`/`REQ-06` 的基础端到端竖切。
 - **前置里程碑**：无。
