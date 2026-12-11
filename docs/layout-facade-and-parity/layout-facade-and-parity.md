@@ -1,5 +1,5 @@
 ```text
-status: 立项中
+status: 实现中
 design-round: 0/3
 cycle: 0/4
 current-milestone: M-01
@@ -7,7 +7,7 @@ milestones: 0/3
 risks: 2/5
 progress: remaining-milestones(down): 3
 reentries: 0
-next-step: 待评审
+next-step: M-01 Step 1：竖切片——实现 UnifiedSolver/compute_block_layout、LayoutEngine 门面、正交重导出与构建器、可执行 README.mbt.md doctest 及 4+ 层 Flex<->Grid<->Block<->Text 工作台门禁并标待审
 ```
 
 # 统一布局引擎门面与全栈跨模块一致性门禁（`layout-facade-and-parity` / Q-07）设计文档
