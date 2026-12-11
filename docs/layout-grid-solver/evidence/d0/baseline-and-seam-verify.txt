@@ -1,0 +1,127 @@
+=== Baseline Git & Worktree ===
+HEAD: da149df7a5618ac304430034c2a29e53a9bed623
+Branch: layout-grid-solver
+Status porcelain: '?? docs/layout-grid-solver/'
+
+=== Seam Symbol Verification (src/style, src/text, src/tree) ===
+pub fn AlignContent::default() -> Self
+pub fn AlignItems::default() -> Self
+pub fn AlignSelf::default() -> Self
+pub fn AlignSelf::resolve(Self, AlignItems) -> AlignItems
+pub enum AvailableSpace {
+pub fn AvailableSpace::definite(Double) -> Self
+pub fn AvailableSpace::into_option(Self) -> Double?
+pub fn AvailableSpace::is_definite(Self) -> Bool
+pub fn AvailableSpace::max_content() -> Self
+pub fn AvailableSpace::min_content() -> Self
+pub fn AvailableSpace::try_definite(Double) -> Self?
+pub fn GridAutoFlow::default() -> Self
+pub enum GridLine {
+pub fn GridLine::auto() -> Self
+pub fn GridLine::index(Int32) -> Self
+pub fn GridLine::is_auto(Self) -> Bool
+pub fn GridLine::span(Int32) -> Self
+pub fn GridLine::try_index(Int32) -> Self?
+pub fn GridLine::try_span(Int32) -> Self?
+pub enum GridMaxTrack {
+pub fn GridMaxTrack::auto() -> Self
+pub fn GridMaxTrack::fr(Double) -> Self
+pub fn GridMaxTrack::max_content() -> Self
+pub fn GridMaxTrack::min_content() -> Self
+pub fn GridMaxTrack::percent(Double) -> Self
+pub fn GridMaxTrack::px(Double) -> Self
+pub fn GridMaxTrack::try_fr(Double) -> Self?
+pub fn GridMaxTrack::try_percent(Double) -> Self?
+pub fn GridMaxTrack::try_px(Double) -> Self?
+pub enum GridMinTrack {
+pub fn GridMinTrack::auto() -> Self
+pub fn GridMinTrack::max_content() -> Self
+pub fn GridMinTrack::min_content() -> Self
+pub fn GridMinTrack::percent(Double) -> Self
+pub fn GridMinTrack::px(Double) -> Self
+pub fn GridMinTrack::try_percent(Double) -> Self?
+pub fn GridMinTrack::try_px(Double) -> Self?
+pub fn GridPlacement::auto() -> Self
+pub fn GridPlacement::default() -> Self
+pub fn GridPlacement::new(row_start? : GridLine, row_end? : GridLine, column_start? : GridLine, column_end? : GridLine) -> Self
+pub fn GridPlacement::row_col(GridLine, GridLine) -> Self
+pub fn GridPlacement::with_column(Self, GridLine, GridLine) -> Self
+pub fn GridPlacement::with_column_end(Self, GridLine) -> Self
+pub fn GridPlacement::with_column_start(Self, GridLine) -> Self
+pub fn GridPlacement::with_row(Self, GridLine, GridLine) -> Self
+pub fn GridPlacement::with_row_end(Self, GridLine) -> Self
+pub fn GridPlacement::with_row_start(Self, GridLine) -> Self
+pub enum GridTrackSize {
+pub fn GridTrackSize::auto() -> Self
+pub fn GridTrackSize::expand_tracks(Array[Self]) -> Array[Self]
+pub fn GridTrackSize::fr(Double) -> Self
+pub fn GridTrackSize::max_content() -> Self
+pub fn GridTrackSize::min_content() -> Self
+pub fn GridTrackSize::minmax(GridMinTrack, GridMaxTrack) -> Self
+pub fn GridTrackSize::percent(Double) -> Self
+pub fn GridTrackSize::px(Double) -> Self
+pub fn GridTrackSize::repeat(Int32, Array[Self]) -> Self
+pub fn GridTrackSize::try_fr(Double) -> Self?
+pub fn GridTrackSize::try_percent(Double) -> Self?
+pub fn GridTrackSize::try_px(Double) -> Self?
+pub fn JustifyContent::default() -> Self
+---
+pub struct LayoutContext {
+pub fn LayoutContext::child_at(Self, @geom.LayoutNodeId, Int32) -> @geom.LayoutNodeId?
+pub fn LayoutContext::child_count(Self, @geom.LayoutNodeId) -> Int32
+pub fn LayoutContext::children(Self, @geom.LayoutNodeId) -> Array[@geom.LayoutNodeId]
+pub fn LayoutContext::compute_child(Self, @geom.LayoutNodeId, LayoutInput) -> LayoutOutput
+pub fn LayoutContext::first_child(Self, @geom.LayoutNodeId) -> @geom.LayoutNodeId?
+pub fn LayoutContext::for_each_child(Self, @geom.LayoutNodeId, (@geom.LayoutNodeId) -> Unit) -> Unit
+pub fn LayoutContext::is_text_node(Self, @geom.LayoutNodeId) -> Bool
+pub fn LayoutContext::last_child(Self, @geom.LayoutNodeId) -> @geom.LayoutNodeId?
+pub fn LayoutContext::measure_text(Self, @geom.LayoutNodeId, @style.AvailableSpace, @style.AvailableSpace) -> @text.TextMeasureResult?
+pub fn LayoutContext::next_sibling(Self, @geom.LayoutNodeId) -> @geom.LayoutNodeId?
+pub fn LayoutContext::prev_sibling(Self, @geom.LayoutNodeId) -> @geom.LayoutNodeId?
+pub fn LayoutContext::set_child_position(Self, @geom.LayoutNodeId, @geom.Point) -> Unit
+pub fn LayoutContext::set_node_edges(Self, @geom.LayoutNodeId, padding~ : @geom.Edges, border~ : @geom.Edges) -> Unit
+pub fn LayoutContext::style(Self, @geom.LayoutNodeId) -> @style.BoxStyle?
+pub fn LayoutContext::text(Self, @geom.LayoutNodeId) -> String?
+pub fn LayoutContext::text_style(Self, @geom.LayoutNodeId) -> @text.TextStyle?
+pub struct LayoutInput {
+pub fn LayoutInput::available_height(Self) -> @style.AvailableSpace
+pub fn LayoutInput::available_width(Self) -> @style.AvailableSpace
+pub fn LayoutInput::known_height(Self) -> Double?
+pub fn LayoutInput::known_width(Self) -> Double?
+pub fn LayoutInput::new(run_mode? : RunMode, sizing_mode? : SizingMode, known_width? : Double?, known_height? : Double?, parent_width? : Double?, parent_height? : Double?, available_width? : @style.AvailableSpace, available_height? : @style.AvailableSpace) -> Self
+pub fn LayoutInput::parent_height(Self) -> Double?
+pub fn LayoutInput::parent_width(Self) -> Double?
+---
+/// - `MaxContent` reuses for `MaxContent` and any `Definite(v)` with
+/// - `Definite(prev)` reuses for `Definite(v)` iff `v == prev` (strict
+fn axis_compatible(
+    MaxContent =>
+        MaxContent => true
+        Definite(v_req) =>
+    Definite(v_prev) =>
+        Definite(v_req) =>
+    MaxContent => {
+    Definite(_) => {
+
+=== Contract Slice Run (5-sample timing for unit cost) ===
+sample_1: 78 ms (native style+text+tree)
+sample_2: 76 ms (native style+text+tree)
+sample_3: 75 ms (native style+text+tree)
+sample_4: 76 ms (native style+text+tree)
+sample_5: 75 ms (native style+text+tree)
+
+=== Full CI Gate Slice Run ===
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+==> [3/6] Typechecking all packages & README doctests across targets...
+==> [4/6] Running test suite on native backend...
+Total tests: 84, passed: 84, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 84, passed: 84, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 84, passed: 84, failed: 0.
+==> All CI gates passed.
+ci_total_ms: 436 ms
+
+=== Static Isolation & Dependency Check ===
