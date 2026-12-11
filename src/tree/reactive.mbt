@@ -179,6 +179,7 @@ pub fn LayoutTree::unbind_children(
   match slot.children_binding {
     Some(sub) => {
       slot.children_binding = None
+      slot.children_synced = false
       self.active_children_bindings = self.active_children_bindings - 1
       sub.dispose()
       true
@@ -216,6 +217,13 @@ fn LayoutTree::apply_children_patches(
     return
   }
   let p_idx = parent_id.index()
+  if !self.slots[p_idx].children_synced {
+    self.slots[p_idx].children_synced = self.sync_children_sanitized(
+      parent_id,
+      rx_list.peek_array(),
+    )
+    return
+  }
   for patch in patches {
     let applied = match patch {
       @delta.ListPatch::Splice(start~, delete_count~, deleted~, inserted~) =>
@@ -225,13 +233,17 @@ fn LayoutTree::apply_children_patches(
       @delta.ListPatch::Reorder(info) => self.apply_reorder_patch(p_idx, info)
       @delta.ListPatch::Clear(deleted=_) => self.apply_clear_patch(p_idx)
       @delta.ListPatch::ReplaceAll(old_items=_, new_items~) =>
-        self.set_children(parent_id, new_items)
+        self.apply_replace_all_patch(p_idx, new_items)
     }
     if !applied {
-      self.sync_children_sanitized(parent_id, rx_list.peek_array())
-      break
+      self.slots[p_idx].children_synced = self.sync_children_sanitized(
+        parent_id,
+        rx_list.peek_array(),
+      )
+      return
     }
   }
+  self.slots[p_idx].children_synced = true
 }
 
 ///|
@@ -255,7 +267,7 @@ pub fn LayoutTree::bind_children(
   if !self.is_alive(parent_id) || !rx_list.is_alive() {
     return false
   }
-  self.sync_children_sanitized(parent_id, rx_list.peek_array())
+  let synced = self.sync_children_sanitized(parent_id, rx_list.peek_array())
   let sub = self.rt.without_owner(fn() {
     rx_list.on_change(scheduler?, fn(patches) {
       if !self.is_alive(parent_id) {
@@ -268,7 +280,9 @@ pub fn LayoutTree::bind_children(
     sub.dispose()
     return false
   }
-  self.slots[parent_id.index()].children_binding = Some(sub)
+  let p_slot = self.slots[parent_id.index()]
+  p_slot.children_binding = Some(sub)
+  p_slot.children_synced = synced
   self.active_children_bindings = self.active_children_bindings + 1
   true
 }

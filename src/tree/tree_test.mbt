@@ -568,9 +568,25 @@ test "R-03 & REQ-08: high-density nested OwnerScope, early manual remove, rebind
     all_lists[0].reposition(0, 5, limit=2)
     all_lists[1].replace_data(all_lists[1].peek_array())
     all_lists[2].clear()
+    // Verify panels' children strictly equal sanitized RxList order after early removals + patches
+    let root_panels = tree.children(root)
+    assert_eq(root_panels.length(), 4)
+    for p = 0; p < 4; p = p + 1 {
+      assert_eq(
+        tree.children(root_panels[p]),
+        expected_sanitized(tree, root_panels[p], all_lists[p].peek_array()),
+      )
+    }
     // Dispose two panel scopes out-of-order before root_scope
     panel_scopes[1].dispose()
     panel_scopes[3].dispose()
+
+    // Also mutate remaining live panel 0's RxList after sibling scopes disposed and re-verify
+    all_lists[0].swap(0, 2, limit=1)
+    assert_eq(
+      tree.children(root_panels[0]),
+      expected_sanitized(tree, root_panels[0], all_lists[0].peek_array()),
+    )
 
     // Mutate remaining panels after sibling scopes disposed
     style_atoms[0].set(400.0)
@@ -660,6 +676,286 @@ test "REQ-03 & REQ-04: disposed bindings stop executing, derived RxList works, a
     assert_eq(tree.children(container), [items[0], items[2], items[4], n6])
     ignore(src.shift())
     assert_eq(tree.children(container), [items[2], items[4], n6])
+  })
+
+  scope.dispose()
+  assert_true(tree.diagnostics().is_clean())
+  assert_true(rt.diagnostics().is_clean())
+}
+
+///|
+fn is_ancestor_or_self(
+  tree : @tree.LayoutTree,
+  node : @geom.LayoutNodeId,
+  candidate : @geom.LayoutNodeId,
+) -> Bool {
+  let mut cur : @geom.LayoutNodeId? = Some(node)
+  while cur is Some(id) {
+    if id == candidate {
+      return true
+    }
+    cur = tree.parent(id)
+  }
+  false
+}
+
+///|
+fn expected_sanitized(
+  tree : @tree.LayoutTree,
+  parent : @geom.LayoutNodeId,
+  raw : Array[@geom.LayoutNodeId],
+) -> Array[@geom.LayoutNodeId] {
+  let out : Array[@geom.LayoutNodeId] = []
+  let seen : Map[@geom.LayoutNodeId, Unit] = Map([])
+  for id in raw {
+    if !tree.is_alive(id) {
+      continue
+    }
+    if seen.contains(id) {
+      continue
+    }
+    if is_ancestor_or_self(tree, parent, id) {
+      continue
+    }
+    seen.set(id, ())
+    out.push(id)
+  }
+  out
+}
+
+///|
+test "DEF-01 repro 1-5: desynced RxList incremental Reorder and Splice preserve exact sanitized order" {
+  let rt = @delta.Runtime::new()
+  let scope = rt.create_scope()
+  let tree = @tree.LayoutTree::new(rt)
+
+  rt.with_scope(scope, () => {
+    // Repro 1: filtered invalid handle + reposition
+    let p1 = tree.create_node()
+    let a1 = tree.create_node()
+    let b1 = tree.create_node()
+    let l1 = @delta.rx_list(rt, [a1, @geom.LayoutNodeId::invalid(), b1])
+    assert_true(tree.bind_children(p1, l1))
+    assert_eq(tree.children(p1), [a1, b1])
+    l1.reposition(0, 1, limit=1)
+    assert_eq(tree.children(p1), expected_sanitized(tree, p1, l1.peek_array()))
+    assert_eq(tree.children(p1), [a1, b1])
+
+    // Repro 2: filtered invalid handle + Splice(delete_count=0)
+    let p2 = tree.create_node()
+    let a2 = tree.create_node()
+    let b2 = tree.create_node()
+    let c2 = tree.create_node()
+    let d2 = tree.create_node()
+    let l2 = @delta.rx_list(rt, [a2, @geom.LayoutNodeId::invalid(), b2, c2])
+    assert_true(tree.bind_children(p2, l2))
+    ignore(l2.splice(2, 0, inserted=[d2]))
+    assert_eq(tree.children(p2), expected_sanitized(tree, p2, l2.peek_array()))
+    assert_eq(tree.children(p2), [a2, d2, b2, c2])
+
+    // Repro 3: early manual remove_node + reposition
+    let p3 = tree.create_node()
+    let a3 = tree.create_node()
+    let b3 = tree.create_node()
+    let c3 = tree.create_node()
+    let d3 = tree.create_node()
+    let l3 = @delta.rx_list(rt, [a3, b3, c3, d3])
+    assert_true(tree.bind_children(p3, l3))
+    assert_true(tree.remove_node(a3))
+    l3.reposition(0, 2, limit=1)
+    assert_eq(tree.children(p3), expected_sanitized(tree, p3, l3.peek_array()))
+    assert_eq(tree.children(p3), [b3, c3, d3])
+
+    // Repro 4: early manual remove_node + swap & explicit reorder
+    let p4 = tree.create_node()
+    let a4 = tree.create_node()
+    let b4 = tree.create_node()
+    let c4 = tree.create_node()
+    let d4 = tree.create_node()
+    let l4 = @delta.rx_list(rt, [a4, b4, c4, d4])
+    assert_true(tree.bind_children(p4, l4))
+    assert_true(tree.remove_node(a4))
+    l4.swap(0, 1, limit=1)
+    assert_eq(tree.children(p4), expected_sanitized(tree, p4, l4.peek_array()))
+    assert_eq(tree.children(p4), [b4, c4, d4])
+    l4.reorder([(0, 1), (1, 0)])
+    assert_eq(tree.children(p4), expected_sanitized(tree, p4, l4.peek_array()))
+    assert_eq(tree.children(p4), [b4, c4, d4])
+
+    // Repro 5: external remove_child desync + swap
+    let p5 = tree.create_node()
+    let a5 = tree.create_node()
+    let b5 = tree.create_node()
+    let c5 = tree.create_node()
+    let l5 = @delta.rx_list(rt, [a5, b5, c5])
+    assert_true(tree.bind_children(p5, l5))
+    assert_true(tree.remove_child(p5, a5))
+    l5.swap(0, 1, limit=1)
+    assert_eq(tree.children(p5), expected_sanitized(tree, p5, l5.peek_array()))
+    assert_eq(tree.children(p5), [b5, a5, c5])
+  })
+
+  scope.dispose()
+  assert_true(tree.diagnostics().is_clean())
+  assert_true(rt.diagnostics().is_clean())
+}
+
+///|
+test "DEF-01 matrix: all 4 desync sources (including QueueScheduler pre-flush) x all 5 ListPatch kinds and recovery" {
+  let rt = @delta.Runtime::new()
+  let scope = rt.create_scope()
+  let tree = @tree.LayoutTree::new(rt)
+
+  rt.with_scope(scope, () => {
+    // Source 1 (filter: duplicate + cyclic + invalid) x Splice / SetAt / Reorder(Reposition, Swap, Sort, Explicit) / Clear / ReplaceAll + recovery
+    let p1 = tree.create_node(user_tag=100UL)
+    let n0 = tree.create_node(user_tag=10UL)
+    let n1 = tree.create_node(user_tag=20UL)
+    let n2 = tree.create_node(user_tag=30UL)
+    let n3 = tree.create_node(user_tag=40UL)
+    let n4 = tree.create_node(user_tag=50UL)
+    let l1 = @delta.rx_list(rt, [
+      n0,
+      p1,
+      n1,
+      n0,
+      @geom.LayoutNodeId::invalid(),
+      n2,
+    ])
+    assert_true(tree.bind_children(p1, l1))
+    assert_eq(tree.children(p1), expected_sanitized(tree, p1, l1.peek_array()))
+    // Splice(delete_count=0)
+    ignore(l1.splice(3, 0, inserted=[n3]))
+    assert_eq(tree.children(p1), expected_sanitized(tree, p1, l1.peek_array()))
+    // SetAt
+    l1.set(1, n4)
+    assert_eq(tree.children(p1), expected_sanitized(tree, p1, l1.peek_array()))
+    // Reorder: Reposition, Swap, Sort, Explicit
+    l1.reposition(0, 4, limit=2)
+    assert_eq(tree.children(p1), expected_sanitized(tree, p1, l1.peek_array()))
+    l1.swap(0, 5, limit=1)
+    assert_eq(tree.children(p1), expected_sanitized(tree, p1, l1.peek_array()))
+    l1.sort_self(fn(x, y) {
+      let tx = tree.user_tag(x).unwrap_or(0UL)
+      let ty = tree.user_tag(y).unwrap_or(0UL)
+      if tx < ty {
+        -1
+      } else if tx > ty {
+        1
+      } else {
+        0
+      }
+    })
+    assert_eq(tree.children(p1), expected_sanitized(tree, p1, l1.peek_array()))
+    l1.reorder([(1, 3), (3, 1)])
+    assert_eq(tree.children(p1), expected_sanitized(tree, p1, l1.peek_array()))
+    // Recover to clean 1:1 via ReplaceAll, then verify subsequent incremental ops
+    l1.replace_data([n0, n1, n2, n3])
+    assert_eq(tree.children(p1), [n0, n1, n2, n3])
+    l1.reposition(0, 2, limit=2)
+    assert_eq(tree.children(p1), [n2, n3, n0, n1])
+    l1.clear()
+    assert_eq(tree.children(p1), [])
+
+    // Source 2 (child OwnerScope::dispose) x Splice(delete_count=0) & Reorder(Reposition, Swap, Sort, Explicit) & SetAt
+    let p2 = tree.create_node()
+    let child_scope = rt.create_scope()
+    let s0 = rt.with_scope(child_scope, () => tree.create_node(user_tag=1UL))
+    let s1 = tree.create_node(user_tag=2UL)
+    let s2 = tree.create_node(user_tag=3UL)
+    let s3 = tree.create_node(user_tag=4UL)
+    let s4 = tree.create_node(user_tag=5UL)
+    let l2 = @delta.rx_list(rt, [s0, s1, s2, s3])
+    assert_true(tree.bind_children(p2, l2))
+    child_scope.dispose()
+    assert_false(tree.is_alive(s0))
+    ignore(l2.splice(2, 0, inserted=[s4]))
+    assert_eq(tree.children(p2), expected_sanitized(tree, p2, l2.peek_array()))
+    l2.reposition(0, 3, limit=1)
+    assert_eq(tree.children(p2), expected_sanitized(tree, p2, l2.peek_array()))
+    l2.swap(0, 2, limit=1)
+    assert_eq(tree.children(p2), expected_sanitized(tree, p2, l2.peek_array()))
+    l2.reorder([(1, 2), (2, 1)])
+    assert_eq(tree.children(p2), expected_sanitized(tree, p2, l2.peek_array()))
+    // Replace dead handle at its index via SetAt -> restores 1:1 sync!
+    let s_fresh = tree.create_node(user_tag=6UL)
+    let dead_idx = Ref(-1)
+    let arr2 = l2.peek_array()
+    for i = 0; i < arr2.length(); i = i + 1 {
+      if !tree.is_alive(arr2[i]) {
+        dead_idx.val = i
+      }
+    }
+    assert_true(dead_idx.val >= 0)
+    l2.set(dead_idx.val, s_fresh)
+    assert_eq(tree.children(p2), expected_sanitized(tree, p2, l2.peek_array()))
+    assert_eq(tree.children(p2).length(), l2.peek_length())
+
+    // Source 3 (external direct mutations including same-length replace_child / insert_child_at / set_children)
+    let p3 = tree.create_node()
+    let e0 = tree.create_node()
+    let e1 = tree.create_node()
+    let e2 = tree.create_node()
+    let e3 = tree.create_node()
+    let e_extra = tree.create_node()
+    let l3 = @delta.rx_list(rt, [e0, e1, e2])
+    assert_true(tree.bind_children(p3, l3))
+    // Same-length external replace_child!
+    assert_true(tree.replace_child(p3, e1, e_extra))
+    assert_eq(tree.children(p3), [e0, e_extra, e2])
+    // Now Splice(delete_count=0) must detect desync and restore full l3 state!
+    ignore(l3.splice(1, 0, inserted=[e3]))
+    assert_eq(tree.children(p3), [e0, e3, e1, e2])
+    // Same-length external insert_child_at reorder!
+    assert_true(tree.insert_child_at(p3, 0, e2))
+    assert_eq(tree.children(p3), [e2, e0, e3, e1])
+    l3.swap(0, 1, limit=1)
+    assert_eq(tree.children(p3), [e3, e0, e1, e2])
+    // Same-length external set_children!
+    assert_true(tree.set_children(p3, [e2, e1, e0, e3]))
+    l3.reposition(0, 2, limit=1)
+    assert_eq(tree.children(p3), [e0, e1, e3, e2])
+
+    // Source 4 (cross-parent stealing by another parent or another RxList)
+    let p4a = tree.create_node()
+    let p4b = tree.create_node()
+    let x0 = tree.create_node()
+    let x1 = tree.create_node()
+    let x2 = tree.create_node()
+    let x3 = tree.create_node()
+    let l4a = @delta.rx_list(rt, [x0, x1, x2])
+    let l4b = @delta.rx_list(rt, [x3])
+    assert_true(tree.bind_children(p4a, l4a))
+    assert_true(tree.bind_children(p4b, l4b))
+    // l4b steals x0 from p4a
+    l4b.push(x0)
+    assert_eq(tree.children(p4a), [x1, x2])
+    assert_eq(tree.children(p4b), [x3, x0])
+    // Subsequent swap on l4a must detect p4a desync and sync to l4a
+    l4a.swap(0, 1, limit=1)
+    assert_eq(tree.children(p4a), [x1, x0, x2])
+    // Now p4b was stolen back -> subsequent Splice(0) on l4b must detect p4b desync too!
+    let x4 = tree.create_node()
+    ignore(l4b.splice(1, 0, inserted=[x4]))
+    assert_eq(tree.children(p4b), [x3, x4, x0])
+
+    // Source 5: QueueScheduler pre-flush desync (all mutations happen before flush())
+    let q = @delta.QueueScheduler::new()
+    let p5 = tree.create_node()
+    let q0 = tree.create_node()
+    let q1 = tree.create_node()
+    let q2 = tree.create_node()
+    let q3 = tree.create_node()
+    let l5 = @delta.rx_list(rt, [q0, q1, q2])
+    assert_true(tree.bind_children(p5, l5, scheduler=q))
+    // Queue a reposition & splice BEFORE flushing
+    l5.reposition(0, 2, limit=1)
+    ignore(l5.splice(1, 0, inserted=[q3]))
+    // Desync via remove_node(q0) BEFORE q.flush()!
+    assert_true(tree.remove_node(q0))
+    q.flush()
+    assert_eq(tree.children(p5), expected_sanitized(tree, p5, l5.peek_array()))
+    assert_eq(tree.children(p5), [q1, q3, q2])
   })
 
   scope.dispose()

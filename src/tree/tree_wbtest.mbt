@@ -330,3 +330,89 @@ test "wb: cross-parent stealing via ListPatch, sibling replace_child, and set_ch
   assert_true(tree.diagnostics().is_clean())
   assert_true(rt.diagnostics().is_clean())
 }
+
+///|
+test "wb: children_synced tracks all 4 desync sources, restores 1:1 fast path on clean recovery, and keeps links consistent" {
+  let rt = @delta.Runtime::new()
+  let scope = rt.create_scope()
+  let tree = LayoutTree::new(rt)
+  rt.with_scope(scope, () => {
+    let p1 = tree.create_node()
+    let p2 = tree.create_node()
+    let a = tree.create_node()
+    let b = tree.create_node()
+    let c = tree.create_node()
+    let d = tree.create_node()
+    let e = tree.create_node()
+
+    // 1. Clean 1:1 path keeps children_synced == true across all 5 ListPatch kinds
+    let l1 = @delta.rx_list(rt, [a, b, c])
+    assert_true(tree.bind_children(p1, l1))
+    assert_true(tree.slots[p1.index()].children_synced)
+    assert_links_consistent(tree, p1, [a, b, c])
+
+    l1.push(d)
+    assert_true(tree.slots[p1.index()].children_synced)
+    assert_links_consistent(tree, p1, [a, b, c, d])
+
+    l1.reposition(0, 2, limit=2)
+    assert_true(tree.slots[p1.index()].children_synced)
+    assert_links_consistent(tree, p1, [c, d, a, b])
+
+    l1.swap(0, 3, limit=1)
+    assert_true(tree.slots[p1.index()].children_synced)
+    assert_links_consistent(tree, p1, [b, d, a, c])
+
+    l1.set(1, e)
+    assert_true(tree.slots[p1.index()].children_synced)
+    assert_links_consistent(tree, p1, [b, e, a, c])
+
+    // 2. Desync Source 1 (filter) sets children_synced = false, clean removal restores true
+    ignore(l1.splice(1, 0, inserted=[@geom.LayoutNodeId::invalid()]))
+    assert_false(tree.slots[p1.index()].children_synced)
+    assert_links_consistent(tree, p1, [b, e, a, c])
+    // Remove invalid at index 1 -> restores exact 1:1 sync!
+    ignore(l1.splice(1, 1))
+    assert_true(tree.slots[p1.index()].children_synced)
+    assert_links_consistent(tree, p1, [b, e, a, c])
+
+    // 3. Desync Source 2 (remove_node) immediately flips children_synced = false
+    assert_true(tree.remove_node(e))
+    assert_false(tree.slots[p1.index()].children_synced)
+    assert_links_consistent(tree, p1, [b, a, c])
+    l1.reposition(0, 2, limit=1)
+    assert_false(tree.slots[p1.index()].children_synced)
+    assert_links_consistent(tree, p1, [a, b, c])
+    // Replace dead handle -> restores exact 1:1 sync!
+    l1.set(0, d)
+    assert_true(tree.slots[p1.index()].children_synced)
+    assert_links_consistent(tree, p1, [d, a, b, c])
+
+    // 4. Desync Source 3 (same-length external replace_child / set_children) flips children_synced = false
+    let f = tree.create_node()
+    assert_true(tree.replace_child(p1, a, f))
+    assert_false(tree.slots[p1.index()].children_synced)
+    assert_links_consistent(tree, p1, [d, f, b, c])
+    l1.swap(0, 1, limit=1)
+    assert_true(tree.slots[p1.index()].children_synced)
+    assert_links_consistent(tree, p1, [a, d, b, c])
+
+    // 5. Desync Source 4 (cross-parent steal) flips victim children_synced = false
+    let l2 = @delta.rx_list(rt, [f])
+    assert_true(tree.bind_children(p2, l2))
+    assert_true(tree.slots[p2.index()].children_synced)
+    l2.push(d)
+    assert_true(tree.slots[p2.index()].children_synced)
+    assert_false(tree.slots[p1.index()].children_synced)
+    assert_links_consistent(tree, p1, [a, b, c])
+    assert_links_consistent(tree, p2, [f, d])
+    l1.reposition(1, 3, limit=1)
+    assert_true(tree.slots[p1.index()].children_synced)
+    assert_false(tree.slots[p2.index()].children_synced)
+    assert_links_consistent(tree, p1, [a, b, c, d])
+    assert_links_consistent(tree, p2, [f])
+  })
+  scope.dispose()
+  assert_true(tree.diagnostics().is_clean())
+  assert_true(rt.diagnostics().is_clean())
+}

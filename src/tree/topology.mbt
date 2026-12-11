@@ -73,6 +73,7 @@ fn LayoutTree::detach_from_parent_idx(
   slot.prev_sibling = NO_NODE
   slot.next_sibling = NO_NODE
   self.slots[parent_idx].child_count = self.slots[parent_idx].child_count - 1
+  self.slots[parent_idx].children_synced = false
   parent_idx
 }
 
@@ -110,6 +111,7 @@ fn LayoutTree::link_before_idx(
     }
   }
   parent.child_count = parent.child_count + 1
+  parent.children_synced = false
 }
 
 ///|
@@ -141,6 +143,7 @@ fn LayoutTree::replace_in_place_idx(
   old_slot.parent = NO_NODE
   old_slot.prev_sibling = NO_NODE
   old_slot.next_sibling = NO_NODE
+  self.slots[parent_idx].children_synced = false
 }
 
 ///|
@@ -342,6 +345,7 @@ fn LayoutTree::apply_validated_children_idx(
   self.slots[p_idx].first_child = NO_NODE
   self.slots[p_idx].last_child = NO_NODE
   self.slots[p_idx].child_count = 0
+  self.slots[p_idx].children_synced = false
   // Link the validated sequence in order, detaching from any foreign parent.
   for i = 0; i < validated.length(); i = i + 1 {
     let c_idx = validated[i].index()
@@ -392,17 +396,48 @@ pub fn LayoutTree::set_children(
 }
 
 ///|
+/// Validates and applies `ReplaceAll` inside `bind_children`. Returns `true`
+/// iff every item in `new_items` is live, distinct, and acyclic (leaving the
+/// parent 1:1 synchronized with `new_items`).
+fn LayoutTree::apply_replace_all_patch(
+  self : LayoutTree,
+  p_idx : Int32,
+  new_items : Array[@geom.LayoutNodeId],
+) -> Bool {
+  let seen : Map[Int32, Unit] = Map([])
+  for child_id in new_items {
+    if !self.is_alive(child_id) {
+      return false
+    }
+    let c_idx = child_id.index()
+    if seen.contains(c_idx) {
+      return false
+    }
+    if self.would_create_cycle_idx(p_idx, c_idx) {
+      return false
+    }
+    seen.set(c_idx, ())
+  }
+  self.apply_validated_children_idx(p_idx, new_items)
+  true
+}
+
+///|
 /// Defensive fallback used by `bind_children` when an `RxList` contains
-/// invalid, stale, cyclic, or duplicate handles: filters to the first valid,
+/// invalid, stale, cyclic, or duplicate handles (or when the bound parent's
+/// child list was externally desynchronized): filters to the first valid,
 /// acyclic occurrence of each live node and synchronizes `parent_id`'s children
 /// without corrupting topology.
+///
+/// Returns `true` iff every element in `items` was retained without filtering
+/// (i.e., `parent_id`'s children are now in exact 1:1 sync with `items`).
 fn LayoutTree::sync_children_sanitized(
   self : LayoutTree,
   parent_id : @geom.LayoutNodeId,
   items : Array[@geom.LayoutNodeId],
-) -> Unit {
+) -> Bool {
   if !self.is_alive(parent_id) {
-    return
+    return false
   }
   let p_idx = parent_id.index()
   let filtered : Array[@geom.LayoutNodeId] = Array(capacity=items.length())
@@ -421,7 +456,9 @@ fn LayoutTree::sync_children_sanitized(
     seen.set(c_idx, ())
     filtered.push(child_id)
   }
+  let exact_sync = filtered.length() == items.length()
   self.apply_validated_children_idx(p_idx, filtered)
+  exact_sync
 }
 
 ///|
@@ -974,6 +1011,7 @@ fn LayoutTree::apply_clear_patch(self : LayoutTree, p_idx : Int32) -> Bool {
   self.slots[p_idx].first_child = NO_NODE
   self.slots[p_idx].last_child = NO_NODE
   self.slots[p_idx].child_count = 0
+  self.slots[p_idx].children_synced = false
   self.mark_descendant_dirty_idx(p_idx)
   true
 }
