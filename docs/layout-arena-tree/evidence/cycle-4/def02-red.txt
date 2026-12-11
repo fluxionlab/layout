@@ -1,0 +1,14 @@
+=== DEF-02 Red-First Reproduction (before fix) ===
+[fluxionlab/layout] test tree/engine_test.mbt:1591 ("DEF-02 repro 1 & 3: need_full_root_solve (sibling edit & viewport resize) preserves dirty RelayoutBoundary beneath clean cached intermediate container") failed: src/tree/engine_test.mbt:1667:3-1667:43@fluxionlab/layout FAILED: `0 != 1`
+diff:
+-0 +1
+[fluxionlab/layout] test tree/engine_test.mbt:1701 ("DEF-02 repro 2: nested RelayoutBoundary separated by clean cached mid solves inner_b once while direct child boundary also solves strictly once") failed: src/tree/engine_test.mbt:1770:3-1770:43@fluxionlab/layout FAILED: `0 != 1`
+diff:
+-0 +1
+[fluxionlab/layout] test tree/engine_test.mbt:1788 ("DEF-02 repro 4 & 3-level nested: high-DPI 1.5x/1.25x/None simultaneous outer translation of clean intermediates + dirty inner boundaries matches cold layout bit-for-bit") failed: src/tree/engine_test.mbt:1919:5-1919:40@fluxionlab/layout FAILED: `0 != 1`
+diff:
+-0 +1
+[fluxionlab/layout] test tree/engine_test.mbt:2033 ("DEF-02 repro 5 & same-frame hide clean mid: zoom-out root switch preserves dirty inner boundary, and hiding clean mid skips & cleans dirty inner boundary") failed: src/tree/engine_test.mbt:2083:3-2083:43@fluxionlab/layout FAILED: `0 != 1`
+diff:
+-0 +1
+Total tests: 30, passed: 26, failed: 4.

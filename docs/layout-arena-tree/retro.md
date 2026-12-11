@@ -267,3 +267,75 @@
 - **本轮用量**：无
 - **活动墙钟**：约 8 分钟
 - **下一步**：交由主 agent 派发 Cycle 3 验收者对 `M-02` 进行独立复验。
+
+---
+
+## Cycle 3 · 主 agent（核对 `M-02 Step 1` 交付并派发 Cycle 3 验收者）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已核对 `M-02 Step 1` 工作者交付完整（代码检查点 `6847c979d3621472dda0f50088a795539535d0eb` 与文档证据检查点 `92c3d34` 均已推送至 `origin/layout-arena-tree`，工作区干净，`M-02` 已标 `待审`，验收记录末尾已写「工作者提案」），现新起 Cycle 3 验收者在干净克隆上独立复验 `M-02` 与 `R-04`。
+- **上一轮预期核对**：无（本圈预期由 Cycle 3 独立验收者核对）。
+- **本轮预期与预计投入**：预计验收者在约 3–5 分钟内于干净克隆上完成 Cycle 3 独立复验并给出二元结论。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-arena-tree/layout-arena-tree-acceptance.md`、`docs/layout-arena-tree/evidence/cycle-3/`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待 Cycle 3 验收者返回结论。
+
+
+---
+
+## Cycle 3 · 验收者（`M-02 Step 1` 独立验收）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`不接受`（在代码检查点 `6847c979d3621472dda0f50088a795539535d0eb` 干净克隆上常规三后端 CI 门禁 `80/80` 与静态隔离全部通过，但对抗性审查检出范围内阻塞实现缺陷 `DEF-02`：当脏 `RelayoutBoundary` 与本帧重算祖先之间存在干净且命中 `LayoutCache` 的中间容器时，`need_full_root_solve` 清空 `dirty_roots` 与 Phase B 祖先支配过滤会静默永久丢弃下层边界重算与 `LayoutPatch` 提交，5/5 复现失败；`M-02` 恢复为 `开放`，`R-04` 保持 `开放`，`cycle` 推进至 `3/5`，`progress` 追加实测值 `2`，`next-step` 保持 `M-02 Step 1`）。
+- **上一轮预期核对**：
+  - 推进预期 1（Cycle 2 验收者：`src/tree/` 完整交付 `M-02` 增量布局引擎与 `MockStackSolver` 全维度测试并在干净克隆上 `bash scripts/ci.sh` 三后端全绿零警告、`.mbti` 零漂移）：**命中**（干净克隆 `6847c979d3621472dda0f50088a795539535d0eb` 运行 `bash scripts/ci.sh` 在 `native`/`js`/`wasm-gc` 均 `80/80` 通过、0 警告、`.mbti` 零漂移；证据：`docs/layout-arena-tree/evidence/cycle-3/acceptor-verify.txt`）。
+  - 推进预期 2（Cycle 2 验收者：静态隔离门禁全通过、对抗性审查无阻塞实现缺陷、`M-02` 标为 `已完成` 并退休 `R-04`，`remaining-milestones` 降至 `1`）：**未命中**（静态隔离、零 `extern`、4 包依赖边界与 `.deps/delta` 零改动全部通过，但对抗性审查在 `src/tree/engine.mbt` 复现 5/5 阻塞实现缺陷 `DEF-02`，违反 `REQ-05`/`REQ-07` 与 `R-04` 退休条件；证据：`docs/layout-arena-tree/evidence/cycle-3/acceptor-verify.txt`）。
+  - 投入预期（预计工作者 `5–8 分钟`、验收者 `3–5 分钟`）：工作者实测约 `8 分钟`、验收者实测约 `5 分钟`；因主要推进预期 2 未命中，按「可核对的预期」不判投入预期完全准确。
+  - 偏离核对：工作者与此前独立评审均无偏离记录。
+- **本轮预期与预计投入**：
+  - 推进预期 1：`DEF-02` 彻底闭合——留存先红证据，干净克隆上 5 组原复现场景、三层隔干净中间容器嵌套边界、直接子边界 `node_calls == 1`、`1.5x` 同帧外层平移 + 内层边界变更冷暖逐字段一致及同帧隐藏交互测试全部通过，且无新增阻塞实现缺陷；
+  - 推进预期 2：`M-02` 全部门禁（`bash scripts/ci.sh` 三后端零警告全绿、`.mbti` 零漂移、零 `extern`、路径隔离、`.deps/delta` 零改动）通过，`M-02` 标为 `已完成` 并退休 `R-04`（`remaining-milestones` 降至 `1`）；
+  - 预计投入：工作者续用修复与补测约 `3–5 分钟`，Cycle 4 验收者干净克隆复验约 `2.5–4 分钟`。
+- **偏离说明**：无。
+- **证据位置**：
+  - `docs/layout-arena-tree/evidence/cycle-3/acceptor-verify.txt`
+  - `docs/layout-arena-tree/layout-arena-tree-acceptance.md`
+  - `docs/layout-arena-tree/layout-arena-tree.md`（状态头 `cycle: 3/5`、`progress: 3, 3, 2, 2`、`M-02` 恢复 `开放`）
+- **本轮用量**：无
+- **活动墙钟**：约 5 分钟
+- **下一步**：主 agent 按 `不接受`（同一步 `M-02 Step 1`）续用同一工作者，转述验收记录「未闭合缺陷（`DEF-02`）」与「下一步要达成的结果」修复并补测后再行 Cycle 4 验收。
+
+---
+
+## Cycle 4 · 主 agent（处理 Cycle 3 不接受结论并续用工作者修复 `DEF-02`）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：Cycle 3 验收结论为 `不接受`（检出范围内阻塞实现缺陷 `DEF-02`：祖先重算经干净缓存中间容器时静默丢弃下层脏 `RelayoutBoundary`，`M-02` 恢复为 `开放`，`cycle: 3/5`）；现按「派发一步」规则第 1 次续用同一 `M-02 Step 1` 工作者，转述验收记录「未闭合缺陷（`DEF-02`）」与「下一步要达成的结果」。
+- **上一轮预期核对**：Cycle 3 验收者实测精准复现 `DEF-02`（5/5 复现失败，`M-02` 推进预期未命中，按规程进入同一步续用修复）。
+- **本轮预期与预计投入**：沿用验收记录写入的 Cycle 4 预期（工作者续用约 3–5 分钟先红后绿闭合 `DEF-02`、补齐同类场景测试、推送检查点并将 `M-02` 重新标为 `待审`）。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-arena-tree/layout-arena-tree-acceptance.md`、`docs/layout-arena-tree/evidence/cycle-3/acceptor-verify.txt`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待续用的 `M-02 Step 1` 工作者完成修复并返回。
+
+---
+
+## Cycle 4 · 工作者（续做 `M-02 Step 1`：修复 `DEF-02`）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已按先红后绿流程闭合 `DEF-02`——先在 `src/tree/engine_test.mbt` 建立覆盖全部 5 组原 `DEF-02` 复现场景、三层隔干净中间容器嵌套（`b1 -> mid1 -> b2 -> mid2 -> b3`）、直接子边界 `node_calls == 1`、`1.5x`/`1.25x`/`None` 外层平移 + 内层边界变更冷暖逐字段一致及同帧隐藏干净中间容器的 4 组测试并确认修前 `4/4` 先红，再将 `src/tree/engine.mbt` 中 `need_full_root_solve` 与 `dirty_roots` 统一重构为按深度升序（由浅入深）求解并基于 `last_solved_frame` 精确去重、`NodeSlot.last_committed_frame` 保证每节点单帧至多一次 `Upsert` 且通过 `compute_parent_origin_idx` 以自顶向下 IEEE-754 加法顺序计算精确父原点；`bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端全部 `84/84` 通过且零警告、`.mbti` 零漂移、零 `extern` 与路径隔离全通过，已将 `M-02` 重新标为 `待审` 并提交推送检查点交 Cycle 4 验收者独立复验。
+- **上一轮预期核对**：本角色为工作者，不作最终判定（对照 Cycle 4 预期已完成先红复现、根因闭合与三后端全量门禁自检，交由 Cycle 4 验收者干净克隆独立判定）。
+- **本轮预期与预计投入**：已于「工作者提案」建议验收通过 `M-02` 并退休 `R-04` 后进入 `M-03 Step 1`。
+- **偏离说明**：无。
+- **证据位置**：
+  - 修复检查点提交：`7f1aec3d39037d5c8473e6e2a8d65182ed154e25`
+  - `docs/layout-arena-tree/evidence/cycle-4/def02-red.txt`
+  - `docs/layout-arena-tree/evidence/cycle-4/ci.txt`
+  - `docs/layout-arena-tree/evidence/cycle-4/isolation-check.txt`
+  - `docs/layout-arena-tree/layout-arena-tree-acceptance.md`（「工作者提案」段）
+- **本轮用量**：无
+- **活动墙钟**：约 3.5 分钟
+- **下一步**：交由主 agent 派发 Cycle 4 验收者在干净克隆上复验 `DEF-02` 与 `M-02`。

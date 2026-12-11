@@ -1,0 +1,50 @@
+=== extern check ===
+PASS: zero extern in src/tree
+=== path isolation check (ec7f8eb..HEAD) ===
+docs/layout-arena-tree/evidence/cycle-1/acceptor-verify.txt
+docs/layout-arena-tree/evidence/cycle-1/ci.txt
+docs/layout-arena-tree/evidence/cycle-1/isolation-check.txt
+docs/layout-arena-tree/evidence/cycle-2/acceptor-verify.txt
+docs/layout-arena-tree/evidence/cycle-2/ci.txt
+docs/layout-arena-tree/evidence/cycle-2/def01-red.txt
+docs/layout-arena-tree/evidence/cycle-2/isolation-check.txt
+docs/layout-arena-tree/evidence/cycle-3/ci.txt
+docs/layout-arena-tree/evidence/cycle-3/isolation-check.txt
+docs/layout-arena-tree/evidence/d0/baseline-ci.txt
+docs/layout-arena-tree/evidence/d0/d0-invariants.txt
+docs/layout-arena-tree/evidence/d0/delta-moonbit-probe.txt
+docs/layout-arena-tree/evidence/d0/review-d0-verify.txt
+docs/layout-arena-tree/evidence/d0/verify_d0_invariants.mjs
+docs/layout-arena-tree/evidence/d1/d1-reverify.txt
+docs/layout-arena-tree/evidence/d1/verify_d1_invariants.mjs
+docs/layout-arena-tree/evidence/snapshots/design-d1/layout-arena-tree-review.md
+docs/layout-arena-tree/evidence/snapshots/design-d1/layout-arena-tree.md
+docs/layout-arena-tree/layout-arena-tree-acceptance.md
+docs/layout-arena-tree/layout-arena-tree-review.md
+docs/layout-arena-tree/layout-arena-tree-task.md
+docs/layout-arena-tree/layout-arena-tree.md
+docs/layout-arena-tree/retro.md
+src/tree/diagnostics.mbt
+src/tree/engine.mbt
+src/tree/engine_test.mbt
+src/tree/engine_wbtest.mbt
+src/tree/layout_cache.mbt
+src/tree/moon.pkg
+src/tree/pkg.generated.mbti
+src/tree/reactive.mbt
+src/tree/slot.mbt
+src/tree/solver.mbt
+src/tree/topology.mbt
+src/tree/tree.mbt
+src/tree/tree_test.mbt
+src/tree/tree_wbtest.mbt
+PASS: all paths strictly within src/tree/ and docs/layout-arena-tree/
+=== src/tree/moon.pkg ===
+import {
+  "fluxionlab/delta",
+  "fluxionlab/layout/geom",
+  "fluxionlab/layout/style",
+  "fluxionlab/layout/text",
+}
+=== .deps/delta status ===
+PASS: .deps/delta clean

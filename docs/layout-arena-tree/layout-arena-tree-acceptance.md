@@ -2,75 +2,85 @@
 
 ## 未闭合缺陷
 
-无（`M-01` 已于 Cycle 2 验收通过并标记为 `已完成`，`DEF-01` 已在提交 `04345415addc4a4fef6e68b8ee0011d10d4f846e` 闭合且 `R-03` 已退休；当前进入 `M-02`，无未闭合阻塞缺陷）。
+### `DEF-02`（阻塞 · 范围内）：祖先重算（`need_full_root_solve` 或外层 `RelayoutBoundary` 支配）在经过干净缓存中间容器时静默丢弃下层脏 `RelayoutBoundary`
+
+- **现象**：当已入队 `dirty_roots` 的脏 `RelayoutBoundary` 节点 `b` 与本帧重算的祖先（`root_id` 或外层 `RelayoutBoundary` `outer_b`）之间存在至少一层干净且命中 `LayoutCache` 的中间容器 `mid` 时，`compute_incremental` 会静默跳过并永久丢失 `b` 子树的重排、文本测量与 `LayoutPatch::Upsert`（且因 `dirty_roots` 已被清空，`b` 残留在脏态却不再于后续帧求解）。5 组独立对抗复现全部失败（`5/5`）：
+  1. `root` 侧兄弟样式变更（`need_full_root_solve`）与 `mid` 下 `RelayoutBoundary` 文本变更同帧并发；
+  2. 嵌套 `RelayoutBoundary`（`outer_b -> mid -> inner_b -> leaf`）同时标脏（Phase B 祖先支配误跳过 `inner_b`）；
+  3. 根视口尺寸变更（`root_input_changed` 触发 `need_full_root_solve`）且干净 `mid` 接收相同 `LayoutInput` 命中缓存；
+  4. `1.5x` 高分屏下同帧平移干净 `mid` 并修改 `mid` 内 `RelayoutBoundary` 文本；
+  5. 切根放大（`sub_root -> outer`，`root_changed` 触发 `need_full_root_solve` 且 `sub_root` 命中缓存）同时 `sub_root` 内 `RelayoutBoundary` 标脏。
+- **阻塞判断与依据**：**阻塞（范围内）**。依据（概念 8）：直接违反核心目标 2、`REQ-05`（`RelayoutBoundary` 截断与 `dirty_roots` 祖先支配队列正确性）、`REQ-07`（增量结果与冷排几何一致及退役 `ShapedTextId` 释放）以及 `M-02` 完成条件与 `R-04` 退休条件，且由本任务 `M-02` 新建产品代码 `src/tree/engine.mbt` 引入。
+- **当前失败证据**：
+  - 独立干净克隆（提交 `6847c979d3621472dda0f50088a795539535d0eb`）5/5 失败输出：`docs/layout-arena-tree/evidence/cycle-3/acceptor-verify.txt`（第 6 节：`repro 1` `0 != 1`、`repro 2` `1 != 2`、`repro 3` `0 != 1`、`repro 4` `0 != 1`、`repro 5` `0 != 1`）；
+  - 源码位置：`src/tree/engine.mbt#L422-L430`（`need_full_root_solve` 直接清空 `dirty_roots`）与 `src/tree/engine.mbt#L470-L489`（Phase B 仅凭祖先在 `dirty_roots` 无条件支配跳过下层边界）。
 
 ## 根因与范围
 
-- **Cycle 2 复验结论（`M-01` `接受`）**：
-  - 在最后代码提交 `04345415addc4a4fef6e68b8ee0011d10d4f846e` 的独立干净克隆上，一次性运行 `M-01` 全部门禁：`bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端全部 `68/68` 通过、零警告、`.mbti` 零漂移；`src/tree/` 零 `extern`；`git diff --name-only ec7f8eb..04345415addc4a4fef6e68b8ee0011d10d4f846e` 严格限于 `src/tree/` 与 `docs/layout-arena-tree/`；`src/tree/moon.pkg` 仅依赖 `fluxionlab/delta` / `geom` / `style` / `text`；`.deps/delta` 零改动。
-  - 核实先红证据 `docs/layout-arena-tree/evidence/cycle-2/def01-red.txt`（修前 3 组 `DEF-01` 测试均失败）与修后三后端全绿；额外在临时干净克隆上运行 6 组独立对抗探针（`RxList` 内 ABA 槽位复用、`QueueScheduler` 延迟前卸载未挂载节点、外部同长度 `append_child` 重排、`QueueScheduler` 并发跨父偷取、`RxList` 提前 `dispose` 与重入 ABA `bind_style`），在 `native` / `js` / `wasm-gc` 全部 `15/15` 通过。
-  - 完整核验证据见 `docs/layout-arena-tree/evidence/cycle-2/acceptor-verify.txt`；`DEF-01` 闭合、`R-03` 退休、`M-01` 标为 `已完成`，无新阻塞缺陷。
+- **Cycle 3 常规门禁复验结果**：在提交 `6847c979d3621472dda0f50088a795539535d0eb` 的独立干净克隆上，`bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端全部 `80/80` 通过、零警告、`.mbti` 零漂移；`src/tree/` 零 `extern`；`git diff --name-only ec7f8eb..6847c979d3621472dda0f50088a795539535d0eb` 严格限于 `src/tree/` 与 `docs/layout-arena-tree/`；`src/tree/moon.pkg` 仅依赖 `fluxionlab/delta` / `geom` / `style` / `text`；`.deps/delta` 零改动；额外非回归探针（等值短路、1,000+ 节点 `RxList` 边界内 `swap`/`splice`、隐藏节点无重复 `Remove`、`None` 平移后切 `1.5x`、放大切根、`text -> clear_text -> set_text`）全部通过。完整输出见 `docs/layout-arena-tree/evidence/cycle-3/acceptor-verify.txt`。
+- **`DEF-02` 根因机制与模块**：`状态模型缺维度` · `src/tree`。
+  - 根因：`engine.mbt` 把「祖先节点进入本帧求解」等同于「祖先的求解一定会穿透访问并重算下层已标脏的 `RelayoutBoundary` `b`」。但 `RelayoutBoundary` 截断脏传播的设计本意正是让 `b` 与祖先之间的中间容器 `mid` 保持干净并保留 `LayoutCache`；当祖先求解在 `mid` 处合法命中 `LayoutCache` 短路时，递归不会触达 `b`，而 `clear_dirty_roots_queue()` 或 Phase B 祖先支配过滤已提前丢弃了 `b`。
+- **能否在任务基线上复现**：否（基线 `ec7f8eb` 不存在 `src/tree/`）。
+- **逃逸证明**：在修复前提交 `6847c979d3621472dda0f50088a795539535d0eb` 的干净克隆上执行工作者声称通过的 `bash scripts/ci.sh`（80/80 全绿），未暴露任何失败；原因是现有 `src/tree/engine_test.mbt` 中嵌套边界测试将 `inner_b` 直接挂在 `outer_b` 下（无干净中间容器 `mid`），且缺少「`need_full_root_solve`（兄弟变更 / 视口变更 / 放大切根）× 干净缓存中间容器 × 下层脏 `RelayoutBoundary`」与「高分屏下同帧外层平移干净 `mid` + 内层 `RelayoutBoundary` 变脏」的用例（**没有相关测试**）。
+- **逃逸类别与补救**：**B 用例不足**。补救：先建立覆盖全部 5 组原复现场景、三层嵌套边界隔干净中间容器（`b1 -> mid1 -> b2 -> mid2 -> b3`）、直接子边界不重复求解（`node_calls == 1`）、同帧隐藏干净 `mid` 不求解已隐藏下层边界、以及高分屏 `1.5x` 外层平移干净 `mid` + 内层边界变更与冷排逐字段一致性的先红测试并留存先红证据，再在 `src/tree/` 闭合根因。
+- **同类普查**：核查 `src/tree/engine.mbt` 中全部消费、过滤或丢弃 `dirty_roots` 与提交多根结果的路径：
+  1. `need_full_root_solve` 分支（`root_changed` / `root_input_changed` / 根自身或后代标脏）：清空或接管 `dirty_roots` 时均不得丢失被干净缓存中间容器隔开的可见下层脏边界；
+  2. `dirty_roots` 祖先支配过滤（Phase A 提升 + Phase B 支配跳过）：不得仅因某严格祖先在队列中就提前跳过被干净中间容器隔开的下层边界；同时当祖先求解确实穿透并求解了下层边界（如直接子边界或 `mid` 未命中缓存）时，下层边界仍须保证整帧只求解一次；
+  3. 提交与累积原点刷新阶段（`commit_subtree_idx` 及 `solved_roots` 提交）：当祖先同帧平移了干净中间容器且下层 `RelayoutBoundary` 同帧被求解时，下层边界及其后代须基于平移后的最新累积父原点计算 `scale_factor` 对齐帧（与冷排逐字段一致），且不得重复发射 `Upsert`；
+  4. 同帧隐藏交互：若中间容器在同帧变为 `Display::None` 或脱离当前 `root_id`，已被隐藏的下层边界不得继续被求解或提交。
+- **复现判断**：`DEF-02` 为当前里程碑 `M-02` 首张缺陷卡片（前序 `DEF-01` 属已完成里程碑 `M-01` 的 `bind_children` 脱节路径），不构成 `M-02` 内同一「机制·模块」复现。
 
 ## 下一步要达成的结果
 
-- **所属里程碑与步**：`M-02 Step 1`（`RelayoutBoundary` 局部重排、多槽位 `LayoutCache`、开放 `ChildSolver` 分派与保序 `LayoutPatch` 提交引擎；退休 `R-04`）。
+- **所属里程碑与步**：`M-02 Step 1`（续做同一步：闭合 `DEF-02` 并补全同类场景测试；`M-02` 当前恢复为 `开放`，`R-04` 保持 `开放`）。
 - **要成立的不变量**：
-  1. **`RelayoutBoundary` 截断、自身/后代变脏分离与 `dirty_roots` 祖先支配去重（`REQ-05`、`D-04`）**：
-     - 严格区分自身样式变脏与后代/文本变脏：边界自身样式变化不得在自身截断，必须向父容器传播；非 `RelayoutBoundary` 节点变化必须继续向上传播至最近合法边界或根节点；
-     - 1,000+ 节点树中位于 `RelayoutBoundary` 内部的单个文本或样式 `Atom` 变更，增量重排仅访问局部边界子树，满足 `stats.visited_nodes < 20`；
-     - 静态无变更帧重跑满足 `stats.visited_nodes == 0` 且 `patches.length() == 0`；
-     - 嵌套 `RelayoutBoundary` 同时标脏时，外层祖先边界支配并跳过下层冗余边界，避免对同一子树重复求解；候选项若在入队后丧失边界资格（或处于 `Display::None` 祖先 / 游离孤子树下），须安全提升或跳过，不残留陈旧缓存。
-  2. **多槽位 `LayoutCache`、集中式 `Display::None` 清理、叶节点文本缓存与开放 `ChildSolver` 分派（`REQ-06`、`D-05`）**：
-     - 公开 `RunMode` / `SizingMode` / `LayoutInput` / `LayoutOutput`（无 `NaN`、满足 `Eq + Hash`）/ `SolverStats` / `ComputeResult` / `pub(open) trait ChildSolver` / `LayoutContext`，不引入对 `flex`/`grid` 的任何依赖；
-     - `ComputeSize` 探测与 `PerformLayout` 终排命中节点级多槽位 `LayoutCache` 并正确累加 `stats.layout_cache_hits`，且 `ComputeSize` 不污染已提交外框与 `RelayoutBoundary` 基准输入；
-     - `Display::None` 节点零尺寸短路（不调用 `ChildSolver` 与 `TextMeasurer`）；即使容器求解器跳过 `Display::None` 直接子节点，原已提交子树也必须被集中隐藏清理（发射 `Remove`、释放采纳 `ShapedTextId` 并清空其 `LayoutCache`）；`Display::None -> Flex` 恢复后不得命中陈旧缓存，必须重算并重新发射 `Upsert` 与有效 `ShapedTextId`；
-     - 文本叶节点经 `@text.MeasureCache` 测量（`stats.text_measure_calls` 精确反映真实未命中测量次数）并在 `PerformLayout` 采纳 `ShapedTextId`；文本叶转为容器（追加子节点）或 `clear_text` 后的 `PerformLayout` 必须释放旧采纳 `ShapedTextId`，且同帧探测淘汰后被终排采纳的 `ShapedTextId` 不得早释。
-  3. **保序增量 `LayoutPatch` 提交、隐藏/切根清理、高分屏 `scale_factor` 对齐与退役塑形排空（`REQ-07`、`REQ-08`、`D-06`）**：
-     - 游离已提交节点、将可见已提交节点重挂入已隐藏 `Display::None` 容器、以及切换 `root_id` 导致旧根子树不可见时，均须发射对应 `Remove`、清空 `LayoutCache` 并释放采纳 `ShapedTextId`（ABA 槽位复用安全，不得误隐藏新节点）；
-     - 同帧内瞬态创建并移除的节点自动抵消、零 Patch 输出；同帧删除旧节点后复用槽位创建新节点及任意混合变更帧，输出必须严格满足全部 `LayoutPatch::Remove` 排在全部 `LayoutPatch::Upsert` 之前；仅对最终（对齐后）`LayoutFrame` 相对上一提交帧发生实质变化的节点发射 `Upsert`；
-     - 可选 `scale_factor : Double?` 经正有限规范化（`None`/`NaN`/`±Inf`/`<= 0.0` 一律归一为 `None`）；`1.25x` / `1.5x` / `2.0x` 下相邻兄弟累积边缘像素对齐无裂缝；跨帧切换 `scale_factor`（`None <-> Some(sf)`、`Some(1.0) -> Some(1.5)`、`Some(NaN)`）与同 `scale_factor` 下干净缓存子节点发生位置平移时，均须刷新 `committed_frame` 且与全树冷排逐字段一致，同时保持零冗余 `ChildSolver`/`TextMeasurer` 调用；
-     - `compute_incremental` 末尾自动排空并回调 `measurer.release(id)` 释放全部退役 `ShapedTextId`；嵌套 `OwnerScope` 提前手动 `remove_node` 与 `scope.dispose()` 混合路径下（配合独立排空）严格达成 `tree.diagnostics().is_clean()`、`rt.diagnostics().is_clean()` 与 `measurer.active_shaped_count() == 0` 三重归零。
-  4. **强隔离、零 `extern` 与既有 `M-01` 不变量不得退化（`REQ-09`）**：
-     - 所有新增与修改严格限定在 `src/tree/` 与 `docs/layout-arena-tree/`；`src/tree/moon.pkg` 仅依赖 `fluxionlab/delta` / `geom` / `style` / `text`；`src/tree/` 零 `extern`；经 `bash scripts/update-mbti.sh` 同步 `src/tree/pkg.generated.mbti`；`M-01` 既有全部测试零退化。
+  1. **不丢弃任何可见脏 `RelayoutBoundary`**：无论本帧是 `need_full_root_solve`（兄弟样式/拓扑变更、视口 `root_input` 变更、放大切根 `root_changed` 等）还是外层 `RelayoutBoundary` 触发局部重排，也无论祖先与下层脏 `RelayoutBoundary` 之间隔着 `0`、`1` 还是多层干净且命中 `LayoutCache` 的中间容器，所有处于当前可见树内的脏 `RelayoutBoundary` 都必须在本帧完成求解、文本重测、旧 `ShapedTextId` 退役释放与 `LayoutPatch::Upsert` 提交，且帧末不再残留未清脏态。
+  2. **不重复求解、不重复发射 `Upsert`、保持局部复杂度**：
+     - 当祖先求解已经穿透并求解了某下层 `RelayoutBoundary`（例如直接子边界或中间容器未命中缓存），该下层边界本帧 `ChildSolver` / `compute_node` 求解次数必须严格为 `1`（不得重复求解）；
+     - 1,000+ 节点树单边界编辑 `stats.visited_nodes < 20`、静态重跑 `visited_nodes == 0 && patches.length() == 0`、干净缓存中间容器命中 `LayoutCache` 零冗余重算等既有 `REQ-05` / `REQ-06` 不变量必须继续严格成立；
+     - 任意同帧组合下，输出仍严格满足全部 `Remove` 先于全部 `Upsert`，且单个节点一帧至多发射一次 `Upsert`。
+  3. **高分屏平移 + 内部边界变更冷暖逐字段一致**：在 `scale_factor`（含 `1.5x` / `1.25x` / `None`）下，当外层祖先同帧平移了干净中间容器且该容器内部存在同帧标脏的 `RelayoutBoundary`（含多层嵌套 `b1 -> mid1 -> b2 -> mid2 -> b3`）时，全部节点的最终 `committed_frame` 必须与全新冷排结果逐字段一致。
+  4. **同帧隐藏与失格安全**：当中间容器在同帧转为 `Display::None` 或脱离 `root_id` 时，原本入队的下层 `RelayoutBoundary` 必须被正确隐藏清理且不得被求解或重新提交；当 `RelayoutBoundary` 入队后丧失边界资格时，向上提升与同类支配关系仍保持一致。
+  5. **强隔离与零泄漏不得退化**：全部修改限于 `src/tree/` 与 `docs/layout-arena-tree/`，零 `extern`，`.mbti` 零漂移，`.deps/delta` 零改动，全部测试达成 `tree.diagnostics().is_clean()`、`rt.diagnostics().is_clean()` 与 `VirtualTextMeasurer::assert_clean()` 三重归零。
 - **输入范围**：
-  - 使用包内测试桩 `MockStackSolver` 与 `@text.VirtualTextMeasurer` 覆盖：`M-02` 全部完成条件（1,000+ 节点树单点 `Atom` 修改 `visited_nodes < 20`、静态重跑 `0`、嵌套边界支配、非边界与边界自身样式变更传播、两趟 `ComputeSize`/`PerformLayout` `LayoutCache` 命中、`Display::None` 隐藏与恢复、已提交节点重挂入隐藏容器、切根清理、同帧瞬态增删抵消、同帧删后复用 ABA、`Remove` 先于 `Upsert`、`1.25x`/`1.5x`/`2.0x` 跨帧切换与位移重对齐同冷排逐字段比对、同帧探测淘汰后采纳零早释、文本叶转容器/`clear_text` 释放、以及嵌套 `OwnerScope` 混合销毁三重归零压测）。
+  - 覆盖全部 5 组 `DEF-02` 复现场景（`need_full_root_solve` 兄弟变更、`outer_b -> mid -> inner_b` 嵌套支配、视口 `root_input` 变更、`1.5x` 外层平移干净 `mid` + 内层边界变更、放大切根 `sub_root -> outer`）以及三层嵌套隔干净中间容器（`b1 -> mid1 -> b2 -> mid2 -> b3`）、直接子边界（0 层中间容器，断言 `node_calls == 1`）、同帧将干净 `mid` 切为 `Display::None` 场景。
 - **判定标准与完成条件**：
-  - 上述全维度测试在 `native` / `js` / `wasm-gc` 三后端经 `bash scripts/ci.sh` 100% 通过、零警告、`.mbti` 零漂移；
-  - 静态隔离门禁（零 `extern`、仅改动 `src/tree/` 与 `docs/layout-arena-tree/`、`.deps/delta` 零改动）全部通过；
-  - 提交并推送检查点至 `origin layout-arena-tree`，更新「工作者提案」并将 `M-02` 标为 `待审`。
-- **下一圈（Cycle 3）可二元判定的预期**：
-  1. **推进预期 1**：`src/tree/` 完整交付 `M-02` 增量布局引擎与 `MockStackSolver` 全维度测试（1,000+ 节点边界内编辑 `visited_nodes < 20`、静态重跑 `0`、缓存命中、`Display::None`/隐藏重挂/切根清理、保序 `Remove`-先于-`Upsert`、`scale_factor` 全路径冷暖一致与三重归零），在干净克隆上 `bash scripts/ci.sh` 三后端全绿零警告、`.mbti` 零漂移。
-  2. **推进预期 2**：静态隔离门禁（零 `extern`、路径隔离、4 包依赖边界、`.deps/delta` 零改动）全部通过，对抗性审查无阻塞实现缺陷，`M-02` 标为 `已完成` 并退休 `R-04`（`remaining-milestones` 降至 `1`）。
-  3. **预计投入**：工作者实现与测试约 `5–8 分钟`，Cycle 3 验收者干净克隆复验约 `3–5 分钟`。
+  - 按先红后绿流程：先建立上述复现测试在修前代码上确认失败并留存先红证据至 `docs/layout-arena-tree/evidence/cycle-4/def02-red.txt`；
+  - 修复后 `bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端 100% 通过、零警告、`.mbti` 零漂移；
+  - 静态隔离门禁（零 `extern`、路径隔离、4 包依赖边界、`.deps/delta` 零改动）全部通过；
+  - 提交并推送修复检查点至 `origin layout-arena-tree`，更新「工作者提案」并将 `M-02` 重新标为 `待审`。
+- **下一圈（Cycle 4）可二元判定的预期**：
+  1. **推进预期 1**：`DEF-02` 彻底闭合——留存先红证据，干净克隆上 5 组原复现场景、三层隔干净中间容器嵌套边界、直接子边界 `node_calls == 1`、`1.5x` 同帧外层平移 + 内层边界变更冷暖逐字段一致及同帧隐藏交互测试全部通过，且无新增阻塞实现缺陷。
+  2. **推进预期 2**：`M-02` 全部门禁（`bash scripts/ci.sh` 三后端零警告全绿、`.mbti` 零漂移、零 `extern`、路径隔离、`.deps/delta` 零改动）通过，`M-02` 标为 `已完成` 并退休 `R-04`（`remaining-milestones` 降至 `1`）。
+  3. **预计投入**：工作者续用修复与补测约 `3–5 分钟`，Cycle 4 验收者干净克隆复验约 `2.5–4 分钟`。
 
 ## 门禁
 
-- **当前应红（尚未实现，完成后必绿）**：`M-02` `RelayoutBoundary` 1,000+ 节点复杂度、多槽位 `LayoutCache`、开放 `ChildSolver`、`Display::None` 清理、高分屏 `scale_factor` 重对齐与保序 `LayoutPatch` 提交测试套件。
-- **完成应绿（`M-02` 标 `待审` 时须全绿）**：
+- **当前应红（修复后必绿）**：`DEF-02` 5 组复现场景（祖先重算经干净缓存中间容器跳过下层脏 `RelayoutBoundary`）及三层嵌套 / `1.5x` 外层平移并发冷暖一致测试。
+- **完成应绿（`M-02` 重标 `待审` 时须全绿）**：
   ```bash
   bash scripts/ci.sh
   ! grep -rnE '\bextern\b' src/tree
   git diff --name-only ec7f8eb..HEAD | grep -vE '^(src/tree/|docs/layout-arena-tree/)' && exit 1 || true
   ```
-- **不得退化**：基线 `54/54` 测试与 `M-01` 既有 `14/14` 测试（共 `68/68`）在 `native` / `js` / `wasm-gc` 三后端全部通过，`.deps/delta` 零改动。
+- **不得退化**：既有 `80/80` 测试（基线 `54` + `M-01` `14` + `M-02` 已有 `12`）在 `native` / `js` / `wasm-gc` 三后端全部通过，`.deps/delta` 零改动。
 
 ## 工作者提案
 
-- **本步做了什么（`M-02 Step 1`，代码检查点提交 `6847c979d3621472dda0f50088a795539535d0eb`）**：
-  1. **节点级多槽位 `LayoutCache` 与 NaN-free 约束协议（`src/tree/layout_cache.mbt`）**：实现 `RunMode`（`ComputeSize`/`PerformLayout`）、`SizingMode`（`ContentSize`/`InherentSize`）、经非负/有限规范化保证无 `NaN` 且满足 `Eq + Hash` 的 `LayoutInput` 与 `LayoutOutput`，以及每节点 `1` 个 `PerformLayout` 终排槽 + 最多 `9` 个 LRU `ComputeSize` 探测槽的 `LayoutCache`（`ComputeSize` 可复用同参数 `final_entry`，`PerformLayout` 永不误命中 `ComputeSize` 探测槽）。
-  2. **开放递归 `ChildSolver` 分派、集中 `Display::None` 与叶节点 `MeasureCache` 测量（`src/tree/solver.mbt`）**：公开 `SolverStats`、`ComputeResult`、`pub(open) trait ChildSolver` 与栈期零循环引用的 `LayoutContext`（`style`/侵入式子迭代/`measure_text`/`compute_child`/`set_child_position`/`set_node_edges`）；`ComputeSize` 模式下自动守卫 `set_child_position`/`set_node_edges` 与提交态字段防污染（`N-01`）；在 `tree` 层集中处理 `Display::None` 零尺寸短路与容器后扫描子树隐藏清理（即使容器求解器跳过 `Display::None` 子项亦零残留）、叶节点盒模型 `padding`/`border`/可用空间解析与 `@text.MeasureCache` 测量/采纳（按 `cache_misses` 精确累加 `stats.text_measure_calls`），并在文本叶转容器或 `clear_text` 后的 `PerformLayout` 调用 `clear_all()` 释放旧采纳 `ShapedTextId`（`B-03(2)`）。
-  3. **`RelayoutBoundary` 局部重排、`dirty_roots` 祖先支配队列与保序高分屏 `compute_incremental` 引擎（`src/tree/engine.mbt`、`src/tree/slot.mbt`、`src/tree/tree.mbt`、`src/tree/topology.mbt`）**：
-     - 严格分离自身样式变脏（不截断）与后代/文本变脏（在 `RelayoutBoundary` 截断并去重入队 `dirty_roots`），并引入 `dirty_propagated_epoch` 防止自定义求解器跳过子树后跨帧漏传播；`dirty_roots` 消费前完成可达性/可见性校验、失格边界向上提升并清理提升路径 `LayoutCache`（`N-04`）及祖先支配过滤；
-     - `hide_subtree_except_idx` 迭代清空隐藏子树全部 `LayoutCache`、脏位、提交框与 `MeasureCache`（`B-02(1)`），支持切根清理（对子孙切根跳过新根分支避免冗余 `Remove+Upsert`，`B-02(3)`/`N-06`）与带代数 `detached_committed` 可见性含 `Display::None` 祖先检查（`B-02(2)`/`N-03`）；
-     - `scale_factor` 经 `@geom.try_positive_finite` 规范化，跨帧切换在干净缓存树上强制全树重对齐（零冗余 `ChildSolver`/`TextMeasurer` 调用，`B-01`），同 `scale_factor` 帧按子节点 `last_parent_origin != child_origin` 局部轻量重对齐平移的干净子树（`N-06`）；
-     - 同帧瞬态增删自动抵消、同帧删后槽位复用 ABA 安全、严格保证全部 `Remove` 排在全部 `Upsert` 之前，并在 `compute_incremental` 末尾延迟排空 `MeasureCache` 待退役账本回调 `measurer.release(id)`（保留同帧先淘汰后采纳的 `retain` 撤销保护，`B-03(1)`）。
-  4. **全维度黑盒/白盒测试与 `.mbti` 同步（`src/tree/engine_test.mbt`、`src/tree/engine_wbtest.mbt`、`src/tree/pkg.generated.mbti`）**：使用包内轻量 `MockStackSolver`、自定义 `ReusingProbeMeasurer` / `EvictingProbeSolver` 与 `@text.VirtualTextMeasurer` 新增 12 组测试（`src/tree` 共 `26` 组、全仓共 `80` 组），覆盖 1,101 节点单 `Atom` 编辑 `visited_nodes < 20`、静态重跑 `0`、嵌套边界支配与 `AlignItems::Baseline` 排除、两趟 `LayoutCache` 命中、`Display::None` 隐藏/恢复/隐藏容器重挂/切根、同帧增删抵消与槽位复用 ABA 保序、`1.25x`/`1.5x`/`2.0x` 跨帧切换与平移冷暖逐字段一致、探测淘汰后采纳零早释与文本叶转容器/`clear_text` 释放、嵌套 `OwnerScope` 混合销毁三重归零压测、以及白盒 `LayoutCache` LRU / `N-01` / `N-03` / `N-04` / 跨帧跳过子树重传播测试。
-- **实际投入**：约 `8 分钟`（纯本地内存执行，付费验证用量 `0 美元`）。
+- **本步做了什么（续做 `M-02 Step 1` 闭合 `DEF-02`，修复检查点提交 `7f1aec3d39037d5c8473e6e2a8d65182ed154e25`）**：
+  1. **先红复现（`docs/layout-arena-tree/evidence/cycle-4/def02-red.txt`）**：在修前代码上于 `src/tree/engine_test.mbt` 新增 4 组完整复现与同类扩展测试，覆盖全部 5 组原 `DEF-02` 复现场景（`need_full_root_solve` 兄弟样式变更、`outer_b -> mid -> inner_b` 嵌套支配、视口 `root_input` 变更、`1.5x`/`1.25x`/`None` 外层平移干净中间容器 + 内层边界变更、放大切根 `sub_root -> outer`）、三层隔干净中间容器嵌套（`b1 -> mid1 -> b2 -> mid2 -> b3`）、直接子边界严格 `node_calls == 1`、单帧无重复 `Upsert` 断言以及同帧隐藏干净中间容器交互，确认全部 4 组新测试在修前均以 `0 != 1` 失败（先红）。
+  2. **根因结构性修复（`src/tree/slot.mbt`、`src/tree/engine.mbt`）**：
+     - 统一合并 `need_full_root_solve` 与 `dirty_roots` 为单一的**由浅入深（top-down by depth under `root_id`）**求解与提交管线：不再在 `need_full_root_solve` 提前清空 `dirty_roots`，也不再在求解前仅凭严格祖先在队列中盲目跳过下层边界；
+     - Phase A 校验全部候选（含 `root_idx` 与 `dirty_roots`）的可见性与深度（`depth_under_root_idx`），失格边界仍沿父链向上提升并清空提升路径 `LayoutCache`（`N-04`）；
+     - Phase B/C 按深度升序（祖先先于后代）求解：若祖先求解穿透并实际求解了下层边界（0 层直接子边界或中间容器未命中缓存），下层边界 `last_solved_frame == self.frame_seq` 自动跳过（严格 1 次求解）；若中间容器合法命中 `LayoutCache` 短路，下层可见脏边界依然处于脏态且未被本帧求解，按其保存的 `last_layout_input` 精确求解并释放旧 `ShapedTextId`；若中间容器同帧被隐藏或脱离 `root_id`，`depth_under_root_idx` 返回 `None` 跳过不求解；
+     - 提交阶段在 `NodeSlot` 新增 `last_committed_frame : Int32` 去重守卫与自顶向下累加的 `compute_parent_origin_idx`（与冷排 IEEE-754 加法顺序逐比特一致）：按浅到深顺序提交 `solved_roots`，若外层平移已穿透提交了内层边界，内层边界因 `last_committed_frame == self.frame_seq` 自动跳过（保证单帧每节点至多 1 条 `Upsert` 且全部 `Remove` 严格先于 `Upsert`）；否则以精确最新累计父原点提交，实现 `1.5x` / `1.25x` / `None` 下冷暖逐字段一致。
+- **实际投入**：约 `3.5 分钟`（纯本地内存执行，付费验证用量 `0 美元`）。
 - **对照预期的完成情况**：
-  - 全部 `M-02` 完成条件与门禁已自检通过：`bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端全部 `80/80` 通过、零警告、`.mbti` 零漂移（证据：`docs/layout-arena-tree/evidence/cycle-3/ci.txt`）；
-  - 静态隔离门禁全通过：`src/tree/` 零 `extern`、`git diff --name-only ec7f8eb..HEAD` 严格限于 `src/tree/` 与 `docs/layout-arena-tree/`、`src/tree/moon.pkg` 仅依赖 `delta`/`geom`/`style`/`text`、`.deps/delta` 零改动（证据：`docs/layout-arena-tree/evidence/cycle-3/isolation-check.txt`）；
-  - 已将 `M-02` 标为 `待审`，待 Cycle 3 验收者在干净克隆上独立复验并裁定。
-- **进度量的本步值及来源**：`remaining-milestones(down)` 当前由验收者维持 `2`（`M-02` 已标 `待审`，若 Cycle 3 验收通过并退休 `R-04`，将由验收者更新为 `1`）；来源：`docs/layout-arena-tree/layout-arena-tree.md` 状态头及 `evidence/cycle-3/ci.txt`。
-- **下一步提案及理由**：建议 Cycle 3 验收者在提交 `6847c979d3621472dda0f50088a795539535d0eb` 的独立干净克隆上复验 `M-02` 全部验收命令、契约 `C-02` 与 `R-04` 退休条件；通过后将 `M-02` 标为 `已完成`、退休 `R-04` 并推进 `next-step` 至 `M-03 Step 1`（合并最新 `origin/main`、PR 合入 `main` 与干净克隆终验）。
-- **复评或换量提案**：无（当前设计决定 `D-01..D-06` 均一次落地无证伪，进度量与估算 `C = 5` 保持准确）。
-- **向主 agent 提过的问题及得到的回答**：无（Task、设计与 `B-01..B-03`/`N-01..N-06` 规范完备，无未决歧义）。
+  - 先红证据已留存（`docs/layout-arena-tree/evidence/cycle-4/def02-red.txt`，修前 4/4 新测试失败）；
+  - 修复后 `bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端全部 `84/84` 通过、零警告、`.mbti` 零漂移（证据：`docs/layout-arena-tree/evidence/cycle-4/ci.txt`）；
+  - 静态隔离门禁全通过：`src/tree/` 零 `extern`、`git diff --name-only ec7f8eb..HEAD` 严格限于 `src/tree/` 与 `docs/layout-arena-tree/`、`src/tree/moon.pkg` 仅依赖 `delta`/`geom`/`style`/`text`、`.deps/delta` 零改动（证据：`docs/layout-arena-tree/evidence/cycle-4/isolation-check.txt`）；
+  - 已将 `M-02` 重新标为 `待审`，待 Cycle 4 验收者在干净克隆上独立复验。
+- **进度量的本步值及来源**：`remaining-milestones(down)` 当前由验收者维持 `2`（`M-02` 已重标 `待审`，若 Cycle 4 验收闭合 `DEF-02` 并退休 `R-04`，将由验收者更新为 `1`）；来源：`docs/layout-arena-tree/layout-arena-tree.md` 状态头及 `evidence/cycle-4/ci.txt`。
+- **下一步提案及理由**：建议 Cycle 4 验收者在修复提交 `7f1aec3d39037d5c8473e6e2a8d65182ed154e25` 的独立干净克隆上复验 `DEF-02` 闭合、`M-02` 全部验收命令、契约 `C-02` 与 `R-04` 退休条件；通过后将 `M-02` 标为 `已完成`、退休 `R-04` 并推进 `next-step` 至 `M-03 Step 1`（合并最新 `origin/main`、PR 合入 `main` 与干净克隆终验）。
+- **复评或换量提案**：无（`DEF-02` 已从状态机根因闭合，未触及任何公开接口或设计决定变更，估算 `C = 5` 仍匹配）。
+- **向主 agent 提过的问题及得到的回答**：无。
