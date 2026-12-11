@@ -1,0 +1,151 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/layout/geom"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn round_layout_frame_to_pixel_grid(Point, LayoutFrame, Double) -> LayoutFrame
+
+pub fn round_rect_to_pixel_grid(Point, Rect, Double) -> Rect
+
+pub fn round_rect_with_origin(Point, Rect, Double) -> (Rect, Point)
+
+pub fn sanitize_finite(Double) -> Double
+
+pub fn sanitize_non_negative(Double) -> Double
+
+pub fn try_finite(Double) -> Double?
+
+pub fn try_positive_finite(Double) -> Double?
+
+// Errors
+
+// Types and methods
+#derive(Eq, Hash, @debug.Debug)
+pub struct Edges {
+  // private fields
+}
+pub fn Edges::bottom(Self) -> Double
+pub fn Edges::horizontal_sum(Self) -> Double
+pub fn Edges::left(Self) -> Double
+pub fn Edges::new(Double, Double, Double, Double) -> Self
+pub fn Edges::non_negative(Double, Double, Double, Double) -> Self
+pub fn Edges::right(Self) -> Double
+pub fn Edges::sum_size(Self) -> Size
+pub fn Edges::top(Self) -> Double
+pub fn Edges::try_new(Double, Double, Double, Double) -> Self?
+pub fn Edges::uniform(Double) -> Self
+pub fn Edges::vertical_sum(Self) -> Double
+pub fn Edges::xy(Double, Double) -> Self
+pub fn Edges::zero() -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct LayoutFrame {
+  // private fields
+}
+pub fn LayoutFrame::border(Self) -> Edges
+pub fn LayoutFrame::content_box(Self) -> Rect
+pub fn LayoutFrame::content_size(Self) -> Size
+pub fn LayoutFrame::empty() -> Self
+pub fn LayoutFrame::first_baseline(Self) -> Double?
+pub fn LayoutFrame::new(rect~ : Rect, content_size? : Size, padding? : Edges, border? : Edges, first_baseline? : Double?, shaped_text_id? : ShapedTextId) -> Self
+pub fn LayoutFrame::padding(Self) -> Edges
+pub fn LayoutFrame::padding_box(Self) -> Rect
+pub fn LayoutFrame::rect(Self) -> Rect
+pub fn LayoutFrame::shaped_text_id(Self) -> ShapedTextId
+pub fn LayoutFrame::with_border(Self, Edges) -> Self
+pub fn LayoutFrame::with_content_size(Self, Size) -> Self
+pub fn LayoutFrame::with_first_baseline(Self, Double?) -> Self
+pub fn LayoutFrame::with_padding(Self, Edges) -> Self
+pub fn LayoutFrame::with_rect(Self, Rect) -> Self
+pub fn LayoutFrame::with_shaped_text_id(Self, ShapedTextId) -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct LayoutNodeId {
+  // private fields
+}
+pub fn LayoutNodeId::from_u64(UInt64) -> Self
+pub fn LayoutNodeId::generation(Self) -> Int32
+pub fn LayoutNodeId::index(Self) -> Int32
+pub fn LayoutNodeId::invalid() -> Self
+pub fn LayoutNodeId::is_valid(Self) -> Bool
+pub fn LayoutNodeId::to_u64(Self) -> UInt64
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum LayoutPatch {
+  Remove(node_id~ : LayoutNodeId, user_tag~ : UInt64)
+  Upsert(node_id~ : LayoutNodeId, user_tag~ : UInt64, frame~ : LayoutFrame)
+}
+pub fn LayoutPatch::is_remove(Self) -> Bool
+pub fn LayoutPatch::is_upsert(Self) -> Bool
+pub fn LayoutPatch::node_id(Self) -> LayoutNodeId
+pub fn LayoutPatch::user_tag(Self) -> UInt64
+
+pub struct NodeIdAllocator {
+  // private fields
+}
+pub fn NodeIdAllocator::allocate(Self) -> LayoutNodeId
+pub fn NodeIdAllocator::free(Self, LayoutNodeId) -> Bool
+pub fn NodeIdAllocator::is_alive(Self, LayoutNodeId) -> Bool
+pub fn NodeIdAllocator::live_count(Self) -> Int32
+pub fn NodeIdAllocator::new() -> Self
+pub fn NodeIdAllocator::slot_count(Self) -> Int32
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct Point {
+  // private fields
+}
+pub fn Point::new(Double, Double) -> Self
+pub fn Point::translate(Self, Double, Double) -> Self
+pub fn Point::try_new(Double, Double) -> Self?
+pub fn Point::x(Self) -> Double
+pub fn Point::y(Self) -> Double
+pub fn Point::zero() -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct Rect {
+  // private fields
+}
+pub fn Rect::bottom(Self) -> Double
+pub fn Rect::contains(Self, Point) -> Bool
+pub fn Rect::empty() -> Self
+pub fn Rect::from_origin_size(Point, Size) -> Self
+pub fn Rect::height(Self) -> Double
+pub fn Rect::inset(Self, Edges) -> Self
+pub fn Rect::is_empty(Self) -> Bool
+pub fn Rect::new(Double, Double, Double, Double) -> Self
+pub fn Rect::origin(Self) -> Point
+pub fn Rect::right(Self) -> Double
+pub fn Rect::size(Self) -> Size
+pub fn Rect::try_new(Double, Double, Double, Double) -> Self?
+pub fn Rect::union(Self, Self) -> Self
+pub fn Rect::width(Self) -> Double
+pub fn Rect::x(Self) -> Double
+pub fn Rect::y(Self) -> Double
+pub fn Rect::zero() -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct ShapedTextId {
+  // private fields
+}
+pub fn ShapedTextId::from_u64(UInt64) -> Self
+pub fn ShapedTextId::is_none(Self) -> Bool
+pub fn ShapedTextId::none() -> Self
+pub fn ShapedTextId::to_u64(Self) -> UInt64
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct Size {
+  // private fields
+}
+pub fn Size::height(Self) -> Double
+pub fn Size::is_empty(Self) -> Bool
+pub fn Size::new(Double, Double) -> Self
+pub fn Size::try_new(Double, Double) -> Self?
+pub fn Size::width(Self) -> Double
+pub fn Size::zero() -> Self
+
+// Type aliases
+
+// Traits
