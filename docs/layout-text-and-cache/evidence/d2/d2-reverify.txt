@@ -1,0 +1,20 @@
+=== PART 1: B-02 Tolerance & Containment Verification ===
+scale=100: cacheTol=1.000e-7, wrapTol=1.000e-6, cacheTol<=wrapTol=true, rejects_0.001px=true
+scale=100000: cacheTol=1.000e-7, wrapTol=1.000e-6, cacheTol<=wrapTol=true, rejects_0.001px=true
+scale=1000000: cacheTol=1.000e-7, wrapTol=1.000e-6, cacheTol<=wrapTol=true, rejects_0.001px=true
+scale=2000000: cacheTol=1.000e-7, wrapTol=1.000e-6, cacheTol<=wrapTol=true, rejects_0.001px=true
+scale=10000000: cacheTol=1.000e-7, wrapTol=1.000e-6, cacheTol<=wrapTol=true, rejects_0.001px=true
+scale=100000000: cacheTol=3.553e-7, wrapTol=1.421e-6, cacheTol<=wrapTol=true, rejects_0.001px=true
+Jitter checks (w_max=88 & w_crit): 132, mismatches: 0
+Large-scale 1.1e7 checks: 72, mismatches: 0
+General containment checks: 118, mismatches: 0
+Counterexamples: CE1(MinContent->Def)=false, CE2(max_lines widen)=false, CE3(tight height)=false
+=== PART 2: B-03 Overflow & Critical-Band Repeat Hit Verification ===
+Case 1 (Emoji w=16 in Definite(10)): repeats=8, measure_calls=1 (expected 1), lru_slots=1 (expected 1)
+Case 2 (NoWrap w=88 in Definite(50)): repeats=8, measure_calls=1 (expected 1), lru_slots=1 (expected 1)
+Case 3 (2-line D-06 unclipped h=40 in Definite(20)): repeats=8, measure_calls=1 (expected 1), lru_slots=1 (expected 1)
+Case 4 (Critical band w=88-5e-7 in [w_max-wrapTol, w_max-cacheTol]): repeats=8, measure_calls=1 (expected 1), lru_slots=1 (expected 1)
+Zero upward slack checks: critWidenHit=false, overflowWidenHit=false, overflowHeightWidenHit=false (all expected false)
+=== PART 3: B-01 Disjoint Retirement Ledger Verification ===
+DisjointLedger checks passed: active=0, released=2, earlyReleases=0, doubleReleases=0
+ALL D2 B-01, B-02 & B-03 INVARIANTS VERIFIED.

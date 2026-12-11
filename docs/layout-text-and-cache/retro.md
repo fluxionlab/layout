@@ -1,0 +1,158 @@
+# 运行记录：layout-text-and-cache
+
+<!-- generated-by: orchestrated-task | template-sha256: 3fd969da1032 | generated-at: 2026-12-11 -->
+
+本任务属于队列 `/Users/draco/Work/fluxionlab/layout/main/docs/layout/layout.md`。主 agent 在任何终止出口（状态头 status 为 已完成、停止尝试、不可实现 或 协议失败）向用户报告之后，使用 `/Users/draco/Work/fluxionlab/layout/main/prompt/skill/new-antigravity-session.md` 中的方法启动一个新的 chat（执行 `bash /Users/draco/Work/fluxionlab/layout/main/prompt/skill/new_antigravity_session.sh -w /Users/draco/Work/fluxionlab/layout/main --model gemini-4-neon-high "Please execute /Users/draco/Work/fluxionlab/layout/main/docs/layout/layout.md"`），只要启动并确认输出 conversationId 就可以结束，不要自己执行队列文档。主会话中断后恢复的主 agent 到终态时同样执行本条。
+
+> 执行环境说明：本任务在 Antigravity 隔离 worktree `/Users/draco/Work/fluxionlab/layout/layout-text-and-cache`（分支 `layout-text-and-cache`）中运行；子角色通过 `invoke_subagent(TypeName="self", Model="inherit")`（继承主会话 Gemini 4 Neon / High）派发，同一步续用与双工问答通过 `send_message` 执行；执行环境不向主 agent 暴露 token/费用计数，用量统一记为「无」（付费验证已用量 `0 美元`）。
+
+---
+
+## d0 · 主 agent（任务生成、首次立项与派发独立评审）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已完成 `docs/layout-text-and-cache/layout-text-and-cache-task.md` 生成与自检、`docs/layout-text-and-cache/layout-text-and-cache.md` 七部分立项设计编写、基线 CI 与两项立项期最小验证实验（退休 `R-01`、`R-02`），并用 `prompt/skill/cycle.mjs` 初始化状态头（`status: 立项中`, `design-round: 0/3`, `cycle: 0/5`, `current-milestone: M-01`, `milestones: 0/3`, `risks: 2/4`, `progress: remaining-milestones(down): 3`, `reentries: 0`, `next-step: 待评审`）；现派发首次立项独立评审。
+- **上一轮预期核对**：无（首次进入）。
+- **本轮预期与预计投入**：预计独立评审在约 2–4 分钟内完成四个评审条件的核验，并给出 `通过`（写入 `M-01 Step 1` 进入实现）或带具体攻击对象与后果的 `需要修订` 账本结论。
+- **偏离说明**：无。
+- **证据位置**：
+  - `docs/layout-text-and-cache/layout-text-and-cache-task.md`
+  - `docs/layout-text-and-cache/layout-text-and-cache.md`
+  - `docs/layout-text-and-cache/evidence/d0/baseline-ci.txt`
+  - `docs/layout-text-and-cache/evidence/d0/cache-containment-exp.txt`
+  - `docs/layout-text-and-cache/evidence/d0/moonbit-utf16-trait-exp.txt`
+- **本轮用量**：无
+- **活动墙钟**：约 4 分钟
+- **下一步**：派发「独立评审」（进入方式：首次立项的评审）。
+
+---
+
+## d0 · 独立评审（首次立项的评审）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`需要修订`（登记 2 项阻塞问题 `B-01`、`B-02` 与 4 项非阻塞注意事项 `N-01..N-04`；`design-round` 更新为 `1/3`，`next-step` 设为 `再设计（处置 B-01、B-02）`）。
+- **上一轮预期核对**：
+  - 预期 1（独立评审在约 2–4 分钟内完成四个评审条件核验并给出 `通过` 或带具体攻击对象与后果的 `需要修订` 账本结论）：**命中**（独立复核基线 CI、MoonBit 三后端 `R-02` 探针，并用对抗性实验复现 `B-01`/`B-02`，实测墙钟约 3 分钟；证据：`docs/layout-text-and-cache/layout-text-and-cache-review.md`、`docs/layout-text-and-cache/evidence/d0/review-d0-verify.txt`）。
+- **本轮预期与预计投入**：
+  - 预期 1：主 agent 在 `d1` 再设计中修正 `D-05` 确立 `ref_counts` 与待退役集合严格互斥/去重（`retain` 撤销待退役登记、槽位覆写先增新再减旧）并将淘汰后采纳复现纳入 `R-03`/`M-02`；
+  - 预期 2：主 agent 修正 `D-04` 容差公式及与 `D-06`/`M-02` 折行/抖动口径的一致性，并在 `evidence/d1/` 留存覆盖边界抖动与 `1.0e7` 大坐标切片的可复核 `R-01` 实验输出；
+  - 预期 3：`d1` 复审全部四项评审条件满足并给出 `通过` 进入 `M-01 Step 1`；
+  - 预计投入：主 agent 再设计约 2–3 分钟 + `d1` 独立评审约 2 分钟。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-text-and-cache/layout-text-and-cache-review.md`、`docs/layout-text-and-cache/evidence/d0/review-d0-verify.txt`。
+- **本轮用量**：无
+- **活动墙钟**：约 3 分钟
+- **下一步**：主 agent 进入「再设计」（先 `snapshot design-d1`，逐项处置 `B-01`、`B-02` 后再次派发首次立项独立评审）。
+
+---
+
+## d1 · 主 agent（再设计与派发 d1 独立评审）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已完成 `design-d1` 快照保存与 `B-01`、`B-02` 两项阻塞问题的结构性修订并通过可复核脚本 `docs/layout-text-and-cache/evidence/d1/verify_d1_invariants.mjs` 复验关闭，状态头 `next-step` 已设为 `待评审`，现派发 d1 独立评审。
+- **上一轮预期核对**：d0 独立评审在约 3 分钟内完成核验并给出带复现证据的 `需要修订`（命中预计投入与二元结论）。
+- **本轮预期与预计投入**：预计 d1 独立评审在约 2–3 分钟内通过 `diff design-d1` 核验 `B-01`/`B-02` 修订与 `verify_d1_invariants.mjs` 实测证据，作出 `通过` 结论并写入 `M-01 Step 1` 进入实现阶段。
+- **偏离说明**：执行 `cycle.mjs ledger set B-02 closed` 时因账本 `B-02` 原文含转义竖线 `\|a\|,\|b\|` 导致 `cycle.mjs` 按 `|` 切列错位，已按交接规范手工修复 `B-02` 行（将绝对值记号改写为 `abs(a),abs(b)` 以免破坏表格列解析）并经 `cycle.mjs ledger list open/closed` 验证解析无误。
+- **证据位置**：
+  - `docs/layout-text-and-cache/evidence/snapshots/design-d1/`
+  - `docs/layout-text-and-cache/evidence/d1/verify_d1_invariants.mjs`
+  - `docs/layout-text-and-cache/evidence/d1/d1-reverify.txt`
+  - `docs/layout-text-and-cache/layout-text-and-cache.md`
+  - `docs/layout-text-and-cache/layout-text-and-cache-review.md`
+- **本轮用量**：无
+- **活动墙钟**：约 3 分钟
+- **下一步**：派发「独立评审」（进入方式：首次立项的评审 d1）。
+
+---
+
+## d1 · 独立评审（首次立项的评审）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`需要修订`（确认 `B-01`、`B-02` 关闭成立；检出 `d1` 修订 `D-04` 引入的 1 项新阻塞回归 `B-03`；`design-round` 更新为 `2/3`，`next-step` 设为 `再设计（处置 B-03）`）。
+- **上一轮预期核对**：
+  - 预期 1（d0 独立评审预期 1：主 agent 修正 `D-05` 确立 `ref_counts` 与待退役集合互斥去重并纳入 `R-03`/`M-02`）：**命中**（经 `diff design-d1` 与亲测运行 `verify_d1_invariants.mjs` Part 2 验证通过）。
+  - 预期 2（d0 独立评审预期 2：主 agent 修正 `D-04` 容差公式并与 `D-06`/`M-02` 对齐、留存含边界抖动与 `1.0e7` 切片的可复核 `R-01` 证据）：**命中**（经 `verify_d1_invariants.mjs` Part 1 独立复跑验证通过）。
+  - 预期 3（d0 独立评审预期 3 & d1 主 agent 预期：d1 复审四项评审条件全部满足并 `通过` 进入 `M-01 Step 1`）：**未命中**（d1 为修复 `B-02` 删除 `Definite` 槽位上浮松弛时连带删除了严格相等命中分支，引入 `B-03` 回归：溢出宽度/不截断高度/临界带下完全相同的 `(Definite(w), Definite(h))` 查询次次未命中并挤占全部 8 个 LRU 槽位；证据：`docs/layout-text-and-cache/evidence/d1/review-d1-verify.txt`）。
+- **本轮预期与预计投入**：
+  - 预期 1：主 agent 在 `d2` 再设计中于 `D-04` 恢复 `Definite(w_prev)` 与 `Definite(h_prev)` 的严格相等命中语义（`w_req == w_prev` / `h_req == h_prev`，保持零上浮松弛）并补充 `R-01` 溢出宽度/不截断高度/临界带重复查询切片验证与 `M-02` 验收条件；
+  - 预期 2：`d2` 独立评审四项评审条件全部满足并作出 `通过` 结论写入 `M-01 Step 1` 进入实现；
+  - 预计投入：主 agent 再设计约 2 分钟 + `d2` 独立评审约 1–2 分钟。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-text-and-cache/layout-text-and-cache-review.md`、`docs/layout-text-and-cache/evidence/d1/review-d1-verify.txt`。
+- **本轮用量**：无
+- **活动墙钟**：约 3 分钟
+- **下一步**：主 agent 进入「再设计」（先 `snapshot design-d2`，处置 `B-03` 后再次派发首次立项独立评审）。
+
+---
+
+## d2 · 主 agent（再设计与派发 d2 独立评审）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已完成 `design-d2` 快照保存，按 `B-03` 恢复 `D-04` 中 `Definite(w_prev)` / `Definite(h_prev)` 的严格相等命中语义（`w_req == w_prev` / `h_req == h_prev`，保持零上浮松弛），在 `evidence/d2/verify_d2_invariants.mjs` 与 `d2-reverify.txt` 复验 4 类溢出/临界带 8 次重复查询均 `measure_calls == 1`、`lru_slots == 1` 且零上浮放宽，并在 `R-01`、`C-02`、`M-02` 同步更新后于账本关闭 `B-03`；现派发 d2 独立评审。
+- **上一轮预期核对**：d1 独立评审确认 `B-01`/`B-02` 关闭成立，并在 `D-04` 修订中精准检出 `B-03`（未命中 `通过` 预期，实测投入约 3 分钟符合预计）。
+- **本轮预期与预计投入**：预计 d2 独立评审在约 2–3 分钟内通过 `diff design-d2` 与独立复跑 `verify_d2_invariants.mjs` 确认 `B-03` 关闭成立且四项评审条件全部满足，作出 `通过` 结论并写入 `M-01 Step 1` 进入实现阶段。
+- **偏离说明**：无。
+- **证据位置**：
+  - `docs/layout-text-and-cache/evidence/snapshots/design-d2/`
+  - `docs/layout-text-and-cache/evidence/d2/verify_d2_invariants.mjs`
+  - `docs/layout-text-and-cache/evidence/d2/d2-reverify.txt`
+  - `docs/layout-text-and-cache/layout-text-and-cache.md`
+  - `docs/layout-text-and-cache/layout-text-and-cache-review.md`
+- **本轮用量**：无
+- **活动墙钟**：约 2 分钟
+- **下一步**：派发「独立评审」（进入方式：首次立项的评审 d2）。
+
+---
+
+## d2 · 独立评审（首次立项的评审）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`通过`（确认 `B-03` 关闭成立，账本 `open` 项归零，四项评审条件全部满足；状态头已更新为 `status: 实现中`、`next-step: M-01 Step 1`，并初始化 `layout-text-and-cache-acceptance.md`「下一步要达成的结果」）。
+- **上一轮预期核对**：
+  - 预期 1（d1 独立评审预期 1：主 agent 在 `d2` 于 `D-04` 恢复 `Definite(w_prev)`/`Definite(h_prev)` 严格相等命中语义且保持零上浮松弛，并补充 `R-01` 溢出/临界带重复查询切片验证与 `M-02` 验收条件）：**命中**（经 `diff design-d2` 与独立复跑 `verify_d2_invariants.mjs` + 7 组跨轴对抗核验验证成立，证据：`docs/layout-text-and-cache/evidence/d2/review-d2-verify.txt`）。
+  - 预期 2（d1 独立评审预期 2 & d2 主 agent 预期：`d2` 独立评审四项评审条件全部满足并在约 2 分钟内作出 `通过` 结论写入 `M-01 Step 1` 进入实现）：**命中**（四项条件全过，实测墙钟约 2 分钟，证据：`docs/layout-text-and-cache/layout-text-and-cache-review.md`、`docs/layout-text-and-cache/layout-text-and-cache.md`）。
+- **本轮预期与预计投入**：
+  - 预期 1：`M-01 Step 1` 工作者完成 `src/text/` 独立子包（`REQ-01/02/03/06/07`）与 `.mbti` 同步，三后端 `bash scripts/ci.sh` 全绿且零越界文件、零 `extern` 声明；
+  - 预期 2：新增测试覆盖 `NaN` 净化、`&Trait` 特征对象、ASCII/CJK/`\n`/Emoji UTF-16 代理对零切裂与非法释放负对照检测，经验收者在干净克隆上独立复验通过；
+  - 预期 3：`M-01` 在 Cycle 1 验收转为 `已完成`，进度量 `remaining-milestones(down)` 降至 `2`；
+  - 预计投入：工作者约 4–6 分钟（1 步）+ 验收者约 2–3 分钟（Cycle 1 复验）。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-text-and-cache/layout-text-and-cache-review.md`、`docs/layout-text-and-cache/layout-text-and-cache-acceptance.md`、`docs/layout-text-and-cache/evidence/d2/review-d2-verify.txt`。
+- **本轮用量**：无
+- **活动墙钟**：约 2 分钟
+- **下一步**：主 agent 核对状态头与验收记录一致后派发「工作者」执行 `M-01 Step 1`。
+
+---
+
+## Cycle 1 · 主 agent（派发工作者 `M-01 Step 1`）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`d2` 独立评审已 `通过`（`status: 实现中`），已核对状态头与验收记录「下一步要达成的结果」完全一致，现派发工作者执行 `M-01 Step 1`（派发时间：2026-12-11T15:16Z）。
+- **上一轮预期核对**：d2 独立评审 `通过` 预期**命中**（耗时约 3 分钟，符合预计投入）。
+- **本轮预期与预计投入**：沿用验收记录写入的 Cycle 1 预期（工作者约 4–6 分钟完成 `M-01 Step 1` 并提交检查点、写「工作者提案」、标 `M-01` 为 `待审`）。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-text-and-cache/layout-text-and-cache-review.md`、`docs/layout-text-and-cache/layout-text-and-cache-acceptance.md`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待工作者完成 `M-01 Step 1` 返回（若工作者提问按「对话边界」及时回答）。
+
+---
+
+## Cycle 1 · 工作者（`M-01 Step 1`）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已完成 `M-01 Step 1` 全部实现、自查、`.mbti` 同步、全量三后端 `bash scripts/ci.sh` 与边界检查，提交检查点 `1352f41a30589a47be2ffc83cf9baec09ed2f505`，将设计文档中 `M-01` 标为 `待审` 并在验收记录写入「工作者提案」，交付 Cycle 1 验收者独立判定。
+- **上一轮预期核对**：
+  - 预期 1（完成 `src/text/` 独立子包 `REQ-01/02/03/06/07`、`.mbti` 同步、三后端 `bash scripts/ci.sh` 全绿且零越界文件、零 `extern` 声明）：**工作者自测命中**（待验收者在干净克隆独立核验；三后端 `34/34` 通过、0 警告、0 `extern`、仅改 `src/text/` 与 `docs/layout-text-and-cache/`；证据：`docs/layout-text-and-cache/evidence/cycle-1/ci.txt`、`docs/layout-text-and-cache/evidence/cycle-1/static-checks.txt`）。
+  - 预期 2（新增测试覆盖 `NaN` 净化、`&Trait` 特征对象、ASCII/CJK/`\n`/Emoji UTF-16 代理对零切裂与非法释放负对照检测）：**工作者自测命中**（9 项黑盒+白盒测试全绿，自查中额外捕修直接续行软折行边界 `caret_rect` 归属问题并补测；待验收者复验）。
+  - 预期 3（`M-01` 验收转为 `已完成` 且进度量降至 `2`）：**无法判断**（须由 Cycle 1 验收者判定）。
+- **本轮预期与预计投入**：交付 Cycle 1 验收者在干净克隆复验 `M-01`（预计验收投入 2–3 分钟）；若验收通过，下一步进入 `M-02 Step 1`（预计工作者 4–6 分钟）。
+- **偏离说明**：无。
+- **证据位置**：
+  - 代码检查点提交：`1352f41a30589a47be2ffc83cf9baec09ed2f505`（`src/text/{moon.pkg,pkg.generated.mbti,types.mbt,traits.mbt,virtual_measurer.mbt,text_test.mbt,text_wbtest.mbt}`）
+  - `docs/layout-text-and-cache/evidence/cycle-1/ci.txt`
+  - `docs/layout-text-and-cache/evidence/cycle-1/static-checks.txt`
+  - `docs/layout-text-and-cache/layout-text-and-cache-acceptance.md`（「工作者提案」段）
+- **本轮用量**：无
+- **活动墙钟**：约 5 分钟
+- **下一步**：交由主 agent 派发 Cycle 1「验收者」在干净克隆上独立核验 `M-01`。
