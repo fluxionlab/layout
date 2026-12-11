@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 0/3
-cycle: 1/4
-current-milestone: M-02
-milestones: 1/3
-risks: 3/5
-progress: remaining-milestones(down): 3, 2
+cycle: 2/4
+current-milestone: M-03
+milestones: 2/3
+risks: 4/5
+progress: remaining-milestones(down): 3, 2, 1
 reentries: 0
-next-step: M-02 Step 1：编写 src/parity_stress_test.mbt，覆盖 REQ-06 四档高分屏无裂缝像素闭合、REQ-07 5,000+ 节点严格 O(|Δ_layout|) + 二进制往返 + RxList splice/reorder、REQ-08 2,000+ 轮三后端 --release 三重零泄漏压力门禁并标待审
+next-step: M-03 Step 1：普通合并最新 origin/main（不用 rebase）、本地通过 bash scripts/ci.sh 与三后端 --release 及静态门禁、推送并经 gh pr create/merge --merge 合入 main、在 origin/main 独立干净克隆自查并标待审
 ```
 
 # 统一布局引擎门面与全栈跨模块一致性门禁（`layout-facade-and-parity` / Q-07）设计文档
@@ -165,7 +165,7 @@ next-step: M-02 Step 1：编写 src/parity_stress_test.mbt，覆盖 REQ-06 四�
 | **R-01** | 已退休 | 7 个子包公开符号在根包 `src/` 聚合重导出是否存在命名冲突，以及漏导出内部符号（`NodeIdAllocator`/`sanitize_*`）能否被静态机检拦截 | `D-01`, `D-04` | **立项期已退休**：`evidence/d0/exports-inventory.txt` 扫描 7 子包全部 `110` 符号确认 **0 冲突**，并对 `src/pkg.generated.mbti` 泄漏检查完成正向（0 泄漏）+ 负向注入 `NodeIdAllocator`（精确检出 1 泄漏）资格化。 |
 | **R-02** | 已退休 | 仓库当前基线在三后端 debug 与 `--release` 下是否全绿、纯 MoonBit 扫描与 `.deps/delta` 是否干净 | `D-05`, `D-06` | **立项期已退休**：`evidence/d0/baseline-ci.txt` 与 `evidence/d0/pure-moonbit-qual.txt` 实测 `bash scripts/ci.sh` 144/144（`454 ms`）、三后端 `--release` 144/144（`74/139/89 ms`）、55 `.mbt` 0 `extern`（负向探针检出 2）、`.deps/delta` 0 改动。 |
 | **R-03** | 已退休 | `Flex <-> Grid <-> Block <-> Text` 4+ 层真实交替嵌套时，跨求解器 `ComputeSize` / `PerformLayout` 协商是否会触发冗余 `TextMeasurer::measure` 调用、基线偏移错误或 `LayoutCache` 误命中 | `D-02`, `D-03`, `D-06` | **Cycle 1（`M-01`）已退休**：干净克隆 `0c783db` 实跑 `src/facade_nesting_test.mbt`（5 层工作台零重复 `(text, constraint)` 塑形、`LayoutCache` 命中、UTF-16 代理对不切裂、退役归零）与 6 层交替嵌套独立对抗探针均 100% 通过，无需改动下层子包（证据：`evidence/cycle-1/acceptance-clean-clone.txt`）。 |
-| **R-04** | 开放 | 5,000+ 节点树在 `RelayoutBoundary` 内更新 / `RxList` `splice`+`reorder` 时是否存在意外 `O(N)` 扫描，以及 2,000+ 轮 `Display` 切换与 `OwnerScope` 混合销毁在三后端 `--release` 下是否存在 `ShapedTextId` 或 `@delta` 订阅残留/超时 | `D-05`, `D-06` | **消除里程碑：`M-02`**。在 `src/parity_stress_test.mbt` 中以显式 `SolverStats`、三重诊断归零断言与三后端 `--release` 实跑退休。触发分支：若在 `tree`/`flex`/`grid` 暴露残留或 `O(N)` 退化，按 `D-06` 根因修复并补子包回归测试；若实跑时间偏长，在保持 `>= 5,000` 节点与 `>= 2,000` 轮硬下界的前提下优化测试夹具分配开销而不删减用例。 |
+| **R-04** | 已退休 | 5,000+ 节点树在 `RelayoutBoundary` 内更新 / `RxList` `splice`+`reorder` 时是否存在意外 `O(N)` 扫描，以及 2,000+ 轮 `Display` 切换与 `OwnerScope` 混合销毁在三后端 `--release` 下是否存在 `ShapedTextId` 或 `@delta` 订阅残留/超时 | `D-05`, `D-06` | **Cycle 2（`M-02`）已退休**：干净克隆 `7a1dabf` 实跑 `src/parity_stress_test.mbt`（`5,201` 节点 `RelayoutBoundary` 静态 `0` 访问 / 局部 `< 50` 访问 / 二进制往返 / `RxList` `splice`+`reorder` 且 `Remove` 严格先于 `Upsert`；`2,048` 轮混合卸载三重归零；四档高分屏无裂缝嵌套闭合，按 `D-06` 先红后绿修复 `src/flex/sizing.mbt` 与 `src/geom/pixel_grid.mbt` 两处 ULP 根因），三后端 debug 与 `--release`（`native 8.82s` / `js 0.81s` / `wasm-gc 0.71s`）均 `158/158` 全绿且通过 200 视口扫频与负原点/嵌套子树 splice 对抗探针（证据：`evidence/cycle-2/acceptance-clean-clone.txt`）。 |
 | **R-05** | 开放 | 分支合入 `origin/main` 后在全新独立干净克隆（外部 `DELTA_DIR`）上运行 `bash scripts/ci.sh` 与三后端 `--release` 测试是否存在路径假设、`.mbti` 漂移或并发合入冲突 | `D-06` | **消除里程碑：`M-03`**。普通合并 `origin/main` + PR 合入 + 验收者在独立临时克隆 `origin/main` 实跑全部门禁。触发分支：遇并发冲突按仓库规则解冲并重跑全量门禁后再合并。 |
 
 ## 5. 验收契约
@@ -245,7 +245,7 @@ next-step: M-02 Step 1：编写 src/parity_stress_test.mbt，覆盖 REQ-06 四�
 
 ### M-02：高分屏像素闭合、5,000+ 节点 `O(|Δ_layout|)` + 二进制往返与 2,000+ 轮三重零泄漏三后端 `--release` 压力门禁
 
-- **状态**：待审
+- **状态**：已完成
 - **可观察结果**：
   - 在 `src/parity_stress_test.mbt`（仅使用 `@layout` + `@delta`）完整落盘 `REQ-06`、`REQ-07`、`REQ-08` 三大端到端黑盒压力与一致性门禁套件；
   - 若压力门禁暴露任何下层 `tree`/`flex`/`grid`/`wire`/`text`/`geom` 根因缺陷，按 `D-06` 先红后绿完成根因修复并补子包回归测试；

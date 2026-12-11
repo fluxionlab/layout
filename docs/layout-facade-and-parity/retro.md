@@ -170,3 +170,42 @@
 - **本轮用量**：无（付费验证已用量 `0 美元`）
 - **活动墙钟**：< 1 分钟
 - **下一步**：等待 Cycle 2 验收者返回结论。
+
+---
+
+## Cycle 2 · 验收者（`M-02` 独立干净克隆复验与对抗审查）
+
+- **模型与强度**：Gemini 4 Neon / High（继承主会话）
+- **结论**：`接受`（`M-02` 标为 `已完成`，`milestones: 2/3`；风险 `R-04` 标为 `已退休`，`risks: 4/5`；进度量 `remaining-milestones(down)` 推进为 `3, 2, 1`；`current-milestone` 切换至 `M-03`；`cycle` 推进为 `2/4`；0 项实现缺陷、0 项验证缺口、0 项阻塞问题）。
+- **上一轮预期核对**（核对 Cycle 1 验收者写入验收记录的 Cycle 2 三条预期）：
+  1. 预期 1（`src/parity_stress_test.mbt` 仅使用 `@layout` + `@delta` 真实覆盖 `REQ-06`/`REQ-07`/`REQ-08`，支持退休风险 `R-04`）：**命中**（在代码提交 `7a1dabf` 的独立干净克隆核验：`src/parity_stress_test.mbt` 0 处子包直接引用；`REQ-06` 覆盖四档缩放因子与五组视口的多层嵌套闭合及热切换；`REQ-07` 构造 `5,201` 节点 `260` 个 `RelayoutBoundary` 面板并验证静态 `0` 访问/局部 `< 50` 访问/`WireEncoder` 零重分配/`RxList` `splice`+`reorder` 且 `Remove` 先于 `Upsert`；`REQ-08` 执行 `2,048` 轮混合卸载三重归零；并在干净克隆额外通过 3 项独立对抗探针——200 视口扫频覆盖 `1fr 1fr 1fr` Grid 与 `flex_shrink`、负累积原点像素闭合、`encode_patches` 逐比特等价与嵌套文本子树 `splice` 退役，三后端 `--release` 全绿；证据：`docs/layout-facade-and-parity/evidence/cycle-2/acceptance-clean-clone.txt`）。
+  2. 预期 2（`bash scripts/ci.sh` 与三后端 `--release` 全包测试含 `README.mbt.md` 退出 `0`、零警告、`.mbti` 零漂移、0 项内部符号泄漏、0 `extern`、`.deps/delta` 与 `docs/layout/layout.md` 零改动）：**命中**（干净克隆 `7a1dabf` 实跑 `bash scripts/ci.sh` 与三后端 `--release` 均 `158/158` 通过——`native 8.82s`、`js 0.81s`、`wasm-gc 0.71s`，0 项内部符号泄漏，62 个 `.mbt` 文件 0 `extern`，`.deps/delta` 0 改动，`docs/layout/layout.md` 0 改动，子包 `.mbti` 0 变更）。
+  3. 预期 3（工作者完成负向变异自查、留证于 `evidence/cycle-2/`、检查点推送至 `origin layout-facade-and-parity` 并将 `M-02` 标为 `待审`）：**命中**（检查点 `7a1dabf` 与文档提交 `f38f987` 均已推送至 `origin/layout-facade-and-parity`，`evidence/cycle-2/self-check.txt` 三项负向探针留证完整，`M-02` 已标 `待审`）。
+  - 投入核对：工作者预计 `8–10 分钟`、实测约 `11 分钟`（含先红后绿修复两处高分屏 ULP 根因）；验收者预计 `4–5 分钟`、实测约 `4 分钟`；硬预算消耗 `0 美元`（吻合）。
+- **本轮预期与预计投入**（写入 `docs/layout-facade-and-parity/layout-facade-and-parity-acceptance.md` 供 Cycle 3 核对）：
+  1. GitHub PR `layout-facade-and-parity` 状态为 `MERGED` 且 `mergeCommit` 为双父普通合并提交（非 rebase），`origin/main` 包含完整 Q-07 实现与全部门禁测试。
+  2. 验收者在最新 `origin/main` 独立临时干净克隆（`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）上复跑 `C-01`、`C-02`（`bash scripts/ci.sh` 与三后端 `--release` 全包 + `README.mbt.md` 测试）与 `C-03` 全部命令退出码均为 `0`、零警告、`.mbti` 零漂移、0 内部符号泄漏、0 `extern`、`.deps/delta` 与队列文档零改动（支持退休风险 `R-05` 并将任务推进至 `已完成`）。
+  3. 工作者完成 `origin/main` 干净克隆自查、留证于 `docs/layout-facade-and-parity/evidence/cycle-3/`、推送文档检查点至 `origin layout-facade-and-parity` 并将 `M-03` 标为 `待审`。
+  - 预计投入：工作者约 `3–4 分钟`（1 步），验收者约 `2–3 分钟`（1 圈），硬预算消耗 `0 美元`。
+- **偏离说明**：无（两处下层根因修复 `src/flex/sizing.mbt` 与 `src/geom/pixel_grid.mbt` 经独立核验严格符合 `D-06` 与 `REQ-09`，无副作用与 `.mbti` 漂移）。
+- **证据位置**：
+  - `docs/layout-facade-and-parity/evidence/cycle-2/acceptance-clean-clone.txt`
+  - `docs/layout-facade-and-parity/layout-facade-and-parity.md`（状态头 `cycle: 2/4`、`current-milestone: M-03`、`milestones: 2/3`、`risks: 4/5`、`progress: remaining-milestones(down): 3, 2, 1`、`R-04` 已退休、`M-02` 已完成）
+  - `docs/layout-facade-and-parity/layout-facade-and-parity-acceptance.md`
+- **本轮用量**：无（付费验证已用量 `0 美元`）
+- **活动墙钟**：约 4 分钟
+- **下一步**：由主 agent 派发新工作者执行 `M-03 Step 1`。
+
+---
+
+## Cycle 3 · 主 agent（处理 Cycle 2 接受结论并派发新工作者 `M-03 Step 1`）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：Cycle 2 独立验收结论为 `接受`（干净克隆 `7a1dabf` 三后端 debug & `--release` `158/158` 全绿、0 内部符号泄漏、0 `extern`、下层两处高分屏 ULP 根因修复及 3 项独立对抗探针含 200 视口扫频全部通过零缺陷，`M-02` 标为 `已完成`，`R-04` 标为 `已退休`，状态头更新为 `cycle: 2/4`、`current-milestone: M-03`、`milestones: 2/3`、`risks: 4/5`、`progress: remaining-milestones(down): 3, 2, 1`、`next-step: M-03 Step 1：...`）；已核对状态头与验收记录「下一步要达成的结果」完全一致并提交推送 Cycle 2 验收文档检查点；现新起工作者子 agent 执行 `M-03 Step 1`。
+- **上一轮预期核对**：Cycle 2 独立验收全部 3 条预期均**命中**（零实现缺陷、零验证缺口）。
+- **本轮预期与预计投入**：沿用验收记录写入的 Cycle 3 预期（工作者约 `3–4 分钟` 完成普通合并最新 `origin/main` 无 rebase、全量 debug & `--release` 与静态检查、推送并经 `gh pr create` / `gh pr merge --merge` 合入 `main`、`origin/main` 独立临时干净克隆自查、留证于 `evidence/cycle-3/` 并标 `M-03` 为 `待审`）。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-facade-and-parity/layout-facade-and-parity-acceptance.md`、`docs/layout-facade-and-parity/evidence/cycle-2/acceptance-clean-clone.txt`。
+- **本轮用量**：无（付费验证已用量 `0 美元`）
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待 `M-03 Step 1` 工作者完成检查点提交与「工作者提案」返回。
