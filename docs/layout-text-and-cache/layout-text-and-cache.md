@@ -209,7 +209,7 @@ next-step: M-03 Step 1：合并最新 origin/main（禁用 rebase），本地全
 |---|---|---|---|---|---|
 | **M-01（竖切片：文本测量/查询契约 + `VirtualTextMeasurer` 与 UTF-16 代理对安全）** | 已完成 | REQ-01, REQ-02, REQ-03, REQ-06, REQ-07 | 无 | 无（R-01/R-02 已于 d0 退休） | 1–2 圈（标称 1 圈） |
 | **M-02（`MeasureCache` 多槽位宽/高包含复用 + `ShapedTextId` 确定性退役账本）** | 已完成 | REQ-01, REQ-04, REQ-05, REQ-07 | M-01 | R-03 | 1–2 圈（标称 1 圈） |
-| **M-03（合并最新 `origin/main`、PR 合入 `main` 与干净克隆独立终验）** | 开放 | REQ-01, REQ-08 | M-02 | R-04 | 1 圈 |
+| **M-03（合并最新 `origin/main`、PR 合入 `main` 与干净克隆独立终验）** | 待审 | REQ-01, REQ-08 | M-02 | R-04 | 1 圈 |
 
 ### M-01 详细定义
 

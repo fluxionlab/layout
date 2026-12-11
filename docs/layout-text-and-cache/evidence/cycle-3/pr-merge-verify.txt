@@ -1,0 +1,75 @@
+# M-03 Step 1 PR Merge & Clean-Clone Self-Check
+
+## 1. gh pr view
+{"baseRefName":"main","headRefName":"layout-text-and-cache","mergeCommit":{"oid":"217049471f9f76dc9043e6ad69951c9fb09c180e"},"number":3,"state":"MERGED","url":"https://github.com/fluxionlab/layout/pull/3"}
+mergeCommit: 217049471f9f76dc9043e6ad69951c9fb09c180e
+origin/main: 217049471f9f76dc9043e6ad69951c9fb09c180e
+
+## 2. Changed files in <merge_commit>^1..<merge_commit>
+docs/layout-text-and-cache/evidence/cycle-1/acceptance-verify.txt
+docs/layout-text-and-cache/evidence/cycle-1/ci.txt
+docs/layout-text-and-cache/evidence/cycle-1/static-checks.txt
+docs/layout-text-and-cache/evidence/cycle-2/acceptance-verify.txt
+docs/layout-text-and-cache/evidence/cycle-2/ci.txt
+docs/layout-text-and-cache/evidence/cycle-2/static-checks.txt
+docs/layout-text-and-cache/evidence/cycle-3/ci.txt
+docs/layout-text-and-cache/evidence/cycle-3/static-checks.txt
+docs/layout-text-and-cache/evidence/d0/baseline-ci.txt
+docs/layout-text-and-cache/evidence/d0/cache-containment-exp.txt
+docs/layout-text-and-cache/evidence/d0/moonbit-utf16-trait-exp.txt
+docs/layout-text-and-cache/evidence/d0/review-d0-verify.txt
+docs/layout-text-and-cache/evidence/d1/d1-reverify.txt
+docs/layout-text-and-cache/evidence/d1/review-d1-verify.txt
+docs/layout-text-and-cache/evidence/d1/verify_d1_invariants.mjs
+docs/layout-text-and-cache/evidence/d2/d2-reverify.txt
+docs/layout-text-and-cache/evidence/d2/review-d2-verify.txt
+docs/layout-text-and-cache/evidence/d2/verify_d2_invariants.mjs
+docs/layout-text-and-cache/evidence/snapshots/design-d1/layout-text-and-cache-review.md
+docs/layout-text-and-cache/evidence/snapshots/design-d1/layout-text-and-cache.md
+docs/layout-text-and-cache/evidence/snapshots/design-d2/layout-text-and-cache-review.md
+docs/layout-text-and-cache/evidence/snapshots/design-d2/layout-text-and-cache.md
+docs/layout-text-and-cache/layout-text-and-cache-acceptance.md
+docs/layout-text-and-cache/layout-text-and-cache-review.md
+docs/layout-text-and-cache/layout-text-and-cache-task.md
+docs/layout-text-and-cache/layout-text-and-cache.md
+docs/layout-text-and-cache/retro.md
+src/text/measure_cache.mbt
+src/text/measure_cache_test.mbt
+src/text/moon.pkg
+src/text/pkg.generated.mbti
+src/text/text_test.mbt
+src/text/text_wbtest.mbt
+src/text/traits.mbt
+src/text/types.mbt
+src/text/virtual_measurer.mbt
+
+## 3. Out-of-scope path check on <merge_commit>^1..<merge_commit>
+PASS: 0 out-of-scope files in 217049471f9f76dc9043e6ad69951c9fb09c180e^1..217049471f9f76dc9043e6ad69951c9fb09c180e
+
+## 4. Clean-clone self-check of origin/main
+Cloned and checked out: 217049471f9f76dc9043e6ad69951c9fb09c180e
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: ran 3 tasks, now up to date
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 10 tasks, now up to date
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 24 tasks, now up to date
+Finished. moon: ran 24 tasks, now up to date
+Finished. moon: ran 24 tasks, now up to date
+==> [4/6] Running test suite on native backend...
+Total tests: 54, passed: 54, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 54, passed: 54, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 54, passed: 54, failed: 0.
+==> All CI gates passed.
+
+## 5. Clean-clone static checks
+PASS: 0 extern declarations in src/text
+src/text/moon.pkg:
+import {
+  "fluxionlab/layout/geom",
+  "fluxionlab/layout/style",
+}
+PASS: .deps/delta clean

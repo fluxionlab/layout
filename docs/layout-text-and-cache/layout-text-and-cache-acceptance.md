@@ -42,4 +42,18 @@
 
 ## 工作者提案
 
-（待 `M-03 Step 1` 工作者填写）
+- **本步做了什么（`M-03 Step 1`）**：
+  1. 提交 Cycle 2 验收与 Cycle 3 派发记录（`2011b3e`），随后执行 `git fetch origin && git merge --no-edit origin/main`（禁用 rebase），以普通 `ort` 合并（`0890c5570faa9195033a80ebfe79851c49292182`）零冲突纳入已合入 `main` 的并发队列项 `Q-03`（`src/wire/`，`9a1945bf4a4d93599b513c71dd8d2d183f299d56`）。
+  2. 在合并后的本地分支运行全量门禁 `bash scripts/ci.sh` 与静态边界隔离检查（留存 `docs/layout-text-and-cache/evidence/cycle-3/ci.txt` 与 `static-checks.txt`）：`native` / `js` / `wasm-gc` 三后端全部 `54/54` 通过（含 `src/geom`、`src/style`、`src/wire` 与 `src/text`）、0 警告、`.mbti` 零漂移、0 `extern`、相对 `origin/main` 0 越界文件、`.deps/delta` 零改动；提交并推送至 `origin/layout-text-and-cache`（`31c707c`）。
+  3. 执行 `gh pr create --base main --head layout-text-and-cache --fill` 与 `gh pr merge layout-text-and-cache --merge`，成功创建并合入 PR #3（`https://github.com/fluxionlab/layout/pull/3`，状态 `MERGED`，合并提交 `<merge_commit> = 217049471f9f76dc9043e6ad69951c9fb09c180e`）。
+  4. 执行交验前自查（留存 `docs/layout-text-and-cache/evidence/cycle-3/pr-merge-verify.txt`）：核实 `gh pr view` 为 `MERGED`、`217049471f9f76dc9043e6ad69951c9fb09c180e^1..217049471f9f76dc9043e6ad69951c9fb09c180e` 仅含 `src/text/` 与 `docs/layout-text-and-cache/`（0 越界文件），并在临时干净克隆检出 `origin/main`（`217049471f9f76dc9043e6ad69951c9fb09c180e`）设置 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta` 运行 `bash scripts/ci.sh` 三后端 `54/54` 全绿、0 警告、0 `extern`、`.deps/delta` 干净。
+  5. 将设计文档中 `M-03` 状态标为 `待审`，提交检查点并推送至 `origin/layout-text-and-cache`。
+- **实际投入**：约 `3 分钟`（符合预计 `2–4 分钟`）；用量：无（付费验证 `0 美元`）。
+- **对照预期的完成情况**：
+  - 预期 1（完成 `origin/main` 普通合并、本地全量三后端 `bash scripts/ci.sh` 全绿与 PR 合入 `main` 且无冲突、证据与提案完整）：**工作者自测已达成**（PR #3 `MERGED`，`<merge_commit> = 217049471f9f76dc9043e6ad69951c9fb09c180e`，零源码/接口冲突，待 Cycle 3 验收者独立判定）。
+  - 预期 2（Cycle 3 验收者在 `origin/main` 干净克隆运行 `bash scripts/ci.sh` 并核实合并提交路径零越界、零 `extern`、`.deps/delta` 零改动）：工作者已在临时干净克隆完成自查全绿，交由验收者独立复验。
+  - 预期 3（`M-03` 转为 `已完成`、`R-04` 退休、`remaining-milestones(down)` 归 `0`、任务状态转为 `已完成`）：交由 Cycle 3 验收者判定。
+- **进度量的本步值及来源**：待完成里程碑数 `remaining-milestones(down)` 仍由验收者独立核验更新（当前账面值 `1`，`M-03` 已标 `待审`，若 Cycle 3 验收通过将归 `0`；来源：`docs/layout-text-and-cache/layout-text-and-cache.md`）。
+- **下一步提案及理由**：提案由 Cycle 3 验收者在临时干净克隆的 `origin/main`（`217049471f9f76dc9043e6ad69951c9fb09c180e`，设置 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）独立运行 `bash scripts/ci.sh` 并核验 PR #3 `MERGED` 与 `217049471f9f76dc9043e6ad69951c9fb09c180e^1..217049471f9f76dc9043e6ad69951c9fb09c180e` 零越界；若全部通过，将 `M-03` 转为 `已完成`、退休 `R-04` 并将任务状态推进为 `已完成`。
+- **复评或换量提案**：无（进度量与既定计划运行正常，估算准确）。
+- **向主 agent 提过的问题及得到的回答**：无（本步所有规则与命令在任务文件、设计文档与验收记录中均有明确定义）。

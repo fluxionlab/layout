@@ -283,3 +283,26 @@
 - **本轮用量**：无
 - **活动墙钟**：< 1 分钟
 - **下一步**：等待工作者完成 `M-03 Step 1` 返回。
+
+---
+
+## Cycle 3 · 工作者（`M-03 Step 1`）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已完成 `M-03 Step 1` 全部执行：普通合并最新 `origin/main`（零冲突纳入 `Q-03` `src/wire/`，`0890c5570faa9195033a80ebfe79851c49292182`）、本地全量三后端 `bash scripts/ci.sh`（`54/54` 全绿、0 警告）与边界检查、推送分支 `origin/layout-text-and-cache`（`31c707c`）、创建并合入 PR #3（`https://github.com/fluxionlab/layout/pull/3`，状态 `MERGED`，`<merge_commit> = 217049471f9f76dc9043e6ad69951c9fb09c180e`），完成合并提交路径隔离与 `origin/main` 干净克隆自查，将 `M-03` 标为 `待审` 并在验收记录写入「工作者提案」，交付 Cycle 3 验收者独立终验并退休 `R-04`。
+- **上一轮预期核对**：
+  - 预期 1（完成 `origin/main` 普通合并、本地全量三后端 `bash scripts/ci.sh` 全绿与 PR 合入 `main` `MERGED`，无源码/接口冲突且证据与提案完整）：**工作者自测命中**（PR #3 `MERGED`，`<merge_commit> = 217049471f9f76dc9043e6ad69951c9fb09c180e`，三后端 `54/54` 通过、0 警告、0 越界、0 `extern`；证据：`docs/layout-text-and-cache/evidence/cycle-3/{ci.txt,static-checks.txt,pr-merge-verify.txt}`；待验收者独立核验）。
+  - 预期 2（验收者在 `origin/main` 干净克隆独立运行 `bash scripts/ci.sh` 并核实合并提交路径零越界、零 `extern`、`.deps/delta` 零改动）：**无法判断**（工作者已在临时干净克隆完成自查通过，独立核验须由 Cycle 3 验收者执行）。
+  - 预期 3（`M-03` 验收转为 `已完成`、`R-04` 退休、`remaining-milestones(down)` 归 `0`、任务状态转为 `已完成`）：**无法判断**（须由 Cycle 3 验收者判定）。
+- **本轮预期与预计投入**：交付 Cycle 3 验收者在临时干净克隆的 `origin/main`（`217049471f9f76dc9043e6ad69951c9fb09c180e`）独立终验 `M-03` 与退休 `R-04`（预计验收投入 2–3 分钟）。
+- **偏离说明**：无。
+- **证据位置**：
+  - PR #3（`MERGED`）：`https://github.com/fluxionlab/layout/pull/3`，合并提交 `217049471f9f76dc9043e6ad69951c9fb09c180e`
+  - 分支合并提交：`0890c5570faa9195033a80ebfe79851c49292182`；PR 推送提交：`31c707c`
+  - `docs/layout-text-and-cache/evidence/cycle-3/ci.txt`
+  - `docs/layout-text-and-cache/evidence/cycle-3/static-checks.txt`
+  - `docs/layout-text-and-cache/evidence/cycle-3/pr-merge-verify.txt`
+  - `docs/layout-text-and-cache/layout-text-and-cache-acceptance.md`（「工作者提案」段）
+- **本轮用量**：无
+- **活动墙钟**：约 3 分钟
+- **下一步**：交由主 agent 派发 Cycle 3「验收者」在 `origin/main` 干净克隆上独立终验 `M-03` 与 `R-04`。
