@@ -1300,3 +1300,1824 @@ test "M-01 DEF-03 regression: non-empty nested container re-solves cross size wi
   assert_true(tree.remove_node(row_txt))
   assert_triple_clean(tree, rt, measurer)
 }
+
+///|
+test "M-02 REQ-05: full 4 FlexDirection x 3 FlexWrap x 6 JustifyContent matrix (positive & overflow)" {
+  let rt = @delta.Runtime::new()
+  let tree = @tree.LayoutTree::new(rt)
+  let solver = @flex.FlexSolver::new()
+  let measurer = @text.VirtualTextMeasurer::new()
+
+  let dirs = [
+    @style.FlexDirection::Row,
+    @style.FlexDirection::RowReverse,
+    @style.FlexDirection::Column,
+    @style.FlexDirection::ColumnReverse,
+  ]
+  let wraps = [
+    @style.FlexWrap::NoWrap,
+    @style.FlexWrap::Wrap,
+    @style.FlexWrap::WrapReverse,
+  ]
+  let justifies = [
+    @style.JustifyContent::FlexStart,
+    @style.JustifyContent::FlexEnd,
+    @style.JustifyContent::Center,
+    @style.JustifyContent::SpaceBetween,
+    @style.JustifyContent::SpaceAround,
+    @style.JustifyContent::SpaceEvenly,
+  ]
+
+  // Part A: Positive free space across all 4 * 3 * 6 = 72 combinations.
+  // Container inner main = 200, cross = 100 (padding=10, border=5 => outer 230x130 for Row, 130x230 for Column).
+  // 3 items of main=30, cross=20, main_gap=10 => used_main = 30*3 + 10*2 = 110, free_main = 90.
+  let pad = @style.LengthPercentageEdges::uniform(
+    @style.LengthPercentage::px(10.0),
+  )
+  let brd = @style.LengthPercentageEdges::uniform(
+    @style.LengthPercentage::px(5.0),
+  )
+  let origin = 15.0
+
+  for dir in dirs {
+    let is_row = dir.is_row()
+    let is_rev = dir.is_reverse()
+    let (cw, ch) = if is_row { (230.0, 130.0) } else { (130.0, 230.0) }
+    let (iw, ih) = if is_row { (30.0, 20.0) } else { (20.0, 30.0) }
+    for wrap in wraps {
+      let is_cross_rev = wrap == @style.FlexWrap::WrapReverse
+      for justify in justifies {
+        let root = tree.create_node(
+          style=@style.BoxStyle::default()
+            .with_size(@style.Dimension::px(cw), @style.Dimension::px(ch))
+            .with_padding(pad)
+            .with_border(brd)
+            .with_flex_direction(dir)
+            .with_flex_wrap(wrap)
+            .with_justify_content(justify)
+            .with_align_items(@style.AlignItems::FlexStart)
+            .with_align_content(@style.AlignContent::FlexStart)
+            .with_gap(
+              @style.LengthPercentage::px(10.0),
+              @style.LengthPercentage::px(10.0),
+            ),
+        )
+        let c0 = tree.create_node(
+          style=@style.BoxStyle::default()
+            .with_size(@style.Dimension::px(iw), @style.Dimension::px(ih))
+            .with_flex_shrink(0.0),
+        )
+        let c1 = tree.create_node(
+          style=@style.BoxStyle::default()
+            .with_size(@style.Dimension::px(iw), @style.Dimension::px(ih))
+            .with_flex_shrink(0.0),
+        )
+        let c2 = tree.create_node(
+          style=@style.BoxStyle::default()
+            .with_size(@style.Dimension::px(iw), @style.Dimension::px(ih))
+            .with_flex_shrink(0.0),
+        )
+        assert_true(tree.set_children(root, [c0, c1, c2]))
+        ignore(
+          tree.compute_incremental(
+            root,
+            @style.AvailableSpace::definite(400.0),
+            @style.AvailableSpace::definite(400.0),
+            solver,
+            measurer,
+          ),
+        )
+        let (init_m, extra_g) = match justify {
+          @style.JustifyContent::FlexStart => (0.0, 0.0)
+          @style.JustifyContent::FlexEnd => (90.0, 0.0)
+          @style.JustifyContent::Center => (45.0, 0.0)
+          @style.JustifyContent::SpaceBetween => (0.0, 45.0)
+          @style.JustifyContent::SpaceAround => (15.0, 30.0)
+          @style.JustifyContent::SpaceEvenly => (22.5, 22.5)
+        }
+        let exp_cross = if is_cross_rev {
+          origin + 100.0 - 20.0
+        } else {
+          origin
+        }
+        let children = [c0, c1, c2]
+        for idx = 0; idx < 3; idx = idx + 1 {
+          let logical_m = init_m + idx.to_double() * (30.0 + 10.0 + extra_g)
+          let exp_main = if is_rev {
+            origin + 200.0 - logical_m - 30.0
+          } else {
+            origin + logical_m
+          }
+          let (ex, ey) = if is_row {
+            (exp_main, exp_cross)
+          } else {
+            (exp_cross, exp_main)
+          }
+          assert_rect(tree.committed_frame(children[idx]), ex, ey, iw, ih)
+        }
+        assert_true(tree.remove_node(root))
+      }
+    }
+  }
+
+  // Part B: Negative free space overflow fallback across all 4 directions x 6 JustifyContent (NoWrap).
+  // Container inner main = 100, 2 inflexible items of main = 70 each => used = 140, free = -40.
+  // CSS Box Alignment §5.3: SpaceBetween -> FlexStart (0), SpaceAround/SpaceEvenly -> Center (-20), FlexEnd -> -40.
+  for dir in dirs {
+    let is_row = dir.is_row()
+    let is_rev = dir.is_reverse()
+    let (cw, ch) = if is_row { (100.0, 40.0) } else { (40.0, 100.0) }
+    let (iw, ih) = if is_row { (70.0, 20.0) } else { (20.0, 70.0) }
+    for justify in justifies {
+      let root = tree.create_node(
+        style=@style.BoxStyle::default()
+          .with_size(@style.Dimension::px(cw), @style.Dimension::px(ch))
+          .with_flex_direction(dir)
+          .with_flex_wrap(@style.FlexWrap::NoWrap)
+          .with_justify_content(justify)
+          .with_align_items(@style.AlignItems::FlexStart),
+      )
+      let c0 = tree.create_node(
+        style=@style.BoxStyle::default()
+          .with_size(@style.Dimension::px(iw), @style.Dimension::px(ih))
+          .with_flex_shrink(0.0),
+      )
+      let c1 = tree.create_node(
+        style=@style.BoxStyle::default()
+          .with_size(@style.Dimension::px(iw), @style.Dimension::px(ih))
+          .with_flex_shrink(0.0),
+      )
+      assert_true(tree.set_children(root, [c0, c1]))
+      ignore(
+        tree.compute_incremental(
+          root,
+          @style.AvailableSpace::definite(200.0),
+          @style.AvailableSpace::definite(200.0),
+          solver,
+          measurer,
+        ),
+      )
+      let init_m = match justify {
+        @style.JustifyContent::FlexStart
+        | @style.JustifyContent::SpaceBetween => 0.0
+        @style.JustifyContent::FlexEnd => -40.0
+        @style.JustifyContent::Center
+        | @style.JustifyContent::SpaceAround
+        | @style.JustifyContent::SpaceEvenly => -20.0
+      }
+      let exp0 = if is_rev { 100.0 - init_m - 70.0 } else { init_m }
+      let exp1 = if is_rev {
+        100.0 - (init_m + 70.0) - 70.0
+      } else {
+        init_m + 70.0
+      }
+      if is_row {
+        assert_rect(tree.committed_frame(c0), exp0, 0.0, 70.0, 20.0)
+        assert_rect(tree.committed_frame(c1), exp1, 0.0, 70.0, 20.0)
+      } else {
+        assert_rect(tree.committed_frame(c0), 0.0, exp0, 20.0, 70.0)
+        assert_rect(tree.committed_frame(c1), 0.0, exp1, 20.0, 70.0)
+      }
+      assert_true(tree.remove_node(root))
+    }
+  }
+
+  assert_triple_clean(tree, rt, measurer)
+}
+
+///|
+test "M-02 REQ-05: full 4 FlexDirection x 3 FlexWrap x 5 AlignItems and AlignSelf overrides" {
+  let rt = @delta.Runtime::new()
+  let tree = @tree.LayoutTree::new(rt)
+  let solver = @flex.FlexSolver::new()
+  let measurer = @text.VirtualTextMeasurer::new()
+
+  let dirs = [
+    @style.FlexDirection::Row,
+    @style.FlexDirection::RowReverse,
+    @style.FlexDirection::Column,
+    @style.FlexDirection::ColumnReverse,
+  ]
+  let wraps = [
+    @style.FlexWrap::NoWrap,
+    @style.FlexWrap::Wrap,
+    @style.FlexWrap::WrapReverse,
+  ]
+  let aligns = [
+    @style.AlignItems::Stretch,
+    @style.AlignItems::FlexStart,
+    @style.AlignItems::FlexEnd,
+    @style.AlignItems::Center,
+    @style.AlignItems::Baseline,
+  ]
+
+  // All 4 * 3 * 5 = 60 combinations.
+  // Container inner main = 200, cross = 100 (AlignContent::Stretch so single line in Wrap also spans 100).
+  // Item 0: definite main=40, Auto cross (so Stretch stretches it to 100; others keep 0+inset=20 via padding=10).
+  // Item 1: definite main=40, definite cross=30, margin cross-start=4, cross-end=6 (physical top=4,bottom=6 for Row; left=4,right=6 for Column).
+  // Item 2: explicit AlignSelf::Center override, definite main=40, cross=20.
+  let pad10 = @style.LengthPercentageEdges::uniform(
+    @style.LengthPercentage::px(10.0),
+  )
+
+  for dir in dirs {
+    let is_row = dir.is_row()
+    let (cw, ch) = if is_row { (200.0, 100.0) } else { (100.0, 200.0) }
+    for wrap in wraps {
+      let is_cross_rev = wrap == @style.FlexWrap::WrapReverse
+      for align in aligns {
+        let root = tree.create_node(
+          style=@style.BoxStyle::default()
+            .with_size(@style.Dimension::px(cw), @style.Dimension::px(ch))
+            .with_flex_direction(dir)
+            .with_flex_wrap(wrap)
+            .with_align_items(align)
+            .with_align_content(@style.AlignContent::Stretch),
+        )
+        let s0 = if is_row {
+          @style.BoxStyle::default()
+          .with_width(@style.Dimension::px(40.0))
+          .with_padding(pad10)
+        } else {
+          @style.BoxStyle::default()
+          .with_height(@style.Dimension::px(40.0))
+          .with_padding(pad10)
+        }
+        let s1 = if is_row {
+          @style.BoxStyle::default()
+          .with_size(@style.Dimension::px(40.0), @style.Dimension::px(30.0))
+          .with_margin(
+            @style.DimensionEdges::new(
+              @style.Dimension::px(4.0),
+              @style.Dimension::zero(),
+              @style.Dimension::px(6.0),
+              @style.Dimension::zero(),
+            ),
+          )
+        } else {
+          @style.BoxStyle::default()
+          .with_size(@style.Dimension::px(30.0), @style.Dimension::px(40.0))
+          .with_margin(
+            @style.DimensionEdges::new(
+              @style.Dimension::zero(),
+              @style.Dimension::px(6.0),
+              @style.Dimension::zero(),
+              @style.Dimension::px(4.0),
+            ),
+          )
+        }
+        let s2 = if is_row {
+          @style.BoxStyle::default()
+          .with_size(@style.Dimension::px(40.0), @style.Dimension::px(20.0))
+          .with_align_self(@style.AlignSelf::Center)
+        } else {
+          @style.BoxStyle::default()
+          .with_size(@style.Dimension::px(20.0), @style.Dimension::px(40.0))
+          .with_align_self(@style.AlignSelf::Center)
+        }
+        let c0 = tree.create_node(style=s0)
+        let c1 = tree.create_node(style=s1)
+        let c2 = tree.create_node(style=s2)
+        assert_true(tree.set_children(root, [c0, c1, c2]))
+        ignore(
+          tree.compute_incremental(
+            root,
+            @style.AvailableSpace::definite(300.0),
+            @style.AvailableSpace::definite(300.0),
+            solver,
+            measurer,
+          ),
+        )
+
+        // Check c0 cross size & cross pos
+        let exp0_cross_sz = match align {
+          @style.AlignItems::Stretch => 100.0
+          _ => 20.0
+        }
+        // For Baseline in Row: c0 (empty, h=20, margin.top=0 -> ascent=20) & c1 (empty, h=30, margin.top=4 -> ascent=34)
+        // => line max_ascent = 34 => c0 y = 34 - 20 = 14, c1 y = 34 - 30 = 4!
+        let exp0_cross_pos = match align {
+          @style.AlignItems::Stretch => 0.0
+          @style.AlignItems::FlexStart => if is_cross_rev { 80.0 } else { 0.0 }
+          @style.AlignItems::FlexEnd => if is_cross_rev { 0.0 } else { 80.0 }
+          @style.AlignItems::Center => 40.0
+          @style.AlignItems::Baseline =>
+            if is_row {
+              14.0
+            } else if is_cross_rev {
+              80.0
+            } else {
+              0.0
+            }
+        }
+        let exp1_cross_pos = match align {
+          @style.AlignItems::Stretch | @style.AlignItems::FlexStart =>
+            if is_cross_rev {
+              100.0 - 6.0 - 30.0
+            } else {
+              4.0
+            }
+          @style.AlignItems::FlexEnd =>
+            if is_cross_rev {
+              4.0
+            } else {
+              100.0 - 6.0 - 30.0
+            }
+          @style.AlignItems::Center =>
+            // free = 100 - 30 - 10 = 60 => margin box starts at 30 => top/left margin=4 => phys=34
+            // Under WrapReverse: in_line = m_start(6) + 30 = 36 => phys = 100 - 36 - 30 = 34
+            34.0
+          @style.AlignItems::Baseline =>
+            if is_row {
+              4.0
+            } else if is_cross_rev {
+              100.0 - 6.0 - 30.0
+            } else {
+              4.0
+            }
+        }
+
+        match tree.committed_frame(c0) {
+          Some(f0) => {
+            let r = f0.rect()
+            if is_row {
+              assert_approx(r.y(), exp0_cross_pos)
+              assert_approx(r.height(), exp0_cross_sz)
+            } else {
+              assert_approx(r.x(), exp0_cross_pos)
+              assert_approx(r.width(), exp0_cross_sz)
+            }
+          }
+          None => fail("missing c0 frame")
+        }
+        match tree.committed_frame(c1) {
+          Some(f1) => {
+            let r = f1.rect()
+            if is_row {
+              assert_approx(r.y(), exp1_cross_pos)
+              assert_approx(r.height(), 30.0)
+            } else {
+              assert_approx(r.x(), exp1_cross_pos)
+              assert_approx(r.width(), 30.0)
+            }
+          }
+          None => fail("missing c1 frame")
+        }
+        // c2 always overrides AlignSelf::Center => cross pos = (100 - 20) / 2 = 40.0
+        match tree.committed_frame(c2) {
+          Some(f2) => {
+            let r = f2.rect()
+            if is_row {
+              assert_approx(r.y(), 40.0)
+              assert_approx(r.height(), 20.0)
+            } else {
+              assert_approx(r.x(), 40.0)
+              assert_approx(r.width(), 20.0)
+            }
+          }
+          None => fail("missing c2 frame")
+        }
+        assert_true(tree.remove_node(root))
+      }
+    }
+  }
+
+  assert_triple_clean(tree, rt, measurer)
+}
+
+///|
+test "M-02 REQ-05: full 4 FlexDirection x Wrap/WrapReverse x 7 AlignContent matrix (multi-line, single-line wrap, overflow, NoWrap)" {
+  let rt = @delta.Runtime::new()
+  let tree = @tree.LayoutTree::new(rt)
+  let solver = @flex.FlexSolver::new()
+  let measurer = @text.VirtualTextMeasurer::new()
+
+  let dirs = [
+    @style.FlexDirection::Row,
+    @style.FlexDirection::RowReverse,
+    @style.FlexDirection::Column,
+    @style.FlexDirection::ColumnReverse,
+  ]
+  let multi_wraps = [@style.FlexWrap::Wrap, @style.FlexWrap::WrapReverse]
+  let align_contents = [
+    @style.AlignContent::Stretch,
+    @style.AlignContent::FlexStart,
+    @style.AlignContent::FlexEnd,
+    @style.AlignContent::Center,
+    @style.AlignContent::SpaceBetween,
+    @style.AlignContent::SpaceAround,
+    @style.AlignContent::SpaceEvenly,
+  ]
+
+  // Part A: 2-line multi-line container across all 4 * 2 * 7 = 56 combinations.
+  // Container inner main = 100, inner cross = 180, cross_gap = 10.
+  // 2 items of main = 60 (forces 2 lines), cross = 20 (Stretch -> item auto cross stretches to line cross!).
+  // Use auto cross + min_cross = 20 so AlignContent::Stretch demonstrably stretches lines from 20 to 85!
+  // Base total_lines_cross = 20 + 10 + 20 = 50, free_cross = 130.
+  for dir in dirs {
+    let is_row = dir.is_row()
+    let (cw, ch) = if is_row { (100.0, 180.0) } else { (180.0, 100.0) }
+    for wrap in multi_wraps {
+      let is_cross_rev = wrap == @style.FlexWrap::WrapReverse
+      for ac in align_contents {
+        let root = tree.create_node(
+          style=@style.BoxStyle::default()
+            .with_size(@style.Dimension::px(cw), @style.Dimension::px(ch))
+            .with_flex_direction(dir)
+            .with_flex_wrap(wrap)
+            .with_align_items(@style.AlignItems::Stretch)
+            .with_align_content(ac)
+            .with_gap(
+              @style.LengthPercentage::px(10.0),
+              @style.LengthPercentage::px(10.0),
+            ),
+        )
+        let item_style = if is_row {
+          @style.BoxStyle::default()
+          .with_width(@style.Dimension::px(60.0))
+          .with_min_height(@style.Dimension::px(20.0))
+        } else {
+          @style.BoxStyle::default()
+          .with_height(@style.Dimension::px(60.0))
+          .with_min_width(@style.Dimension::px(20.0))
+        }
+        let c0 = tree.create_node(style=item_style)
+        let c1 = tree.create_node(style=item_style)
+        assert_true(tree.set_children(root, [c0, c1]))
+        ignore(
+          tree.compute_incremental(
+            root,
+            @style.AvailableSpace::definite(300.0),
+            @style.AvailableSpace::definite(300.0),
+            solver,
+            measurer,
+          ),
+        )
+
+        let line_sz = if ac == @style.AlignContent::Stretch {
+          20.0 + 130.0 / 2.0
+        } else {
+          20.0
+        }
+        let (init_c, extra_g) = match ac {
+          @style.AlignContent::Stretch | @style.AlignContent::FlexStart =>
+            (0.0, 0.0)
+          @style.AlignContent::FlexEnd => (130.0, 0.0)
+          @style.AlignContent::Center => (65.0, 0.0)
+          @style.AlignContent::SpaceBetween => (0.0, 130.0)
+          @style.AlignContent::SpaceAround => (32.5, 65.0)
+          @style.AlignContent::SpaceEvenly => (130.0 / 3.0, 130.0 / 3.0)
+        }
+        let l0_logical = init_c
+        let l1_logical = init_c + line_sz + 10.0 + extra_g
+        let exp0 = if is_cross_rev {
+          180.0 - l0_logical - line_sz
+        } else {
+          l0_logical
+        }
+        let exp1 = if is_cross_rev {
+          180.0 - l1_logical - line_sz
+        } else {
+          l1_logical
+        }
+        match (tree.committed_frame(c0), tree.committed_frame(c1)) {
+          (Some(f0), Some(f1)) =>
+            if is_row {
+              assert_approx(f0.rect().y(), exp0)
+              assert_approx(f0.rect().height(), line_sz)
+              assert_approx(f1.rect().y(), exp1)
+              assert_approx(f1.rect().height(), line_sz)
+            } else {
+              assert_approx(f0.rect().x(), exp0)
+              assert_approx(f0.rect().width(), line_sz)
+              assert_approx(f1.rect().x(), exp1)
+              assert_approx(f1.rect().width(), line_sz)
+            }
+          _ => fail("missing frames")
+        }
+        assert_true(tree.remove_node(root))
+      }
+    }
+  }
+
+  // Part B: Wrap container with ONLY 1 line STILL applies AlignContent (Center -> y=40),
+  // whereas NoWrap ignores AlignContent (FlexStart -> y=0, line cross = container inner cross = 100).
+  let wrap_one = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_size(@style.Dimension::px(200.0), @style.Dimension::px(100.0))
+      .with_flex_wrap(@style.FlexWrap::Wrap)
+      .with_align_content(@style.AlignContent::Center)
+      .with_align_items(@style.AlignItems::FlexStart),
+  )
+  let w_child = tree.create_node(
+    style=@style.BoxStyle::default().with_size(
+      @style.Dimension::px(50.0),
+      @style.Dimension::px(20.0),
+    ),
+  )
+  assert_true(tree.append_child(wrap_one, w_child))
+  ignore(
+    tree.compute_incremental(
+      wrap_one,
+      @style.AvailableSpace::definite(300.0),
+      @style.AvailableSpace::definite(300.0),
+      solver,
+      measurer,
+    ),
+  )
+  assert_rect(tree.committed_frame(w_child), 0.0, 40.0, 50.0, 20.0)
+
+  let nowrap_one = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_size(@style.Dimension::px(200.0), @style.Dimension::px(100.0))
+      .with_flex_wrap(@style.FlexWrap::NoWrap)
+      .with_align_content(@style.AlignContent::FlexEnd)
+      .with_align_items(@style.AlignItems::FlexStart),
+  )
+  let nw_child = tree.create_node(
+    style=@style.BoxStyle::default().with_size(
+      @style.Dimension::px(50.0),
+      @style.Dimension::px(20.0),
+    ),
+  )
+  assert_true(tree.append_child(nowrap_one, nw_child))
+  ignore(
+    tree.compute_incremental(
+      nowrap_one,
+      @style.AvailableSpace::definite(300.0),
+      @style.AvailableSpace::definite(300.0),
+      solver,
+      measurer,
+    ),
+  )
+  assert_rect(tree.committed_frame(nw_child), 0.0, 0.0, 50.0, 20.0)
+
+  // Part C: AlignContent negative free-space overflow fallback (free_cross = 60 - 100 = -40)
+  // SpaceBetween -> FlexStart (0), SpaceAround/SpaceEvenly -> Center (-20), FlexEnd -> -40.
+  for
+    ac in [
+      @style.AlignContent::SpaceBetween,
+      @style.AlignContent::SpaceAround,
+      @style.AlignContent::SpaceEvenly,
+      @style.AlignContent::FlexEnd,
+    ] {
+    let ov_root = tree.create_node(
+      style=@style.BoxStyle::default()
+        .with_size(@style.Dimension::px(100.0), @style.Dimension::px(60.0))
+        .with_flex_wrap(@style.FlexWrap::Wrap)
+        .with_align_content(ac)
+        .with_align_items(@style.AlignItems::FlexStart),
+    )
+    let a = tree.create_node(
+      style=@style.BoxStyle::default().with_size(
+        @style.Dimension::px(70.0),
+        @style.Dimension::px(50.0),
+      ),
+    )
+    let b = tree.create_node(
+      style=@style.BoxStyle::default().with_size(
+        @style.Dimension::px(70.0),
+        @style.Dimension::px(50.0),
+      ),
+    )
+    assert_true(tree.set_children(ov_root, [a, b]))
+    ignore(
+      tree.compute_incremental(
+        ov_root,
+        @style.AvailableSpace::definite(200.0),
+        @style.AvailableSpace::definite(200.0),
+        solver,
+        measurer,
+      ),
+    )
+    let exp_y0 = match ac {
+      @style.AlignContent::SpaceBetween => 0.0
+      @style.AlignContent::SpaceAround | @style.AlignContent::SpaceEvenly =>
+        -20.0
+      @style.AlignContent::FlexEnd => -40.0
+      _ => 0.0
+    }
+    assert_rect(tree.committed_frame(a), 0.0, exp_y0, 70.0, 50.0)
+    assert_rect(tree.committed_frame(b), 0.0, exp_y0 + 50.0, 70.0, 50.0)
+    assert_true(tree.remove_node(ov_root))
+  }
+
+  assert_true(tree.remove_node(wrap_one))
+  assert_true(tree.remove_node(nowrap_one))
+  assert_triple_clean(tree, rt, measurer)
+}
+
+///|
+test "M-02 REQ-05: main-axis and cross-axis margin:auto across directions, WrapReverse, and overflow" {
+  let rt = @delta.Runtime::new()
+  let tree = @tree.LayoutTree::new(rt)
+  let solver = @flex.FlexSolver::new()
+  let measurer = @text.VirtualTextMeasurer::new()
+
+  // 1. Row: JustifyContent::FlexEnd is suppressed when positive free space is absorbed by auto margins.
+  //    Container 200x100; A (40x20, margin.right=Auto), B (40x20, margin.left=Auto, margin.top=Auto, margin.bottom=Auto).
+  //    free_main = 120 split across 2 auto margins => 60 each.
+  //    A at x=0, B at x=40+60+60=160, y=(100-20)/2=40 (cross auto overrides AlignItems::Stretch!).
+  let row = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_size(@style.Dimension::px(200.0), @style.Dimension::px(100.0))
+      .with_justify_content(@style.JustifyContent::FlexEnd)
+      .with_align_items(@style.AlignItems::Stretch),
+  )
+  let a = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_size(@style.Dimension::px(40.0), @style.Dimension::px(20.0))
+      .with_margin(
+        @style.DimensionEdges::new(
+          @style.Dimension::zero(),
+          @style.Dimension::auto(),
+          @style.Dimension::zero(),
+          @style.Dimension::zero(),
+        ),
+      ),
+  )
+  let b = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_width(@style.Dimension::px(40.0))
+      .with_min_height(@style.Dimension::px(20.0))
+      .with_margin(
+        @style.DimensionEdges::new(
+          @style.Dimension::auto(),
+          @style.Dimension::zero(),
+          @style.Dimension::auto(),
+          @style.Dimension::auto(),
+        ),
+      ),
+  )
+  assert_true(tree.set_children(row, [a, b]))
+  ignore(
+    tree.compute_incremental(
+      row,
+      @style.AvailableSpace::definite(300.0),
+      @style.AvailableSpace::definite(300.0),
+      solver,
+      measurer,
+    ),
+  )
+  assert_rect(tree.committed_frame(a), 0.0, 0.0, 40.0, 20.0)
+  // b has Auto height + cross auto margin => does NOT stretch to 100, stays at min_height=20, centered at y=40!
+  assert_rect(tree.committed_frame(b), 160.0, 40.0, 40.0, 20.0)
+
+  // 2. RowReverse + WrapReverse with single auto margins on main & cross:
+  //    Container 200x100. Item 50x30, margin: top=Auto, bottom=10, left=Auto, right=15.
+  //    RowReverse: main_start=right(15), main_end=left(Auto -> absorbs 135) => phys x = 200 - 15 - 50 = 135!
+  //    WrapReverse: cross_start=bottom(10), cross_end=top(Auto -> absorbs 60) => phys y = 100 - 10 - 30 = 60!
+  let rev = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_size(@style.Dimension::px(200.0), @style.Dimension::px(100.0))
+      .with_flex_direction(@style.FlexDirection::RowReverse)
+      .with_flex_wrap(@style.FlexWrap::WrapReverse)
+      .with_align_content(@style.AlignContent::Stretch),
+  )
+  let r_item = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_size(@style.Dimension::px(50.0), @style.Dimension::px(30.0))
+      .with_margin(
+        @style.DimensionEdges::new(
+          @style.Dimension::auto(),
+          @style.Dimension::px(15.0),
+          @style.Dimension::px(10.0),
+          @style.Dimension::auto(),
+        ),
+      ),
+  )
+  assert_true(tree.append_child(rev, r_item))
+  ignore(
+    tree.compute_incremental(
+      rev,
+      @style.AvailableSpace::definite(300.0),
+      @style.AvailableSpace::definite(300.0),
+      solver,
+      measurer,
+    ),
+  )
+  assert_rect(tree.committed_frame(r_item), 135.0, 60.0, 50.0, 30.0)
+
+  // 3. Overflowing item with margin:auto on BOTH axes:
+  //    Container 100x40, JustifyContent::Center. Inflexible item 140x60 with uniform margin:auto.
+  //    free_main = -40 <= 0 => auto main margins collapse to 0, JustifyContent::Center applies => x = -20.
+  //    free_cross = -20 <= 0 => auto cross margins collapse to 0, overflows cross-end => y = 0.
+  let ov = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_size(@style.Dimension::px(100.0), @style.Dimension::px(40.0))
+      .with_justify_content(@style.JustifyContent::Center),
+  )
+  let ov_child = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_size(@style.Dimension::px(140.0), @style.Dimension::px(60.0))
+      .with_flex_shrink(0.0)
+      .with_margin(@style.DimensionEdges::auto()),
+  )
+  assert_true(tree.append_child(ov, ov_child))
+  ignore(
+    tree.compute_incremental(
+      ov,
+      @style.AvailableSpace::definite(200.0),
+      @style.AvailableSpace::definite(200.0),
+      solver,
+      measurer,
+    ),
+  )
+  assert_rect(tree.committed_frame(ov_child), -20.0, 0.0, 140.0, 60.0)
+
+  assert_true(tree.remove_node(row))
+  assert_true(tree.remove_node(rev))
+  assert_true(tree.remove_node(ov))
+  assert_triple_clean(tree, rt, measurer)
+}
+
+///|
+test "M-02 REQ-05: first-line Baseline alignment and multi-level W3C §8.5 propagation" {
+  let rt = @delta.Runtime::new()
+  let tree = @tree.LayoutTree::new(rt)
+  let solver = @flex.FlexSolver::new()
+  let measurer = @text.VirtualTextMeasurer::new()
+
+  // VirtualTextMeasurer: default ascent = font_size * 0.8 (16 * 0.8 = 12.8; 32 * 0.8 = 25.6).
+  // line_height=20 => 16px text baseline = (20-16)/2? Let's verify exact baseline via VirtualTextMeasurer!
+  // Actually VirtualTextMeasurer::measure computes baseline cleanly; let's measure expected baselines from standalone text leaves or exact formula.
+  let ts16 = @text.TextStyle::default()
+    .with_font_size(16.0)
+    .with_line_height(@text.LineHeight::px(20.0))
+  let ts32 = @text.TextStyle::default()
+    .with_font_size(32.0)
+    .with_line_height(@text.LineHeight::px(40.0))
+
+  // 1. Multi-level nested Row(Auto height, AlignItems::Baseline) containing:
+  //    - Item 0: Text("Hi", ts16) with padding.top=6, margin.top=4
+  //    - Item 1: Nested Column(padding.top=10, margin.top=2) > Text("Big", ts32)
+  //    - Item 2: Fixed-size Box(100x80, AlignItems::Center) > Text("Mid", ts16)
+  //      (tests D-06 ComputeSize baseline fidelity for fixed-size containers!)
+  //    - Item 3: Empty box (40x24, no children, no text) -> baseline falls back to bottom edge (24.0)
+  //    - Item 4: Nested container with ONLY a Display::None child (30x18) -> no baseline -> bottom edge (18.0)
+  let outer_col = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_flex_direction(@style.FlexDirection::Column)
+      .with_width(@style.Dimension::px(400.0))
+      .with_padding(
+        @style.LengthPercentageEdges::new(
+          @style.LengthPercentage::px(5.0),
+          @style.LengthPercentage::zero(),
+          @style.LengthPercentage::zero(),
+          @style.LengthPercentage::zero(),
+        ),
+      ),
+  )
+  let row = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_flex_direction(@style.FlexDirection::Row)
+      .with_align_items(@style.AlignItems::Baseline)
+      .with_padding(
+        @style.LengthPercentageEdges::new(
+          @style.LengthPercentage::px(7.0),
+          @style.LengthPercentage::zero(),
+          @style.LengthPercentage::zero(),
+          @style.LengthPercentage::zero(),
+        ),
+      ),
+  )
+  let t0 = tree.create_text_node(
+    "Hi",
+    text_style=ts16,
+    style=@style.BoxStyle::default()
+      .with_padding(
+        @style.LengthPercentageEdges::new(
+          @style.LengthPercentage::px(6.0),
+          @style.LengthPercentage::zero(),
+          @style.LengthPercentage::zero(),
+          @style.LengthPercentage::zero(),
+        ),
+      )
+      .with_margin(
+        @style.DimensionEdges::new(
+          @style.Dimension::px(4.0),
+          @style.Dimension::zero(),
+          @style.Dimension::zero(),
+          @style.Dimension::zero(),
+        ),
+      ),
+  )
+  let nested_col = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_flex_direction(@style.FlexDirection::Column)
+      .with_padding(
+        @style.LengthPercentageEdges::new(
+          @style.LengthPercentage::px(10.0),
+          @style.LengthPercentage::zero(),
+          @style.LengthPercentage::zero(),
+          @style.LengthPercentage::zero(),
+        ),
+      )
+      .with_margin(
+        @style.DimensionEdges::new(
+          @style.Dimension::px(2.0),
+          @style.Dimension::zero(),
+          @style.Dimension::zero(),
+          @style.Dimension::zero(),
+        ),
+      ),
+  )
+  let t1 = tree.create_text_node("Big", text_style=ts32)
+  assert_true(tree.append_child(nested_col, t1))
+
+  let fixed_box = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_size(@style.Dimension::px(100.0), @style.Dimension::px(80.0))
+      .with_align_items(@style.AlignItems::Center),
+  )
+  let t2 = tree.create_text_node("Mid", text_style=ts16)
+  assert_true(tree.append_child(fixed_box, t2))
+
+  let empty_box = tree.create_node(
+    style=@style.BoxStyle::default().with_size(
+      @style.Dimension::px(40.0),
+      @style.Dimension::px(24.0),
+    ),
+  )
+  let hidden_holder = tree.create_node(
+    style=@style.BoxStyle::default().with_size(
+      @style.Dimension::px(30.0),
+      @style.Dimension::px(18.0),
+    ),
+  )
+  let hidden_leaf = tree.create_text_node(
+    "Hidden",
+    text_style=ts16,
+    style=@style.BoxStyle::default().with_display(@style.Display::None),
+  )
+  assert_true(tree.append_child(hidden_holder, hidden_leaf))
+
+  assert_true(
+    tree.set_children(row, [t0, nested_col, fixed_box, empty_box, hidden_holder]),
+  )
+  assert_true(tree.append_child(outer_col, row))
+
+  ignore(
+    tree.compute_incremental(
+      outer_col,
+      @style.AvailableSpace::definite(400.0),
+      @style.AvailableSpace::max_content(),
+      solver,
+      measurer,
+    ),
+  )
+
+  let f_outer = tree.committed_frame(outer_col).unwrap()
+  let f_row = tree.committed_frame(row).unwrap()
+  let f_t0 = tree.committed_frame(t0).unwrap()
+  let f_ncol = tree.committed_frame(nested_col).unwrap()
+  let f_t1 = tree.committed_frame(t1).unwrap()
+  let f_fbox = tree.committed_frame(fixed_box).unwrap()
+  let f_t2 = tree.committed_frame(t2).unwrap()
+  let f_empty = tree.committed_frame(empty_box).unwrap()
+  let f_hhold = tree.committed_frame(hidden_holder).unwrap()
+
+  // Every participating item's baseline in row coordinates MUST align identically!
+  let bl0 = f_t0.first_baseline().unwrap()
+  let bl1 = f_ncol.first_baseline().unwrap()
+  let bl2 = f_fbox.first_baseline().unwrap()
+  assert_approx(bl1, 10.0 + f_t1.first_baseline().unwrap())
+  // fixed_box (height=80, align_items=Center) places t2 (h=20) at y=30 => bl2 = 30 + t2.baseline
+  assert_approx(f_t2.rect().y(), 30.0)
+  assert_approx(bl2, 30.0 + f_t2.first_baseline().unwrap())
+  // empty_box & hidden_holder have no baseline
+  assert_true(f_empty.first_baseline() is None)
+  assert_true(f_hhold.first_baseline() is None)
+
+  let shared_row_bl = f_row.first_baseline().unwrap()
+  assert_approx(f_t0.rect().y() + bl0, shared_row_bl)
+  assert_approx(f_ncol.rect().y() + bl1, shared_row_bl)
+  assert_approx(f_fbox.rect().y() + bl2, shared_row_bl)
+  assert_approx(f_empty.rect().y() + 24.0, shared_row_bl)
+  assert_approx(f_hhold.rect().y() + 18.0, shared_row_bl)
+
+  // outer_col (padding.top=5) propagates row's baseline upward: 5 + shared_row_bl
+  assert_approx(f_outer.first_baseline().unwrap(), 5.0 + shared_row_bl)
+
+  // Ensure each of the 3 visible text leaves was measured at most once (MeasureCache hit!)
+  assert_eq(measurer.measure_calls(), 3)
+
+  // 2. Verify clamped nested container & stretched nested container ComputeSize == PerformLayout baseline!
+  //    outer_row (AlignItems::Baseline) has:
+  //    - left_col: Wrap container (height=100, AlignContent::Stretch) > stretched_inner (AlignItems::Center) > Text("S", ts16)
+  //      stretched_inner is probed at height=20, then stretched to height=100 => t_s moves to y=40!
+  //    - right_clamped: nested container with min_height=70, AlignItems::Center > Text("C", ts16)
+  //      probed at height=20, clamped to 70 => t_c moves to y=25!
+  //    - ref_txt: Text("R", ts16)
+  let base_row = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_width(@style.Dimension::px(400.0))
+      .with_align_items(@style.AlignItems::Baseline),
+  )
+  let wrap_parent = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_size(@style.Dimension::px(100.0), @style.Dimension::px(100.0))
+      .with_flex_wrap(@style.FlexWrap::Wrap)
+      .with_align_content(@style.AlignContent::Stretch)
+      .with_align_items(@style.AlignItems::Stretch),
+  )
+  let stretched_inner = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_width(@style.Dimension::px(100.0))
+      .with_align_items(@style.AlignItems::Center),
+  )
+  let t_s = tree.create_text_node("S", text_style=ts16)
+  assert_true(tree.append_child(stretched_inner, t_s))
+  assert_true(tree.append_child(wrap_parent, stretched_inner))
+
+  let clamped_box = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_width(@style.Dimension::px(100.0))
+      .with_min_height(@style.Dimension::px(70.0))
+      .with_align_items(@style.AlignItems::Center),
+  )
+  let t_c = tree.create_text_node("C", text_style=ts16)
+  assert_true(tree.append_child(clamped_box, t_c))
+
+  let ref_txt = tree.create_text_node("R", text_style=ts16)
+  assert_true(tree.set_children(base_row, [wrap_parent, clamped_box, ref_txt]))
+
+  ignore(
+    tree.compute_incremental(
+      base_row,
+      @style.AvailableSpace::definite(400.0),
+      @style.AvailableSpace::max_content(),
+      solver,
+      measurer,
+    ),
+  )
+
+  let f_br = tree.committed_frame(base_row).unwrap()
+  let f_wp = tree.committed_frame(wrap_parent).unwrap()
+  let f_cb = tree.committed_frame(clamped_box).unwrap()
+  let f_rt = tree.committed_frame(ref_txt).unwrap()
+  let br_bl = f_br.first_baseline().unwrap()
+  // All three MUST align precisely on their real PerformLayout baselines!
+  assert_approx(f_wp.rect().y() + f_wp.first_baseline().unwrap(), br_bl)
+  assert_approx(f_cb.rect().y() + f_cb.first_baseline().unwrap(), br_bl)
+  assert_approx(f_rt.rect().y() + f_rt.first_baseline().unwrap(), br_bl)
+  // Specifically, wrap_parent stretched stretched_inner to 100 -> t_s centered at y=40!
+  assert_approx(tree.committed_frame(t_s).unwrap().rect().y(), 40.0)
+  // clamped_box clamped to min_height=70 -> t_c centered at y=25!
+  assert_approx(tree.committed_frame(t_c).unwrap().rect().y(), 25.0)
+  // So wrap_parent baseline = 40 + 12.8 = 52.8, clamped_box baseline = 25 + 12.8 = 37.8, ref_txt baseline = 12.8!
+  // Thus ref_txt must be pushed down by 40px to align with t_s!
+  assert_approx(f_rt.rect().y(), 40.0)
+  assert_approx(f_cb.rect().y(), 15.0)
+
+  // 3. Column with AlignItems::Baseline falls back to FlexStart (horizontal cross axis)
+  let col_bl = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_flex_direction(@style.FlexDirection::Column)
+      .with_size(@style.Dimension::px(200.0), @style.Dimension::px(100.0))
+      .with_align_items(@style.AlignItems::Baseline),
+  )
+  let col_t = tree.create_text_node("Col", text_style=ts16)
+  assert_true(tree.append_child(col_bl, col_t))
+  ignore(
+    tree.compute_incremental(
+      col_bl,
+      @style.AvailableSpace::definite(200.0),
+      @style.AvailableSpace::definite(100.0),
+      solver,
+      measurer,
+    ),
+  )
+  assert_approx(tree.committed_frame(col_t).unwrap().rect().x(), 0.0)
+  assert_approx(
+    tree.committed_frame(col_bl).unwrap().first_baseline().unwrap(),
+    tree.committed_frame(col_t).unwrap().first_baseline().unwrap(),
+  )
+
+  assert_true(tree.remove_node(outer_col))
+  assert_true(tree.remove_node(base_row))
+  assert_true(tree.remove_node(col_bl))
+  assert_triple_clean(tree, rt, measurer)
+}
+
+///|
+test "M-02 REQ-06: Position::Absolute padding-box inset stretch, anchors, margin:auto, aspect_ratio, and static fallback" {
+  let rt = @delta.Runtime::new()
+  let tree = @tree.LayoutTree::new(rt)
+  let solver = @flex.FlexSolver::new()
+  let measurer = @text.VirtualTextMeasurer::new()
+
+  // Container: outer 260x180, asymmetric border=(4,6,8,10), padding=(10,20,30,40)
+  // => padding box origin = (10, 4), size = (260 - 16, 180 - 12) = (244, 168)
+  // => content box origin = (50, 14), size = (244 - 60, 168 - 40) = (184, 128)
+  let cont_style = @style.BoxStyle::default()
+    .with_size(@style.Dimension::px(260.0), @style.Dimension::px(180.0))
+    .with_border(
+      @style.LengthPercentageEdges::new(
+        @style.LengthPercentage::px(4.0),
+        @style.LengthPercentage::px(6.0),
+        @style.LengthPercentage::px(8.0),
+        @style.LengthPercentage::px(10.0),
+      ),
+    )
+    .with_padding(
+      @style.LengthPercentageEdges::new(
+        @style.LengthPercentage::px(10.0),
+        @style.LengthPercentage::px(20.0),
+        @style.LengthPercentage::px(30.0),
+        @style.LengthPercentage::px(40.0),
+      ),
+    )
+    .with_justify_content(@style.JustifyContent::FlexEnd)
+    .with_align_items(@style.AlignItems::Center)
+
+  let root = tree.create_node(style=cont_style)
+
+  // Child 1: Opposite-edge stretch (left=10%, right=20, top=12, bottom=16) with margin=(2,4,6,8)
+  // left = 0.1 * 244 = 24.4, right = 20 => stretched_w = 244 - 24.4 - 20 - (8+4) = 187.6
+  // top = 12, bottom = 16 => stretched_h = 168 - 12 - 16 - (2+6) = 132
+  // x = 10 + 24.4 + 8 = 42.4, y = 4 + 12 + 2 = 18
+  let abs_stretch = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_position(@style.Position::Absolute)
+      .with_inset(
+        @style.DimensionEdges::new(
+          @style.Dimension::px(12.0),
+          @style.Dimension::px(20.0),
+          @style.Dimension::px(16.0),
+          @style.Dimension::percent(0.1),
+        ),
+      )
+      .with_margin(
+        @style.DimensionEdges::new(
+          @style.Dimension::px(2.0),
+          @style.Dimension::px(4.0),
+          @style.Dimension::px(6.0),
+          @style.Dimension::px(8.0),
+        ),
+      ),
+  )
+
+  // Child 2: Dual-inset + margin:auto centering (left=14, right=10, top=8, bottom=10, w=80, h=40)
+  // free_x = 244 - 14 - 10 - 80 = 140 => x = 10 + 14 + 70 = 94
+  // free_y = 168 - 8 - 10 - 40 = 110 => y = 4 + 8 + 55 = 67
+  let abs_center = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_position(@style.Position::Absolute)
+      .with_size(@style.Dimension::px(80.0), @style.Dimension::px(40.0))
+      .with_inset(
+        @style.DimensionEdges::new(
+          @style.Dimension::px(8.0),
+          @style.Dimension::px(10.0),
+          @style.Dimension::px(10.0),
+          @style.Dimension::px(14.0),
+        ),
+      )
+      .with_margin(@style.DimensionEdges::auto()),
+  )
+
+  // Child 3: Dual-inset + margin:auto OVERFLOW (w=300 > cb_w=244, left=10, right=10)
+  // free_x < 0 => start margin collapses to 0 => x = 10 + 10 = 20!
+  // Vertical: top=10, bottom=10, h=20, margin.top=Auto, margin.bottom=5 => free_y = 168-10-10-20-5 = 123 => y = 4 + 10 + 123 = 137 (bottom = 157, +5+10 = 172 = 4+168)
+  let abs_ov = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_position(@style.Position::Absolute)
+      .with_size(@style.Dimension::px(300.0), @style.Dimension::px(20.0))
+      .with_inset(@style.DimensionEdges::uniform(@style.Dimension::px(10.0)))
+      .with_margin(
+        @style.DimensionEdges::new(
+          @style.Dimension::auto(),
+          @style.Dimension::auto(),
+          @style.Dimension::px(5.0),
+          @style.Dimension::auto(),
+        ),
+      ),
+  )
+
+  // Child 4: Single-edge anchor (right=-6, bottom=14) + aspect_ratio=2.0 with ContentBox & padding=5
+  // w=Auto, h=Px(30) ContentBox => outer_h = 30 + 10 = 40; derived content_w = 30 * 2 = 60 => outer_w = 70!
+  // x = 10 + 244 - (-6) - 70 = 190, y = 4 + 168 - 14 - 40 = 118
+  let abs_anchor_ar = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_position(@style.Position::Absolute)
+      .with_box_sizing(@style.BoxSizing::ContentBox)
+      .with_padding(
+        @style.LengthPercentageEdges::uniform(@style.LengthPercentage::px(5.0)),
+      )
+      .with_height(@style.Dimension::px(30.0))
+      .with_aspect_ratio(Some(2.0))
+      .with_inset(
+        @style.DimensionEdges::new(
+          @style.Dimension::auto(),
+          @style.Dimension::px(-6.0),
+          @style.Dimension::px(14.0),
+          @style.Dimension::auto(),
+        ),
+      ),
+  )
+
+  // Child 5: Left+Right stretch + aspect_ratio=2.0 (BorderBox) + max_width=100 -> w=100, h=50;
+  // Static Y fallback (top=Auto, bottom=Auto): container AlignItems::Center in content box (y=14, h=128) => y = 14 + (128 - 50)/2 = 53!
+  let abs_stretch_ar = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_position(@style.Position::Absolute)
+      .with_max_width(@style.Dimension::px(100.0))
+      .with_aspect_ratio(Some(2.0))
+      .with_inset(
+        @style.DimensionEdges::new(
+          @style.Dimension::auto(),
+          @style.Dimension::px(20.0),
+          @style.Dimension::auto(),
+          @style.Dimension::px(20.0),
+        ),
+      ),
+  )
+
+  // Child 6: Full static position fallback (all insets Auto) + AlignSelf::FlexEnd override!
+  // Container is Row, JustifyContent::FlexEnd, content box=(50, 14, 184, 128).
+  // Child 6 size 44x28 => x = 50 + (184 - 44) = 190, y = 14 + (128 - 28) = 114!
+  let abs_static = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_position(@style.Position::Absolute)
+      .with_size(@style.Dimension::px(44.0), @style.Dimension::px(28.0))
+      .with_align_self(@style.AlignSelf::FlexEnd),
+  )
+
+  // Child 7: Absolute text leaf (width=Auto, height=Auto, left=20, top=10) -> single MeasureCache measurement!
+  let ts = @text.TextStyle::default()
+    .with_font_size(16.0)
+    .with_line_height(@text.LineHeight::px(20.0))
+  let abs_text = tree.create_text_node(
+    "Badge",
+    text_style=ts,
+    style=@style.BoxStyle::default()
+      .with_position(@style.Position::Absolute)
+      .with_inset(
+        @style.DimensionEdges::new(
+          @style.Dimension::px(10.0),
+          @style.Dimension::auto(),
+          @style.Dimension::auto(),
+          @style.Dimension::px(20.0),
+        ),
+      ),
+  )
+
+  // Plus 1 in-flow child (50x30) to verify absolute children do NOT disrupt flex line or gap!
+  let in_flow = tree.create_node(
+    style=@style.BoxStyle::default().with_size(
+      @style.Dimension::px(50.0),
+      @style.Dimension::px(30.0),
+    ),
+  )
+
+  assert_true(
+    tree.set_children(root, [
+      abs_stretch, abs_center, abs_ov, abs_anchor_ar, abs_stretch_ar, abs_static,
+      abs_text, in_flow,
+    ]),
+  )
+
+  ignore(
+    tree.compute_incremental(
+      root,
+      @style.AvailableSpace::definite(400.0),
+      @style.AvailableSpace::definite(400.0),
+      solver,
+      measurer,
+    ),
+  )
+
+  assert_rect(tree.committed_frame(abs_stretch), 42.4, 18.0, 187.6, 132.0)
+  assert_rect(tree.committed_frame(abs_center), 94.0, 67.0, 80.0, 40.0)
+  assert_rect(tree.committed_frame(abs_ov), 20.0, 137.0, 300.0, 20.0)
+  assert_rect(tree.committed_frame(abs_anchor_ar), 190.0, 118.0, 70.0, 40.0)
+  assert_rect(tree.committed_frame(abs_stretch_ar), 30.0, 53.0, 100.0, 50.0)
+  assert_rect(tree.committed_frame(abs_static), 190.0, 114.0, 44.0, 28.0)
+  // abs_text: "Badge" = 5 chars * 8px = 40px x 20px, positioned at (10+20, 4+10) = (30, 14)
+  assert_rect(tree.committed_frame(abs_text), 30.0, 14.0, 40.0, 20.0)
+  assert_eq(measurer.measure_calls(), 1)
+  // in_flow is unaffected by the 7 absolute siblings: JustifyContent::FlexEnd + AlignItems::Center in (50,14,184,128)
+  assert_rect(tree.committed_frame(in_flow), 184.0, 63.0, 50.0, 30.0)
+
+  // Verify static fallback under RowReverse + WrapReverse + ColumnReverse:
+  let rev_root = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_size(@style.Dimension::px(200.0), @style.Dimension::px(100.0))
+      .with_flex_direction(@style.FlexDirection::RowReverse)
+      .with_flex_wrap(@style.FlexWrap::WrapReverse)
+      .with_justify_content(@style.JustifyContent::FlexStart)
+      .with_align_items(@style.AlignItems::FlexStart),
+  )
+  let rev_abs = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_position(@style.Position::Absolute)
+      .with_size(@style.Dimension::px(40.0), @style.Dimension::px(25.0)),
+  )
+  assert_true(tree.append_child(rev_root, rev_abs))
+  ignore(
+    tree.compute_incremental(
+      rev_root,
+      @style.AvailableSpace::definite(300.0),
+      @style.AvailableSpace::definite(300.0),
+      solver,
+      measurer,
+    ),
+  )
+  // RowReverse FlexStart => flush right (200-40=160); WrapReverse FlexStart => flush bottom (100-25=75)!
+  assert_rect(tree.committed_frame(rev_abs), 160.0, 75.0, 40.0, 25.0)
+
+  // Verify absolute child does NOT inflate auto-sized container!
+  let auto_root = tree.create_node(
+    style=@style.BoxStyle::default().with_align_items(
+      @style.AlignItems::FlexStart,
+    ),
+  )
+  let tiny_flow = tree.create_node(
+    style=@style.BoxStyle::default().with_size(
+      @style.Dimension::px(30.0),
+      @style.Dimension::px(20.0),
+    ),
+  )
+  let huge_abs = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_position(@style.Position::Absolute)
+      .with_size(@style.Dimension::px(500.0), @style.Dimension::px(400.0))
+      .with_inset(
+        @style.DimensionEdges::new(
+          @style.Dimension::zero(),
+          @style.Dimension::auto(),
+          @style.Dimension::auto(),
+          @style.Dimension::zero(),
+        ),
+      ),
+  )
+  assert_true(tree.set_children(auto_root, [tiny_flow, huge_abs]))
+  ignore(
+    tree.compute_incremental(
+      auto_root,
+      @style.AvailableSpace::max_content(),
+      @style.AvailableSpace::max_content(),
+      solver,
+      measurer,
+    ),
+  )
+  assert_rect(tree.committed_frame(auto_root), 0.0, 0.0, 30.0, 20.0)
+
+  assert_true(tree.remove_node(root))
+  assert_true(tree.remove_node(rev_root))
+  assert_true(tree.remove_node(auto_root))
+  assert_triple_clean(tree, rt, measurer)
+}
+
+///|
+test "M-02 REQ-06: unclipped overflow content_size across empty, auto, scroll, nested Visible/Hidden, text, and absolute" {
+  let rt = @delta.Runtime::new()
+  let tree = @tree.LayoutTree::new(rt)
+  let solver = @flex.FlexSolver::new()
+  let measurer = @text.VirtualTextMeasurer::new()
+
+  // 1. Empty / all-Display::None container => content_size == Size::zero()
+  let empty = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_size(@style.Dimension::px(100.0), @style.Dimension::px(80.0))
+      .with_padding(
+        @style.LengthPercentageEdges::uniform(@style.LengthPercentage::px(10.0)),
+      ),
+  )
+  let hidden = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_display(@style.Display::None)
+      .with_size(@style.Dimension::px(200.0), @style.Dimension::px(200.0)),
+  )
+  assert_true(tree.append_child(empty, hidden))
+  ignore(
+    tree.compute_incremental(
+      empty,
+      @style.AvailableSpace::definite(300.0),
+      @style.AvailableSpace::definite(300.0),
+      solver,
+      measurer,
+    ),
+  )
+  assert_eq(
+    tree.committed_frame(empty).unwrap().content_size(),
+    @geom.Size::zero(),
+  )
+
+  // 2. Auto-sized container with asymmetric padding=(10,20,30,40), border=5 => content_size == padding_box.size()!
+  let auto_c = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_border(
+        @style.LengthPercentageEdges::uniform(@style.LengthPercentage::px(5.0)),
+      )
+      .with_padding(
+        @style.LengthPercentageEdges::new(
+          @style.LengthPercentage::px(10.0),
+          @style.LengthPercentage::px(20.0),
+          @style.LengthPercentage::px(30.0),
+          @style.LengthPercentage::px(40.0),
+        ),
+      )
+      .with_align_items(@style.AlignItems::FlexStart),
+  )
+  let auto_item = tree.create_node(
+    style=@style.BoxStyle::default().with_size(
+      @style.Dimension::px(100.0),
+      @style.Dimension::px(50.0),
+    ),
+  )
+  assert_true(tree.append_child(auto_c, auto_item))
+  ignore(
+    tree.compute_incremental(
+      auto_c,
+      @style.AvailableSpace::max_content(),
+      @style.AvailableSpace::max_content(),
+      solver,
+      measurer,
+    ),
+  )
+  let f_auto = tree.committed_frame(auto_c).unwrap()
+  assert_eq(f_auto.content_size(), f_auto.padding_box().size())
+  assert_approx(f_auto.content_size().width(), 160.0)
+  assert_approx(f_auto.content_size().height(), 90.0)
+
+  // 3. Nested overflow propagation WITHOUT double-counting child border (D-07):
+  //    Outer (100x60, pad=10, brd=2, Scroll) > Mid (80x40, pad=5, brd=3, Visible) > Grandchild (200x90)
+  //    Mid.content_size = (5+200+5, 5+90+5) = (210, 100)
+  //    Outer.eff(Mid) = (max(80, 3+210), max(40, 3+100)) = (213, 103)
+  //    Outer.content_size = (10 + 213 + 10, 10 + 103 + 10) = (233, 123)
+  let outer = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_size(@style.Dimension::px(100.0), @style.Dimension::px(60.0))
+      .with_padding(
+        @style.LengthPercentageEdges::uniform(@style.LengthPercentage::px(10.0)),
+      )
+      .with_border(
+        @style.LengthPercentageEdges::uniform(@style.LengthPercentage::px(2.0)),
+      )
+      .with_overflow(@style.OverflowAxes::both(@style.Overflow::Scroll))
+      .with_align_items(@style.AlignItems::FlexStart),
+  )
+  let mid_style_visible = @style.BoxStyle::default()
+    .with_size(@style.Dimension::px(80.0), @style.Dimension::px(40.0))
+    .with_flex_shrink(0.0)
+    .with_padding(
+      @style.LengthPercentageEdges::uniform(@style.LengthPercentage::px(5.0)),
+    )
+    .with_border(
+      @style.LengthPercentageEdges::uniform(@style.LengthPercentage::px(3.0)),
+    )
+    .with_align_items(@style.AlignItems::FlexStart)
+  let mid = tree.create_node(style=mid_style_visible)
+  let grand = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_size(@style.Dimension::px(200.0), @style.Dimension::px(90.0))
+      .with_flex_shrink(0.0),
+  )
+  assert_true(tree.append_child(mid, grand))
+  assert_true(tree.append_child(outer, mid))
+  ignore(
+    tree.compute_incremental(
+      outer,
+      @style.AvailableSpace::definite(300.0),
+      @style.AvailableSpace::definite(300.0),
+      solver,
+      measurer,
+    ),
+  )
+  let f_mid = tree.committed_frame(mid).unwrap()
+  let f_outer = tree.committed_frame(outer).unwrap()
+  assert_approx(f_mid.content_size().width(), 210.0)
+  assert_approx(f_mid.content_size().height(), 100.0)
+  assert_approx(f_outer.content_size().width(), 233.0)
+  assert_approx(f_outer.content_size().height(), 123.0)
+
+  // Switch Mid to Overflow::Hidden => clips Grandchild to Mid's border-box (80x40) => Outer.content_size = (100, 60)
+  assert_true(
+    tree.set_style(
+      mid,
+      mid_style_visible.with_overflow(
+        @style.OverflowAxes::both(@style.Overflow::Hidden),
+      ),
+    ),
+  )
+  ignore(
+    tree.compute_incremental(
+      outer,
+      @style.AvailableSpace::definite(300.0),
+      @style.AvailableSpace::definite(300.0),
+      solver,
+      measurer,
+    ),
+  )
+  let f_outer_clipped = tree.committed_frame(outer).unwrap()
+  assert_approx(f_outer_clipped.content_size().width(), 100.0)
+  assert_approx(f_outer_clipped.content_size().height(), 60.0)
+
+  // 4. Text leaf overflow (Visible vs Hidden) + Absolute child extending content_size:
+  //    Container 100x50 (pad=0, brd=2), text leaf fixed 40x20 with NoWrap "SuperLongUnbreakableToken" (25*8=200px), pad=4, brd=1.
+  //    Text Visible eff_w = max(40, 1 + 4 + 200 + 4) = 209!
+  //    Absolute child at left=150, top=10, size 80x90 => right edge in padding-box = 150 + 80 = 230, bottom = 10 + 90 = 100!
+  let ts = @text.TextStyle::default()
+    .with_font_size(16.0)
+    .with_line_height(@text.LineHeight::px(20.0))
+    .with_wrap(@text.TextWrap::NoWrap)
+  let txt_host = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_size(@style.Dimension::px(100.0), @style.Dimension::px(50.0))
+      .with_border(
+        @style.LengthPercentageEdges::uniform(@style.LengthPercentage::px(2.0)),
+      )
+      .with_align_items(@style.AlignItems::FlexStart),
+  )
+  let txt_style = @style.BoxStyle::default()
+    .with_size(@style.Dimension::px(40.0), @style.Dimension::px(20.0))
+    .with_flex_shrink(0.0)
+    .with_padding(
+      @style.LengthPercentageEdges::uniform(@style.LengthPercentage::px(4.0)),
+    )
+    .with_border(
+      @style.LengthPercentageEdges::uniform(@style.LengthPercentage::px(1.0)),
+    )
+  let long_txt = tree.create_text_node(
+    "SuperLongUnbreakableToken",
+    text_style=ts,
+    style=txt_style,
+  )
+  assert_true(tree.append_child(txt_host, long_txt))
+  ignore(
+    tree.compute_incremental(
+      txt_host,
+      @style.AvailableSpace::definite(300.0),
+      @style.AvailableSpace::definite(300.0),
+      solver,
+      measurer,
+    ),
+  )
+  assert_approx(
+    tree.committed_frame(txt_host).unwrap().content_size().width(),
+    209.0,
+  )
+
+  // Clip text leaf to Hidden + add absolute child overflowing to (230, 100)
+  assert_true(
+    tree.set_style(
+      long_txt,
+      txt_style.with_overflow(
+        @style.OverflowAxes::both(@style.Overflow::Hidden),
+      ),
+    ),
+  )
+  let abs_ov_child = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_position(@style.Position::Absolute)
+      .with_size(@style.Dimension::px(80.0), @style.Dimension::px(90.0))
+      .with_inset(
+        @style.DimensionEdges::new(
+          @style.Dimension::px(10.0),
+          @style.Dimension::auto(),
+          @style.Dimension::auto(),
+          @style.Dimension::px(150.0),
+        ),
+      ),
+  )
+  assert_true(tree.append_child(txt_host, abs_ov_child))
+  ignore(
+    tree.compute_incremental(
+      txt_host,
+      @style.AvailableSpace::definite(300.0),
+      @style.AvailableSpace::definite(300.0),
+      solver,
+      measurer,
+    ),
+  )
+  let f_th2 = tree.committed_frame(txt_host).unwrap()
+  assert_approx(f_th2.content_size().width(), 230.0)
+  assert_approx(f_th2.content_size().height(), 100.0)
+
+  assert_true(tree.remove_node(empty))
+  assert_true(tree.remove_node(auto_c))
+  assert_true(tree.remove_node(outer))
+  assert_true(tree.remove_node(txt_host))
+  assert_triple_clean(tree, rt, measurer)
+}
+
+///|
+test "M-02 REQ-07: RelayoutBoundary local pruning, @delta OwnerScope bindings, high-DPI pixel alignment, and triple clean" {
+  let rt = @delta.Runtime::new()
+  let scope = rt.create_scope()
+  let tree = @tree.LayoutTree::new(rt)
+  let solver = @flex.FlexSolver::new()
+  let measurer = @text.VirtualTextMeasurer::new()
+
+  let ts = @text.TextStyle::default()
+    .with_font_size(16.0)
+    .with_line_height(@text.LineHeight::px(20.0))
+
+  // 1. Build a 44-node tree: root + 20 untouched sibling branches (each container + text leaf = 40 nodes)
+  //    + 1 RelayoutBoundary branch (fixed 120x80, overflow Hidden) containing an inner Flex box + reactive text leaf.
+  let root = tree.create_node(
+    owner=scope,
+    style=@style.BoxStyle::default()
+      .with_size(@style.Dimension::px(600.0), @style.Dimension::px(300.0))
+      .with_flex_wrap(@style.FlexWrap::Wrap)
+      .with_align_items(@style.AlignItems::FlexStart),
+  )
+  let sibling_texts : Array[@geom.LayoutNodeId] = []
+  for i = 0; i < 20; i = i + 1 {
+    let sib = tree.create_node(
+      owner=scope,
+      style=@style.BoxStyle::default()
+        .with_size(@style.Dimension::px(80.0), @style.Dimension::px(40.0))
+        .with_overflow(@style.OverflowAxes::both(@style.Overflow::Hidden)),
+    )
+    let sib_t = tree.create_text_node(
+      "Sib" + i.to_string(),
+      text_style=ts,
+      owner=scope,
+    )
+    assert_true(tree.append_child(sib, sib_t))
+    assert_true(tree.append_child(root, sib))
+    sibling_texts.push(sib_t)
+  }
+
+  let boundary = tree.create_node(
+    owner=scope,
+    style=@style.BoxStyle::default()
+      .with_size(@style.Dimension::px(120.0), @style.Dimension::px(80.0))
+      .with_overflow(@style.OverflowAxes::both(@style.Overflow::Hidden))
+      .with_align_items(@style.AlignItems::FlexStart),
+  )
+  let inner_box = tree.create_node(
+    owner=scope,
+    style=@style.BoxStyle::default()
+      .with_flex_direction(@style.FlexDirection::Column)
+      .with_align_items(@style.AlignItems::FlexStart),
+  )
+  let (width_atom, text_atom) = scope.with_scope(fn() {
+    (@delta.atom(rt, 40.0), @delta.atom(rt, "One"))
+  })
+  let dyn_leaf = tree.create_text_node("One", text_style=ts, owner=scope)
+  assert_true(
+    tree.bind_style(dyn_leaf, fn() {
+      @style.BoxStyle::default()
+      .with_width(@style.Dimension::px(width_atom.get()))
+      .with_height(@style.Dimension::px(20.0))
+    }),
+  )
+  assert_true(tree.bind_text(dyn_leaf, fn() { (text_atom.get(), ts) }))
+  assert_true(tree.append_child(inner_box, dyn_leaf))
+  assert_true(tree.append_child(boundary, inner_box))
+  assert_true(tree.append_child(root, boundary))
+
+  // Frame 1: cold full layout (44 total nodes)
+  let res1 = tree.compute_incremental(
+    root,
+    @style.AvailableSpace::definite(600.0),
+    @style.AvailableSpace::definite(300.0),
+    solver,
+    measurer,
+  )
+  assert_true(res1.stats.visited_nodes >= 44)
+  assert_true(tree.is_relayout_boundary(boundary))
+  let calls_after_f1 = measurer.measure_calls()
+  assert_eq(calls_after_f1, 21)
+  assert_rect(tree.committed_frame(dyn_leaf), 0.0, 0.0, 40.0, 20.0)
+
+  // Frame 2: mutate ONLY the reactive leaf inside RelayoutBoundary
+  width_atom.set(96.0)
+  text_atom.set("Updated")
+  let res2 = tree.compute_incremental(
+    root,
+    @style.AvailableSpace::definite(600.0),
+    @style.AvailableSpace::definite(300.0),
+    solver,
+    measurer,
+  )
+  // Relayout MUST stay strictly inside the 3-node boundary subtree (boundary + inner_box + dyn_leaf <= 7 visits, vs >= 44 full tree)!
+  assert_true(res2.stats.visited_nodes <= 7)
+  // Only dyn_leaf was re-measured; all 20 untouched sibling text leaves had ZERO re-measurements!
+  assert_eq(measurer.measure_calls() - calls_after_f1, 1)
+  // Minimal patches emitted (only boundary subtree nodes that changed, never untouched siblings)
+  assert_true(res2.patches.length() <= 3)
+  assert_rect(tree.committed_frame(dyn_leaf), 0.0, 0.0, 96.0, 20.0)
+  // Untouched sibling frames remain intact
+  assert_true(tree.committed_frame(sibling_texts[0]) is Some(_))
+
+  // 2. Baseline-aligned parent MUST disqualify fixed overflow:Hidden child from RelayoutBoundary
+  let bl_parent = tree.create_node(
+    owner=scope,
+    style=@style.BoxStyle::default()
+      .with_width(@style.Dimension::px(200.0))
+      .with_align_items(@style.AlignItems::Baseline),
+  )
+  let bl_box = tree.create_node(
+    owner=scope,
+    style=@style.BoxStyle::default()
+      .with_size(@style.Dimension::px(80.0), @style.Dimension::px(40.0))
+      .with_overflow(@style.OverflowAxes::both(@style.Overflow::Hidden)),
+  )
+  let bl_leaf = tree.create_text_node("B", text_style=ts, owner=scope)
+  assert_true(tree.append_child(bl_box, bl_leaf))
+  assert_true(tree.append_child(bl_parent, bl_box))
+  ignore(
+    tree.compute_incremental(
+      bl_parent,
+      @style.AvailableSpace::definite(200.0),
+      @style.AvailableSpace::max_content(),
+      solver,
+      measurer,
+    ),
+  )
+  assert_false(tree.is_relayout_boundary(bl_box))
+
+  // 3. High-DPI scale_factor (1.5, 2.0, 3.0) pixel-grid alignment: zero cracks between adjacent fractional flex items
+  for sf in [1.5, 2.0, 3.0] {
+    // 3 equal flex_grow=1 items in 100px Row (each 33.3333...px)
+    let dpi_row = tree.create_node(
+      owner=scope,
+      style=@style.BoxStyle::default().with_size(
+        @style.Dimension::px(100.0),
+        @style.Dimension::px(100.0),
+      ),
+    )
+    let i0 = tree.create_node(
+      owner=scope,
+      style=@style.BoxStyle::default().with_flex_grow(1.0),
+    )
+    let i1 = tree.create_node(
+      owner=scope,
+      style=@style.BoxStyle::default().with_flex_grow(1.0),
+    )
+    let i2 = tree.create_node(
+      owner=scope,
+      style=@style.BoxStyle::default().with_flex_grow(1.0),
+    )
+    assert_true(tree.set_children(dpi_row, [i0, i1, i2]))
+    ignore(
+      tree.compute_incremental(
+        dpi_row,
+        @style.AvailableSpace::definite(100.0),
+        @style.AvailableSpace::definite(100.0),
+        solver,
+        measurer,
+        scale_factor=sf,
+      ),
+    )
+    let r0 = tree.committed_frame(i0).unwrap().rect()
+    let r1 = tree.committed_frame(i1).unwrap().rect()
+    let r2 = tree.committed_frame(i2).unwrap().rect()
+    // Edge-to-edge seamless abutment (zero cracks, zero overlaps)
+    assert_approx(r0.x(), 0.0)
+    assert_approx(r0.right(), r1.x())
+    assert_approx(r1.right(), r2.x())
+    assert_approx(r2.right(), 100.0)
+    // Every snapped coordinate lies on the 1/sf physical pixel grid
+    for coord in [r0.x(), r0.right(), r1.right(), r2.right()] {
+      let scaled = coord * sf
+      let nearest = scaled.round()
+      assert_approx(scaled, nearest, tol=1.0e-6)
+    }
+    assert_true(tree.remove_node(dpi_row))
+  }
+
+  // Dispose OwnerScope -> deterministically unmounts all owned nodes & reactive bindings -> triple clean!
+  scope.dispose()
+  assert_triple_clean(tree, rt, measurer)
+}
+
+///|
+test "M-02 self-check: cross margin:auto vs Baseline, order-modified first_baseline, abs Display::None & aspect_ratio intrinsic" {
+  let rt = @delta.Runtime::new()
+  let tree = @tree.LayoutTree::new(rt)
+  let solver = @flex.FlexSolver::new()
+  let measurer = @text.VirtualTextMeasurer::new()
+  let ts = @text.TextStyle::default()
+    .with_font_size(16.0)
+    .with_line_height(@text.LineHeight::px(20.0))
+
+  // 1. Cross-axis margin:auto disqualifies item from Baseline alignment (W3C §9.4),
+  //    while non-auto sibling still establishes line baseline & container first_baseline.
+  let row_bl = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_size(@style.Dimension::px(200.0), @style.Dimension::px(100.0))
+      .with_align_items(@style.AlignItems::Baseline),
+  )
+  let auto_m_item = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_size(@style.Dimension::px(40.0), @style.Dimension::px(20.0))
+      .with_margin(
+        @style.DimensionEdges::new(
+          @style.Dimension::auto(),
+          @style.Dimension::zero(),
+          @style.Dimension::zero(),
+          @style.Dimension::zero(),
+        ),
+      ),
+  )
+  let bl_txt = tree.create_text_node("Base", text_style=ts)
+  assert_true(tree.set_children(row_bl, [auto_m_item, bl_txt]))
+  ignore(
+    tree.compute_incremental(
+      row_bl,
+      @style.AvailableSpace::definite(200.0),
+      @style.AvailableSpace::definite(100.0),
+      solver,
+      measurer,
+    ),
+  )
+  // auto_m_item pushed to bottom (y = 80), bl_txt at y = 0, row_bl baseline = bl_txt baseline (not 80+20)
+  assert_rect(tree.committed_frame(auto_m_item), 0.0, 80.0, 40.0, 20.0)
+  assert_approx(tree.committed_frame(bl_txt).unwrap().rect().y(), 0.0)
+  assert_approx(
+    tree.committed_frame(row_bl).unwrap().first_baseline().unwrap(),
+    tree.committed_frame(bl_txt).unwrap().first_baseline().unwrap(),
+  )
+
+  // 2. Order-modified first_baseline (W3C §8.5): DOM [high(order=2, h=50), low(order=1, h=20)]
+  //    With AlignItems::FlexStart, order=1 item is first -> container first_baseline = 20.0 (not 50.0)
+  let ord_row = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_size(@style.Dimension::px(200.0), @style.Dimension::px(60.0))
+      .with_align_items(@style.AlignItems::FlexStart),
+  )
+  let o_high = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_size(@style.Dimension::px(40.0), @style.Dimension::px(50.0))
+      .with_order(2),
+  )
+  let o_low = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_size(@style.Dimension::px(40.0), @style.Dimension::px(20.0))
+      .with_order(1),
+  )
+  assert_true(tree.set_children(ord_row, [o_high, o_low]))
+  ignore(
+    tree.compute_incremental(
+      ord_row,
+      @style.AvailableSpace::definite(200.0),
+      @style.AvailableSpace::definite(60.0),
+      solver,
+      measurer,
+    ),
+  )
+  assert_approx(
+    tree.committed_frame(ord_row).unwrap().first_baseline().unwrap(),
+    20.0,
+  )
+
+  // 3. Position::Absolute + Display::None skipped, plus Position::Absolute with Auto w/h + aspect_ratio=2.0
+  //    deriving width from intrinsic child height (0x30 -> 60x30), plus ColumnReverse static fallback!
+  let abs_host = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_size(@style.Dimension::px(200.0), @style.Dimension::px(120.0))
+      .with_flex_direction(@style.FlexDirection::ColumnReverse)
+      .with_justify_content(@style.JustifyContent::FlexStart)
+      .with_align_items(@style.AlignItems::FlexEnd),
+  )
+  let abs_hidden = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_display(@style.Display::None)
+      .with_position(@style.Position::Absolute)
+      .with_size(@style.Dimension::px(500.0), @style.Dimension::px(500.0)),
+  )
+  let abs_ar_holder = tree.create_node(
+    style=@style.BoxStyle::default()
+      .with_position(@style.Position::Absolute)
+      .with_aspect_ratio(Some(2.0)),
+  )
+  let tall_zero_w = tree.create_node(
+    style=@style.BoxStyle::default().with_size(
+      @style.Dimension::zero(),
+      @style.Dimension::px(30.0),
+    ),
+  )
+  assert_true(tree.append_child(abs_ar_holder, tall_zero_w))
+  assert_true(tree.set_children(abs_host, [abs_hidden, abs_ar_holder]))
+  ignore(
+    tree.compute_incremental(
+      abs_host,
+      @style.AvailableSpace::definite(200.0),
+      @style.AvailableSpace::definite(120.0),
+      solver,
+      measurer,
+    ),
+  )
+  assert_true(tree.committed_frame(abs_hidden) is None)
+  // ColumnReverse FlexStart => bottom (y = 120 - 30 = 90), AlignItems::FlexEnd => right (x = 200 - 60 = 140), size = 60 x 30!
+  assert_rect(tree.committed_frame(abs_ar_holder), 140.0, 90.0, 60.0, 30.0)
+  // content_size excludes abs_hidden (500x500), equals abs_ar_holder bounds (200x120)
+  assert_approx(
+    tree.committed_frame(abs_host).unwrap().content_size().width(),
+    200.0,
+  )
+  assert_approx(
+    tree.committed_frame(abs_host).unwrap().content_size().height(),
+    120.0,
+  )
+
+  assert_true(tree.remove_node(row_bl))
+  assert_true(tree.remove_node(ord_row))
+  assert_true(tree.remove_node(abs_host))
+  assert_triple_clean(tree, rt, measurer)
+}

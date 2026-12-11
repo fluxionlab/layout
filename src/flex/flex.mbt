@@ -136,166 +136,6 @@ fn child_overflow_extent(
 }
 
 ///|
-/// Basic M-01 placeholder layout for `Position::Absolute` children separated
-/// out of flex lines (full padding-box `inset`/static-position/centering
-/// matrix lands in `src/flex/absolute.mbt` in M-02).
-fn layout_absolute_placeholder(
-  ctx : @tree.LayoutContext,
-  abs_children : Array[@geom.LayoutNodeId],
-  geom : ContainerGeometry,
-  outer_w : Double,
-  outer_h : Double,
-  content_w : Double,
-  content_h : Double,
-) -> (Double, Double) {
-  let cb_w = max_double(0.0, outer_w - geom.brd.horizontal_sum())
-  let cb_h = max_double(0.0, outer_h - geom.brd.vertical_sum())
-  let origin_x = geom.brd.left() + geom.pad.left()
-  let origin_y = geom.brd.top() + geom.pad.top()
-  let mut max_cw = content_w
-  let mut max_ch = content_h
-
-  for child_id in abs_children {
-    let c_style = match ctx.style(child_id) {
-      Some(s) => s
-      None => continue
-    }
-    let c_pad = resolve_lp_edges(c_style.padding(), cb_w)
-    let c_brd = resolve_lp_edges(c_style.border(), cb_w)
-    let c_h_inset = c_pad.horizontal_sum() + c_brd.horizontal_sum()
-    let c_v_inset = c_pad.vertical_sum() + c_brd.vertical_sum()
-    let c_box = c_style.box_sizing()
-    let min_w = resolve_dim_border_box(
-      c_style.min_width(),
-      Some(cb_w),
-      c_h_inset,
-      c_box,
-    )
-    let max_w = resolve_dim_border_box(
-      c_style.max_width(),
-      Some(cb_w),
-      c_h_inset,
-      c_box,
-    )
-    let min_h = resolve_dim_border_box(
-      c_style.min_height(),
-      Some(cb_h),
-      c_v_inset,
-      c_box,
-    )
-    let max_h = resolve_dim_border_box(
-      c_style.max_height(),
-      Some(cb_h),
-      c_v_inset,
-      c_box,
-    )
-    let style_w = resolve_dim_border_box(
-      c_style.width(),
-      Some(cb_w),
-      c_h_inset,
-      c_box,
-    )
-    let style_h = resolve_dim_border_box(
-      c_style.height(),
-      Some(cb_h),
-      c_v_inset,
-      c_box,
-    )
-    let mut kw = match style_w {
-      Some(w) => Some(clamp_border_box(w, min_w, max_w, c_h_inset))
-      None => None
-    }
-    let mut kh = match style_h {
-      Some(h) => Some(clamp_border_box(h, min_h, max_h, c_v_inset))
-      None => None
-    }
-    if kw is None || kh is None {
-      let child_leaf = is_text_leaf(ctx, child_id)
-      let probe_avail_w = match kw {
-        Some(w) => @style.AvailableSpace::definite(w)
-        None => @style.AvailableSpace::definite(cb_w)
-      }
-      let probe_avail_h = match kh {
-        Some(h) => @style.AvailableSpace::definite(h)
-        None =>
-          if child_leaf {
-            @style.AvailableSpace::max_content()
-          } else {
-            @style.AvailableSpace::definite(cb_h)
-          }
-      }
-      let probed = ctx.compute_child(
-        child_id,
-        @tree.LayoutInput::new(
-          run_mode=@tree.RunMode::ComputeSize,
-          sizing_mode=@tree.SizingMode::ContentSize,
-          known_width=kw,
-          known_height=kh,
-          parent_width=Some(cb_w),
-          parent_height=Some(cb_h),
-          available_width=probe_avail_w,
-          available_height=probe_avail_h,
-        ),
-      )
-      if kw is None {
-        kw = Some(
-          clamp_border_box(probed.size().width(), min_w, max_w, c_h_inset),
-        )
-      }
-      if kh is None {
-        kh = Some(
-          clamp_border_box(probed.size().height(), min_h, max_h, c_v_inset),
-        )
-      }
-    }
-    let fw = kw.unwrap_or(c_h_inset)
-    let fh = kh.unwrap_or(c_v_inset)
-    let out = ctx.compute_child(
-      child_id,
-      @tree.LayoutInput::new(
-        run_mode=@tree.RunMode::PerformLayout,
-        sizing_mode=@tree.SizingMode::ContentSize,
-        known_width=Some(fw),
-        known_height=Some(fh),
-        parent_width=Some(cb_w),
-        parent_height=Some(cb_h),
-        available_width=@style.AvailableSpace::definite(fw),
-        available_height=@style.AvailableSpace::definite(fh),
-      ),
-    )
-    ctx.set_child_position(child_id, @geom.Point::new(origin_x, origin_y))
-    let child_leaf = is_text_leaf(ctx, child_id)
-    let eff_w = child_overflow_extent(
-      fw,
-      out.content_size().width(),
-      c_style.overflow().x,
-      child_leaf,
-      c_brd.left(),
-      c_pad.left(),
-      c_pad.right(),
-    )
-    let eff_h = child_overflow_extent(
-      fh,
-      out.content_size().height(),
-      c_style.overflow().y,
-      child_leaf,
-      c_brd.top(),
-      c_pad.top(),
-      c_pad.bottom(),
-    )
-    max_cw = max_double(
-      max_cw,
-      max_double(0.0, origin_x - geom.brd.left() + eff_w),
-    )
-    max_ch = max_double(
-      max_ch,
-      max_double(0.0, origin_y - geom.brd.top() + eff_h),
-    )
-  }
-  (max_cw, max_ch)
-}
-
-///|
 /// Computes W3C CSS Flexible Box Layout Level 1 layout for container `node_id`.
 ///
 /// Exposed directly so downstream root dispatchers (e.g. `Display::Flex` /
@@ -355,6 +195,7 @@ pub fn compute_flex_layout(
     let mut max_non_bl = 0.0
     for i = line.start; i < line.end; i = i + 1 {
       let it = items[i]
+      let mut baseline_checked = false
       match it.style_cross {
         Some(sc) =>
           it.hypothetical_cross = clamp_border_box(
@@ -413,6 +254,7 @@ pub fn compute_flex_layout(
                           it.cross_inset,
                         )
                         it.probed_baseline = out.first_baseline()
+                        baseline_checked = true
                       }
                       None => ()
                     }
@@ -439,7 +281,13 @@ pub fn compute_flex_layout(
                       it.max_cross,
                       it.cross_inset,
                     )
-                    it.probed_baseline = out.first_baseline()
+                    if it.is_text_leaf ||
+                      abs_double(c - it.hypothetical_cross) <= 1.0e-6 {
+                      it.probed_baseline = out.first_baseline()
+                      baseline_checked = true
+                    } else {
+                      it.probed_baseline = None
+                    }
                   }
                 }
               }
@@ -451,6 +299,7 @@ pub fn compute_flex_layout(
         !it.margin_cross_start_auto &&
         !it.margin_cross_end_auto
       if participates_baseline &&
+        !baseline_checked &&
         it.probed_baseline is None &&
         (it.is_text_leaf || ctx.child_count(it.id) > 0) {
         let bl_out = probe_child_size(
@@ -813,8 +662,10 @@ pub fn compute_flex_layout(
     }
 
     if !abs_children.is_empty() {
-      let (cw, ch) = layout_absolute_placeholder(
-        ctx, abs_children, geom, outer_w, outer_h, content_w, content_h,
+      let (cw, ch) = layout_absolute_children(
+        ctx, abs_children, style, geom, axis, outer_w, outer_h, container_inner_main,
+        container_inner_cross, content_main_start, content_cross_start, content_w,
+        content_h,
       )
       content_w = cw
       content_h = ch
@@ -827,9 +678,11 @@ pub fn compute_flex_layout(
     let need_item0_bl = !(axis.is_row && line0.has_baseline)
     if need_item0_bl && line0.start < line0.end {
       let it0 = items[line0.start]
-      match it0.probed_baseline {
-        Some(bl) => it0.final_baseline = Some(bl)
-        None =>
+      let can_reuse_probed = it0.is_text_leaf ||
+        abs_double(it0.target_cross - it0.hypothetical_cross) <= 1.0e-6
+      match (can_reuse_probed, it0.probed_baseline) {
+        (true, Some(bl)) => it0.final_baseline = Some(bl)
+        _ =>
           if it0.is_text_leaf || ctx.child_count(it0.id) > 0 {
             let (fw, fh) = axis.to_wh(it0.target_main, it0.target_cross)
             let out = ctx.compute_child(
