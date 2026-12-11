@@ -1,0 +1,9 @@
+=== 1. Facade cleanliness check (0 leaked internal symbols) ===
+PASS: 0 leaked internal symbols in src/pkg.generated.mbti
+=== 2. Single-package black-box check (0 direct subpackage imports) ===
+PASS: 0 direct subpackage references in facade_nesting_test.mbt, parity_stress_test.mbt, README.mbt.md
+=== 3. Pure MoonBit check (0 extern across src/**/*.mbt) ===
+PASS: 0 extern declarations across 62 .mbt files
+=== 4. Read-only .deps/delta & queue doc checks ===
+PASS: .deps/delta dirty files = 0
+PASS: docs/layout/layout.md diff = 0

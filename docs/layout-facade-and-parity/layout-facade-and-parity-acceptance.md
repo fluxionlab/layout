@@ -70,4 +70,27 @@
 
 ## 工作者提案
 
-（待 `M-02 Step 1` 工作者填写）
+- **本步完成了什么**（`M-02 Step 1`，代码检查点 `7a1dabf`，已推送 `origin layout-facade-and-parity`）：
+  1. **单包黑盒压力与一致性门禁套件 `src/parity_stress_test.mbt`**（仅使用 `@layout` 与 `@delta`，0 处子包直接引用）：
+     - `REQ-06`（高分屏无裂缝像素网格闭合）：覆盖 `1.25x`、`1.5x`、`2.0x`、`3.0x` 四档缩放因子与多组奇数/半像素 ULP 悬崖/非整除分数视口（`117x111`、`333x221`、`415x317`、`799x503`、`517.3x389.7`）及 `0px`/`4px`/`8px` 公倍数内边距（对齐 `N-01`），在 `Flex(Row) [37px 偏移轨 + 1fr]` -> `3x3 1fr 2fr 1fr Grid` -> 三等分 `flex_grow: 1` `Flex(Row/Column)` -> 内嵌 `3x3 1fr 2fr 1fr Grid` 多层嵌套与 `1.25 -> 1.5 -> 2.0 -> 3.0 -> 1.25` 热切换下，逐层逐轴断言紧邻兄弟及父容器内边界逻辑与物理像素零裂缝闭合、二进制往返等价与三重归零。
+     - `REQ-07`（5,000+ 节点严格 `O(|Δ_layout|)` 增量复杂度、扁平二进制往返与 `RxList` 局部更新）：构建 `5,201` 节点层级树（`260` 个固定视口 `Overflow::Scroll` `RelayoutBoundary` 面板 × `20` 节点 + `1` 根），绑定 `@delta.Atom`、`@delta.Computed` 与 `@delta.RxList`，逐项断言：(a) 静态帧重跑 `visited_nodes == 0`、`patches == 0`、`WireEncoder` 零重分配；(b) 单叶文本 `Atom` 与 `Computed` 尺寸变更时 `engine.is_dirty(root) == false`、`engine.is_dirty(target_panel) == true`、`0 < visited_nodes < 50`、`visited_nodes + layout_cache_hits < 50`、`compute_wire`/`encode_patches_view` 二进制往返等价且稳态 `reallocation_count` 不增；(c) `RxList` `splice`（删旧插新含提前 `remove_node` 与脱离后清理）、`reorder` 及 `@delta.batch` 合并 `splice + reorder` 仅局部更新（`is_dirty(root) == false`、`visited_nodes < 50`、`layout_cache_hits < 100`），且所有 `LayoutPatch::Remove` 严格先于所有 `LayoutPatch::Upsert` 并通过二进制往返校验。
+     - `REQ-08`（2,000+ 轮三重零泄漏三后端 `--release` 压力门禁）：使用确定性 `XorShift32` 种子运行 `2,048` 轮（`1,024` 轮独立 `OwnerScope` + `1,024` 轮持久化宿主容器下挂动态子 `OwnerScope`），覆盖 `Atom`/`Computed`/`RxList`、`Display` 在 `Flex`/`Grid`/`Block`/`None` 间动态切换、`1.25x..3.0x` 缩放切换、二进制编解码及「提前手动 `remove_node` + `scope.dispose()`」与「纯 `scope.dispose()`」混合路径，每 256 轮检查点及终态同步断言 `engine.diagnostics().is_clean()`、`rt.diagnostics().is_clean()`、`measurer.active_shaped_count() == 0` 与 `measurer.assert_clean()`。
+  2. **按 `D-06` 先红后绿完成两处跨模块嵌套高分屏根因修复**（由 `REQ-06` 端到端测试暴露出 `1.5x` 嵌套 `Flex <-> Grid` 末子项与父右边界 `1px` 缝隙）：
+     - `src/flex/sizing.mbt`（`+14/-3`）与 `src/flex/flex_test.mbt` 回归测试：将 `flex_grow` / `flex_shrink` 空间分配改为单次除法 `remaining_free_space * factor / sum_factors`（带溢出回退保护），消除 `W * (1.0 / 3.0)` 双重舍入导致的 `1 ULP` 欠分配（`W = 7.0`/`148.0`）。
+     - `src/geom/pixel_grid.mbt`（`+9/-1`）与 `src/geom/geom_test.mbt` 回归测试：在 `snap_px` 中引入相对半像素边界稳定项 `1.0e-11 * max(1.0, |v|)`，消除 IEEE-754 加法非结合律 `ox + (rx + rw)` vs `(ox + rx) + rw` 在精确 `.5` 半像素悬崖（如 `1/3` 乘以 `1.5x`/`3.0x`）处引发的父右/下边缘与末子项 `1px` 裂隙。
+     - 两个子包 `.mbti` 零接口变更，严格遵循 `REQ-09` 与 `D-06`。
+  3. **交付前负向变异自查与证据落盘**（`docs/layout-facade-and-parity/evidence/cycle-2/`）：
+     - `self-check.txt`：三项跨目录负向变异探针（移除 `pixel_grid.mbt` 半像素稳定项 -> `req-06` 报 `1px` 缝隙失败；禁用 `src/tree/engine.mbt` `RelayoutBoundary` 截断 -> `req-07` 报 `is_dirty(root)` 失败；跳过 `release_retired_shaped_texts` -> `req-08` 报诊断非 clean 失败），全部精准变红，还原后 `13/13` 恢复全绿（并在自查中发现了初始 `REQ-07` 未断言 `is_dirty(root) == false` 与 `layout_cache_hits` 边界的盲区，已当场补强）。
+     - `ci-debug.txt`：`bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端均 `158/158` 通过，零警告、`.mbti` 零漂移。
+     - `release-tests.txt`：三后端 `--release` 全包 + `README.mbt.md` 均 `158/158` 通过（`native 8.69s`、`js 0.68s`、`wasm-gc 0.58s`）。
+     - `static-gates.txt`：0 项内部符号泄漏、0 处子包直接引用、62 个 `.mbt` 文件 0 `extern`、`.deps/delta` 0 改动、`docs/layout/layout.md` 0 改动。
+  4. 已将设计文档 `M-02` 状态标为 `待审`。
+- **实际投入**：约 `11 分钟`（含定位与先红后绿修复两处高分屏 ULP 跨模块根因缺陷及负向自查补强），硬预算消耗 `0 美元`。
+- **对照预期的完成情况**：
+  1. `src/parity_stress_test.mbt` 完整覆盖 `REQ-06`、`REQ-07`、`REQ-08` 且仅使用 `@layout` + `@delta`：已达成（支持退休风险 `R-04`）。
+  2. `bash scripts/ci.sh` 与三后端 `--release` 全包测试全部退出码 `0`、零警告、`.mbti` 零漂移、0 项内部符号泄漏、0 `extern`、`.deps/delta` 与队列文档零改动：已达成。
+  3. 负向变异自查完成、`evidence/cycle-2/` 留证完整、代码检查点 `7a1dabf` 已推送 `origin layout-facade-and-parity`、`M-02` 已标 `待审`：已达成。
+- **进度量的本步值及来源**：`remaining-milestones(down)` 当前仍为 `2`（`M-02` 已标 `待审`，待 Cycle 2 验收者在 `7a1dabf` 干净克隆上独立复验后推进至 `1` 并退休 `R-04`）。
+- **下一步提案及理由**：交 Cycle 2 独立验收者核验 `M-02`（及退休 `R-04`）；验收通过后进入 `M-03 Step 1`（普通合并 `origin/main`、推送并通过 PR 合入 `main`、在 `origin/main` 独立干净克隆自查并标 `待审`）。
+- **复评或换量提案**：无（进度量、估算 `C = 4` 与方案均保持有效）。
+- **向主 agent 提过的问题及得到的回答**：无（本步未触发模糊口径或冻结项变更，所有行为依据 Task、设计 `D-05`/`D-06` 与账本 `N-01` 明确落地）。

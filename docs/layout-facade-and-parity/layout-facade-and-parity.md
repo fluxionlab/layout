@@ -245,7 +245,7 @@ next-step: M-02 Step 1：编写 src/parity_stress_test.mbt，覆盖 REQ-06 四�
 
 ### M-02：高分屏像素闭合、5,000+ 节点 `O(|Δ_layout|)` + 二进制往返与 2,000+ 轮三重零泄漏三后端 `--release` 压力门禁
 
-- **状态**：开放
+- **状态**：待审
 - **可观察结果**：
   - 在 `src/parity_stress_test.mbt`（仅使用 `@layout` + `@delta`）完整落盘 `REQ-06`、`REQ-07`、`REQ-08` 三大端到端黑盒压力与一致性门禁套件；
   - 若压力门禁暴露任何下层 `tree`/`flex`/`grid`/`wire`/`text`/`geom` 根因缺陷，按 `D-06` 先红后绿完成根因修复并补子包回归测试；

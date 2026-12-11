@@ -136,3 +136,23 @@
 - **本轮用量**：无（付费验证已用量 `0 美元`）
 - **活动墙钟**：< 1 分钟
 - **下一步**：等待 `M-02 Step 1` 工作者完成检查点提交与「工作者提案」返回（若提问按「对话边界」及时回答）。
+
+---
+
+## Cycle 2 · 工作者（`M-02 Step 1`）
+
+- **模型与强度**：Gemini 4 Neon / High（继承主会话）
+- **结论**：完成 `M-02 Step 1` 全部交付物：新增仅导入 `@layout` + `@delta` 的全栈压力与一致性黑盒门禁 `src/parity_stress_test.mbt`（覆盖 `REQ-06` 四档高分屏无裂缝嵌套、`REQ-07` 5,201 节点 `RelayoutBoundary` 严格 `O(|Δ_layout|)` + 二进制往返 + `RxList` `splice`/`reorder` 且 `Remove` 先于 `Upsert`、`REQ-08` 2,048 轮混合卸载三重零泄漏）；按 `D-06` 先红后绿修复了 `REQ-06` 暴露的两处下层高分屏 ULP 根因缺陷（`src/flex/sizing.mbt` 单次除法消除 `flex_grow`/`flex_shrink` 双重舍入与 `src/geom/pixel_grid.mbt` 半像素边界稳定项消除嵌套父右/下边与末子项 `1px` 缝隙，并补齐子包回归测试 `src/flex/flex_test.mbt` 与 `src/geom/geom_test.mbt`）；代码检查点 `7a1dabf` 已推送至 `origin layout-facade-and-parity`；`bash scripts/ci.sh` 与三后端 `--release` 均 `158/158` 全绿（`native 8.69s`、`js 0.68s`、`wasm-gc 0.58s`），零警告、`.mbti` 零漂移、0 内部符号泄漏、0 子包直接引用、62 个 `.mbt` 0 `extern`、`.deps/delta` 与队列文档 0 改动；三项负向变异自查全部精准变红并还原通过；已在设计文档将 `M-02` 标为 `待审` 并在验收记录末尾写明「工作者提案」。
+- **上一轮预期核对**：无（本步执行 Cycle 1 验收者写入的 Cycle 2 预期，由 Cycle 2 验收者独立核对）。
+- **本轮预期与预计投入**：交付 Cycle 2 独立验收者在 `7a1dabf` 干净克隆上复验 `M-02`（预计验收约 `4–5 分钟`，硬预算 `0 美元`）；验收通过后进入 `M-03 Step 1`。
+- **偏离说明**：无（两处下层子包最小无破坏根因修复完全符合 `D-06` 与 `REQ-09` 规定，先建立失败回归测试确认变红后修复，子包 `.mbti` 零变更）。
+- **证据位置**：
+  - 代码检查点：`7a1dabf`（`origin layout-facade-and-parity`）
+  - `docs/layout-facade-and-parity/evidence/cycle-2/ci-debug.txt`
+  - `docs/layout-facade-and-parity/evidence/cycle-2/release-tests.txt`
+  - `docs/layout-facade-and-parity/evidence/cycle-2/static-gates.txt`
+  - `docs/layout-facade-and-parity/evidence/cycle-2/self-check.txt`
+  - `docs/layout-facade-and-parity/layout-facade-and-parity-acceptance.md`（末尾「工作者提案」）
+- **本轮用量**：无（付费验证已用量 `0 美元`）
+- **活动墙钟**：约 11 分钟
+- **下一步**：交 Cycle 2 验收者独立复验 `M-02`（及退休 `R-04`）。
