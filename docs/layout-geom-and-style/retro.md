@@ -176,3 +176,53 @@
 - **本轮用量**：无
 - **活动墙钟**：约 5 分钟
 - **下一步**：提交给 Cycle 2 独立验收者核验 `M-02`。
+
+---
+
+## Cycle 2 派发验收者前 · 主 agent
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：核对工作者已完成 `M-02 / Step 1` 检查点提交与推送（`07ca626`、`e870a8e`）并写入「工作者提案」，工作区干净，现派发 Cycle 2 独立验收者（模型 Gemini 4 Neon / High）。
+- **上一轮预期核对**：无（由独立验收者核对本圈预期）。
+- **本轮预期与预计投入**：预计验收者在干净克隆上完成 Cycle 2 独立复验约 1–2 分钟。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-geom-and-style/layout-geom-and-style-acceptance.md`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待 Cycle 2 验收者返回结论。
+
+---
+
+## Cycle 2 · 验收者（M-02 独立验收）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`接受`（`M-02` 标为 `已完成`，`R-03` 标为 `已退休`，`milestones: 2/3`，`risks: 3/3`，`progress: remaining-milestones(down): 3, 2, 1`，`cycle: 2/5`，`current-milestone: M-03`，接受工作者提案进入 `M-03 / Step 1`）。
+- **上一轮预期核对**：
+  - 预期 1（`src/style/` 全部实现、测试与 `src/style/pkg.generated.mbti` 提交并推送至 `origin layout-geom-and-style`，在干净克隆上运行 `bash scripts/ci.sh` 三后端零警告全绿，`src/geom/` 与根包零退化）：**命中**（`git ls-remote origin refs/heads/layout-geom-and-style` 核实为 `e870a8ee6e95735077a1e29ad97878c85d57cd2c`，干净克隆 `bash scripts/ci.sh` 三后端均 `25/25` 通过、0 警告、`.mbti` 零漂移、`.deps/delta` 零改动，且 `M-02` 增量 `d9b5c86..HEAD` 未改动 `src/geom/`；证据：`docs/layout-geom-and-style/evidence/cycle-2/acceptor-verify.txt`）。
+  - 预期 2（`src/style/pkg.generated.mbti` 与测试证据满足 `M-02` 全部不变量与完成条件，`src/style/moon.pkg` 仅依赖 `fluxionlab/layout/geom`，变更路径严格限于 `src/geom/`、`src/style/` 与 `docs/layout-geom-and-style/`）：**命中**（逐字段核对 `D-08` 33 字段默认值表与全部 getter/`with_*` 修改器、全包比例制 `Percent`、`Repeat` 展开边界与深度保护、`RelayoutBoundary` 完整真值表、`moon.pkg` 仅导入 `fluxionlab/layout/geom`、零 `extern "`；并经独立对抗性验证：8 项编译期封装探针全部被编译器拒绝、`try_*`/修改器 `-0.0` 比特级 `+0.0` 归一、次正规数 `±5e-324` 与 `DBL_MAX` 溢出、`Int32::MIN` 边界及自引用循环 `Repeat` 数组防御均在三后端通过；证据：`docs/layout-geom-and-style/evidence/cycle-2/acceptor-verify.txt`）。
+  - 预期 3（风险 `R-03` 在三后端实测退休，里程碑 `M-02` 经独立验收达到 `已完成`）：**命中**（递归 `GridTrackSize` 与 33 字段 `BoxStyle` 在三后端零警告自动派生 `Eq`/`Hash`/`Debug` 并全绿通过，`R-03` 已退休，`M-02` 标为 `已完成`）。
+  - 预计投入核对（工作者 4–7 分钟、验收者 1–2 分钟）：**命中**（工作者实测约 5 分钟，验收者实测约 2 分钟）。
+- **本轮预期与预计投入**：
+  - 预期 1：GitHub PR（`layout-geom-and-style -> main`）状态为 `MERGED`，且 `origin/main` 合入变更路径严格限于 `src/geom/`、`src/style/` 与 `docs/layout-geom-and-style/`（零越界、零 `extern "`、`.deps/delta` 零改动）；
+  - 预期 2：验收者在 `origin/main` 临时干净克隆（`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）上独立执行 `bash scripts/ci.sh`，三后端编译零警告、`.mbti` 零漂移且全部测试 100% 通过；
+  - 预期 3：里程碑 `M-03` 达到 `已完成`（全部里程碑 `3/3`、风险 `3/3` 退休），任务以 `status: 已完成` 终结；
+  - 预计投入：工作者 `M-03 / Step 1` 约 2–4 分钟，验收者 Cycle 3 约 1–2 分钟。
+- **偏离说明**：`M-03` 与 `M-02` 共用同一进度量 `remaining-milestones(down)`，沿用 `progress append 1` 连续记录（`3, 2, 1`）而未执行冗余的同口径 `progress redefine`；进度量仍真实反映当前剩余里程碑数，满足「进度量」目的。
+- **证据位置**：`docs/layout-geom-and-style/evidence/cycle-2/acceptor-verify.txt`、`docs/layout-geom-and-style/layout-geom-and-style-acceptance.md`。
+- **本轮用量**：无
+- **活动墙钟**：约 2 分钟
+- **下一步**：`M-03 / Step 1`（由主 agent 派发新工作者执行）。
+
+---
+
+## Cycle 3 派发前 · 主 agent
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：收到 Cycle 2 验收结论 `接受`（`M-02` 已完成、`R-03` 已退休、`milestones: 2/3`、`risks: 3/3`、`cycle: 2/5`），核对状态头与验收记录「下一步要达成的结果」一致，现派发新工作者（模型 Gemini 4 Neon / High）执行 `M-03 / Step 1`。
+- **上一轮预期核对**：Cycle 2 预期由独立验收者核对全部命中（证据：`evidence/cycle-2/acceptor-verify.txt`）。
+- **本轮预期与预计投入**：按验收记录，预计工作者 2–4 分钟完成 `M-03 / Step 1`（合并 `origin/main`、全量门禁、PR 合入 `main` 与检查点推送）。
+- **偏离说明**：无。
+- **证据位置**：`docs/layout-geom-and-style/layout-geom-and-style-acceptance.md`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 分钟
+- **下一步**：等待工作者完成 `M-03 / Step 1`。

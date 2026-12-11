@@ -1,0 +1,58 @@
+=== origin/main ===
+deec6dc2505cf6832249f6a794cd0cb808d8b6b4
+=== HEAD ===
+e870a8ee6e95735077a1e29ad97878c85d57cd2c
+=== git diff --name-only origin/main...HEAD ===
+docs/layout-geom-and-style/evidence/cycle-1/acceptor-verify.txt
+docs/layout-geom-and-style/evidence/cycle-1/boundary-check.txt
+docs/layout-geom-and-style/evidence/cycle-1/ci.txt
+docs/layout-geom-and-style/evidence/cycle-2/boundary-check.txt
+docs/layout-geom-and-style/evidence/cycle-2/ci.txt
+docs/layout-geom-and-style/evidence/d0/baseline-ci.txt
+docs/layout-geom-and-style/evidence/d0/pixel-grid-ieee754-exp.txt
+docs/layout-geom-and-style/evidence/d0/review-d0-verify.txt
+docs/layout-geom-and-style/evidence/d1/pixel-grid-r01-reverify.txt
+docs/layout-geom-and-style/evidence/d1/review-d1-verify.txt
+docs/layout-geom-and-style/evidence/snapshots/design-d1/layout-geom-and-style-review.md
+docs/layout-geom-and-style/evidence/snapshots/design-d1/layout-geom-and-style.md
+docs/layout-geom-and-style/layout-geom-and-style-acceptance.md
+docs/layout-geom-and-style/layout-geom-and-style-review.md
+docs/layout-geom-and-style/layout-geom-and-style-task.md
+docs/layout-geom-and-style/layout-geom-and-style.md
+docs/layout-geom-and-style/retro.md
+src/geom/frame.mbt
+src/geom/geom_test.mbt
+src/geom/ids.mbt
+src/geom/ids_wbtest.mbt
+src/geom/moon.pkg
+src/geom/pixel_grid.mbt
+src/geom/pkg.generated.mbti
+src/geom/primitives.mbt
+src/geom/sanitize.mbt
+src/style/box_style.mbt
+src/style/dimension.mbt
+src/style/flex.mbt
+src/style/grid.mbt
+src/style/moon.pkg
+src/style/pkg.generated.mbti
+src/style/style_test.mbt
+src/style/style_wbtest.mbt
+=== Working tree changes (git status --porcelain) ===
+ M docs/layout-geom-and-style/layout-geom-and-style-acceptance.md
+ M docs/layout-geom-and-style/layout-geom-and-style.md
+ M docs/layout-geom-and-style/retro.md
+?? docs/layout-geom-and-style/evidence/cycle-2/acceptor-verify.txt
+?? docs/layout-geom-and-style/evidence/cycle-3/
+=== Disallowed path check across committed + working tree (must be empty) ===
+<NONE>
+=== src/geom/moon.pkg byte size & content ===
+       0 src/geom/moon.pkg
+=== src/style/moon.pkg ===
+import {
+  "fluxionlab/layout/geom",
+}
+=== extern check in src/geom/ and src/style/ (must be empty) ===
+<NONE>
+=== .deps/delta status & diff check (must be empty) ===
+<CLEAN>
+=== All pre-merge boundary checks passed ===

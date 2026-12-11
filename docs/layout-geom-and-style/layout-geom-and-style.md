@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 1/3
-cycle: 1/5
-current-milestone: M-02
-milestones: 1/3
-risks: 2/3
-progress: remaining-milestones(down): 3, 2
+cycle: 2/5
+current-milestone: M-03
+milestones: 2/3
+risks: 3/3
+progress: remaining-milestones(down): 3, 2, 1
 reentries: 0
-next-step: M-02 / Step 1：创建 src/style/ 全部盒模型/Flexbox/CSS Grid 样式类型、BoxStyle、RelayoutBoundary 候选谓词与测试，通过 bash scripts/update-mbti.sh 与 bash scripts/ci.sh 并提交推送检查点，标 M-02 为待审
+next-step: M-03 / Step 1：合并最新 origin/main、通过本地全量 bash scripts/ci.sh、推送分支并通过 gh pr create / gh pr merge 合入 main，保存证据并提交检查点，标 M-03 为待审
 ```
 
 # 设计文档：layout-geom-and-style
@@ -150,7 +150,7 @@ next-step: M-02 / Step 1：创建 src/style/ 全部盒模型/Flexbox/CSS Grid �
 |---|---|---|---|---|
 | R-01 | 已退休 | 非 2 的幂次缩放因子（`1.25`/`1.5`/`3.0`）、非零父原点与大坐标（`1.0e7`）下累积边缘像素对齐的 IEEE-754 浮点精度行为 | D-04 | 已在立项期通过 `docs/layout-geom-and-style/evidence/d0/pixel-grid-ieee754-exp.txt` 与 `docs/layout-geom-and-style/evidence/d1/pixel-grid-r01-reverify.txt`（覆盖 `ox != 0`、负坐标及 `1.0e7` 大坐标共 7,500 组兄弟对）退休：证实右结合 `ox + (x + w)` + `(l_px - p_px) / scale` 实现物理像素 0 裂缝且逻辑相对误差 `<= 4 * DBL_EPSILON * max(|left_i|, |left_{i+1}|, 1.0)`。 |
 | R-02 | 已退休 | MoonBit `0.1.20261207` 在 `native`/`js`/`wasm-gc` 三后端下 `#valtype` + `#derive(Eq, Hash, Debug)`、`Double::round()`（含负半值）与 `Int32`/`UInt64` 位重解释的行为一致性 | D-02, D-03, D-04 | 已在 Cycle 1 经干净克隆三后端 `bash scripts/ci.sh`（14/14 通过，证据：`evidence/cycle-1/acceptor-verify.txt`）退休：证实三后端 `Double::round()` 在正负半值与大坐标 `1.0e7 + 0.125` 均严格一致（round-half-up 趋向 `+Inf`），`#valtype` + `#derive(Eq, Hash, Debug)` 与 `Int32`/`UInt64` 位重解释完全一致。 |
-| R-03 | 开放 | 含递归枚举数组 `Array[GridTrackSize]` 的大型结构体 `BoxStyle` 在三后端下 `#derive(Eq, Hash, Debug)` 及 `bash scripts/update-mbti.sh` 的编译与零警告表现 | D-07, D-08 | 排入 `M-02`：实现后立即运行 `bash scripts/update-mbti.sh` 与 `bash scripts/ci.sh` 三后端验证。分支：若递归枚举的自动 `Hash` 派生受限，为 `GridTrackSize` 手写确定性 `impl Hash`。 |
+| R-03 | 已退休 | 含递归枚举数组 `Array[GridTrackSize]` 的大型结构体 `BoxStyle` 在三后端下 `#derive(Eq, Hash, Debug)` 及 `bash scripts/update-mbti.sh` 的编译与零警告表现 | D-07, D-08 | 已在 Cycle 2 经干净克隆三后端 `bash scripts/ci.sh`（25/25 通过，证据：`evidence/cycle-2/acceptor-verify.txt`）及对抗性验证退休：证实自动 `#derive(Eq, Hash, Debug)` 对递归 `GridTrackSize` 与 33 字段 `BoxStyle` 在 `native`/`js`/`wasm-gc` 三后端均零警告编译、`.mbti` 零漂移且 `Eq`/`Hash`/`Debug` 行为一致（无需手写 `Hash` 备选分支）。 |
 
 ## 5. 验收契约
 
@@ -185,7 +185,7 @@ next-step: M-02 / Step 1：创建 src/style/ 全部盒模型/Flexbox/CSS Grid �
 | 里程碑 | 状态 | 前置 | 覆盖要求 | 退休风险 | 进度量 | 估算圈数 |
 |---|---|---|---|---|---|---|
 | M-01 | 已完成 | 无 | 核心目标 1 / REQ-01..REQ-04 | R-02 | `remaining-milestones(down)` | 1–2 圈 |
-| M-02 | 待审 | M-01 | 核心目标 2 / REQ-05..REQ-07 | R-03 | `remaining-milestones(down)` | 1–2 圈 |
+| M-02 | 已完成 | M-01 | 核心目标 2 / REQ-05..REQ-07 | R-03 | `remaining-milestones(down)` | 1–2 圈 |
 | M-03 | 开放 | M-02 | 核心目标 3 / REQ-08 | 无 | `remaining-milestones(down)` | 1 圈 |
 
 ### M-01（竖切片：`src/geom/` 基础几何、句柄、帧/Patch 契约与无裂缝像素对齐）

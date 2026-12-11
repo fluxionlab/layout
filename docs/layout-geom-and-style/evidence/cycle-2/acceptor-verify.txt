@@ -1,0 +1,26 @@
+=== Cycle 2 Independent Acceptor Verification ===
+Target commit: e870a8ee6e95735077a1e29ad97878c85d57cd2c (code commit: 07ca6269858dfea6d6ccd8c3af335a204e803225)
+Remote ref origin/layout-geom-and-style: e870a8ee6e95735077a1e29ad97878c85d57cd2c (matched HEAD)
+
+1. Path whitelist & isolation check (origin/main...HEAD & M-02 delta d9b5c86..HEAD):
+- origin/main...HEAD only touches src/geom/, src/style/, and docs/layout-geom-and-style/: PASS
+- M-02 delta (d9b5c86..HEAD) leaves src/geom/ completely untouched (zero regressions/changes): PASS
+- src/style/moon.pkg imports only "fluxionlab/layout/geom": PASS
+- grep -rn 'extern "' src/geom/ src/style/: empty (100% pure MoonBit): PASS
+
+2. Clean clone bash scripts/ci.sh (DELTA_DIR=/Users/draco/Work/fluxionlab/delta):
+- [0/6] .deps/delta ensured: PASS
+- [1/6] moon fmt --check ./src: PASS
+- [2/6] moon info & .mbti zero drift / zero untracked: PASS
+- [3/6] moon check --deny-warn (native, js, wasm-gc) + README.mbt.md: PASS (0 warnings)
+- [4/6] moon test --target native: Total tests: 25, passed: 25, failed: 0
+- [5/6] moon test --target js: Total tests: 25, passed: 25, failed: 0
+- [6/6] moon test --target wasm-gc: Total tests: 25, passed: 25, failed: 0
+- Upstream .deps/delta working tree untouched: PASS
+
+3. Independent adversarial verification (in isolated temp clone):
+- Compile-time encapsulation (8 probes): external construction of AvailableSpace::Definite, Dimension::Px, LengthPercentage::Px, GridMinTrack::Px, GridMaxTrack::Fr, GridTrackSize::Px, GridLine::Index, and private field access on BoxStyle::default().width all REJECTED by compiler
+- Bit-level +0.0 verification (reinterpret_as_uint64() == 0UL) for -0.0 inputs across try_definite, try_px, try_percent, GridMinTrack/GridMaxTrack/GridTrackSize try_*, and BoxStyle::with_flex_grow/with_flex_shrink: PASS across native/js/wasm-gc
+- Extreme float & boundary checks: subnormal aspect_ratio (±5.0e-324), DBL_MAX overflow in Dimension/LengthPercentage::resolve, Int32::MIN (-2147483648) on GridLine::index/span and GridTrackSize::repeat, -0.0 width/height RelayoutBoundary qualification: PASS across native/js/wasm-gc
+- Cyclic Repeat array smuggling probe (mutating inner Array[GridTrackSize] via pattern match to reference itself): bounded by MAX_REPEAT_EXPAND_DEPTH in both expand_tracks and BoxStyle::with_grid_template_rows with reflexive Eq and deterministic Hash: PASS across native/js/wasm-gc
+- Risk R-03 verification: recursive GridTrackSize and 33-field BoxStyle compile with automatic #derive(Eq, Hash, Debug) zero warnings and pass all tests across native/js/wasm-gc: R-03 RETIRED
