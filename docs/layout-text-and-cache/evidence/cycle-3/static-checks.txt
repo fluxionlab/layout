@@ -1,0 +1,54 @@
+# M-03 Step 1 Pre-PR Static & Boundary Checks
+HEAD: 0890c5570faa9195033a80ebfe79851c49292182
+origin/main: 9a1945bf4a4d93599b513c71dd8d2d183f299d56
+
+## 1. Changed files vs origin/main (git diff --name-only origin/main..HEAD)
+docs/layout-text-and-cache/evidence/cycle-1/acceptance-verify.txt
+docs/layout-text-and-cache/evidence/cycle-1/ci.txt
+docs/layout-text-and-cache/evidence/cycle-1/static-checks.txt
+docs/layout-text-and-cache/evidence/cycle-2/acceptance-verify.txt
+docs/layout-text-and-cache/evidence/cycle-2/ci.txt
+docs/layout-text-and-cache/evidence/cycle-2/static-checks.txt
+docs/layout-text-and-cache/evidence/d0/baseline-ci.txt
+docs/layout-text-and-cache/evidence/d0/cache-containment-exp.txt
+docs/layout-text-and-cache/evidence/d0/moonbit-utf16-trait-exp.txt
+docs/layout-text-and-cache/evidence/d0/review-d0-verify.txt
+docs/layout-text-and-cache/evidence/d1/d1-reverify.txt
+docs/layout-text-and-cache/evidence/d1/review-d1-verify.txt
+docs/layout-text-and-cache/evidence/d1/verify_d1_invariants.mjs
+docs/layout-text-and-cache/evidence/d2/d2-reverify.txt
+docs/layout-text-and-cache/evidence/d2/review-d2-verify.txt
+docs/layout-text-and-cache/evidence/d2/verify_d2_invariants.mjs
+docs/layout-text-and-cache/evidence/snapshots/design-d1/layout-text-and-cache-review.md
+docs/layout-text-and-cache/evidence/snapshots/design-d1/layout-text-and-cache.md
+docs/layout-text-and-cache/evidence/snapshots/design-d2/layout-text-and-cache-review.md
+docs/layout-text-and-cache/evidence/snapshots/design-d2/layout-text-and-cache.md
+docs/layout-text-and-cache/layout-text-and-cache-acceptance.md
+docs/layout-text-and-cache/layout-text-and-cache-review.md
+docs/layout-text-and-cache/layout-text-and-cache-task.md
+docs/layout-text-and-cache/layout-text-and-cache.md
+docs/layout-text-and-cache/retro.md
+src/text/measure_cache.mbt
+src/text/measure_cache_test.mbt
+src/text/moon.pkg
+src/text/pkg.generated.mbti
+src/text/text_test.mbt
+src/text/text_wbtest.mbt
+src/text/traits.mbt
+src/text/types.mbt
+src/text/virtual_measurer.mbt
+
+## 2. Out-of-scope path check vs origin/main
+PASS: 0 out-of-scope files
+
+## 3. src/text/moon.pkg contents
+import {
+  "fluxionlab/layout/geom",
+  "fluxionlab/layout/style",
+}
+
+## 4. extern check in src/text
+PASS: 0 extern declarations in src/text
+
+## 5. .deps/delta git status
+PASS: .deps/delta clean
