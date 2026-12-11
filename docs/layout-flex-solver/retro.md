@@ -263,3 +263,21 @@
 - **本轮用量**：无（付费验证已用量 `0 美元`）
 - **活动墙钟**：< 1 分钟
 - **下一步**：派发新工作者子 agent 执行 `M-02 Step 1`（等待其返回，若提问按「对话边界」即时答复）。
+
+---
+
+## Cycle 3 · 工作者（`M-02 Step 1`）
+
+- **模型与强度**：Gemini 4 Neon / High（继承主会话）
+- **结论**：已完成 `M-02 Step 1` 全部实现与测试（代码检查点提交 `447ee32`）：新建 `src/flex/absolute.mbt` 完整取代 `M-01` 绝对定位占位实现，修复 `src/flex/flex.mbt` 中夹紧/拉伸嵌套容器在 `ComputeSize` 与 `PerformLayout` 间的基线一致性边界，并在 `src/flex/flex_wbtest.mbt` 与 `src/flex/flex_test.mbt` 补齐 11 组全维度对齐矩阵、多层嵌套首行基线传播、`Position::Absolute` 全组合、未裁剪溢出 `content_size`、`RelayoutBoundary` 44 节点局部剪枝 + `@delta` `OwnerScope` 绑定 + 高分屏 `1.5`/`2.0`/`3.0` 像素对齐无裂缝及对抗自查测试（全部三重诊断归零）。本地验证 `C-01`（`bash scripts/ci.sh` 三后端 `native`/`js`/`wasm-gc` 全部 `110/110` 通过、0 警告、`.mbti` 零漂移）与 `C-02`（0 `extern`、`moon.pkg` 白名单、路径零越界、`.deps/delta` 零改动）全绿，已将 `M-02` 标为 `待审` 并填写「工作者提案」。
+- **上一轮预期核对**：工作者不判定自身完成（预期由 Cycle 3 独立验收者核对）；本地复验记录：`bash scripts/ci.sh` 三后端 `110/110` 零警告通过（`evidence/cycle-3/ci.txt`），`C-02` 4/4 全绿（`evidence/cycle-3/c02-static.txt`）。
+- **本轮预期与预计投入**：交由 Cycle 3 独立验收者在代码提交 `447ee32` 的干净克隆上独立复验 `M-02` 与 `R-04`（预计验收约 `3–5 分钟`），若通过则标 `M-02` 为 `已完成`、退休 `R-04` 并进入 `M-03 Step 1`。
+- **偏离说明**：无（严格遵守 `src/flex/` 与 `docs/layout-flex-solver/` 隔离边界，仅对 `src/flex` 执行 `moon fmt` 并通过 `bash scripts/update-mbti.sh` 校对接口）。
+- **证据位置**：
+  - `docs/layout-flex-solver/evidence/cycle-3/ci.txt`
+  - `docs/layout-flex-solver/evidence/cycle-3/c02-static.txt`
+  - `docs/layout-flex-solver/layout-flex-solver-acceptance.md`（「工作者提案」段）
+  - 代码提交：`447ee32`
+- **本轮用量**：无（付费验证已用量 `0 美元`）
+- **活动墙钟**：约 6 分钟
+- **下一步**：交由主 agent 派发 Cycle 3 独立验收者核验 `M-02 Step 1`。

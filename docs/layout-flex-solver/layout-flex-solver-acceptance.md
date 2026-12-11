@@ -65,4 +65,15 @@
 
 ## 工作者提案
 
-（待 `M-02 Step 1` 工作者填写）
+- **本步做了什么**（代码检查点提交：`447ee32`）：
+  1. 新建 `src/flex/absolute.mbt`，取代 `M-01` 占位实现，按 `D-07` / W3C Flexbox §4.1 / CSS 2.1 §10.3.7 & §10.6.4 完整实现 `Position::Absolute` 子项基于容器 **padding box** 的约束求解：对边 `inset` 拉伸（含百分比与负值、减去非 auto 外边距、`min`/`max` 夹紧与 `BoxSizing`）、单边锚定、双边 `inset` 下 `margin: auto` 居中与负自由空间起点归零/单 auto 推挤/过约束起点优先、`aspect_ratio` 跨轴推导（含 `BoxSizing` 与转移 `min`/`max` 及双 Auto 固有高反推宽）、缺省双边 `Auto` 静态位置回退（容器 content box 内按 `JustifyContent` 含 `Reverse` 与 `AlignSelf`/`AlignItems` 含 `WrapReverse` 定位）、文本叶 `D-08` `MeasureCache` 命中以及溢出 `content_size` 合并。
+  2. 修订 `src/flex/flex.mbt`：接入 `layout_absolute_children` 并消除两处嵌套基线边界缺陷——（a）Step 4 非文本嵌套容器交叉尺寸被 `min_cross`/`max_cross` 夹紧时不再复用夹紧前 `probed_baseline`，改为以夹紧后 `known_cross` 精确重测，同时用 `baseline_checked` 避免空/全隐藏子容器重复探测；（b）Step 8 `ComputeSize` 下对非文本首项仅在 `target_cross == hypothetical_cross` 时复用 `probed_baseline`，确保经 `AlignContent::Stretch` + `can_stretch_cross` 拉伸的嵌套容器在 `ComputeSize` 与 `PerformLayout` 下传播完全一致的 `first_baseline`。
+  3. 补齐 `src/flex/flex_wbtest.mbt`（新增 2 组白盒测试覆盖 `justify_offsets`/`align_content_offsets` 正负自由空间回退与 `resolve_abs_axis_pos` 全分支）与 `src/flex/flex_test.mbt`（新增 9 组黑盒集成测试：4 方向 × 3 折行 × 6 `JustifyContent` 正/负溢出全矩阵、4 方向 × 3 折行 × 5 `AlignItems`/`AlignSelf` 全矩阵、4 方向 × `Wrap`/`WrapReverse` × 7 `AlignContent` 全矩阵含单行 Wrap/溢出/`NoWrap` 忽略、主/交叉轴 `margin: auto` 与 `WrapReverse`/溢出、多层嵌套首行基线对齐与 W3C §8.5 传播含固定框/拉伸框/夹紧框/空盒/`Column` 回退与 `measure_calls()` 断言、`Position::Absolute` 全组合、未裁剪溢出 `content_size` 全组合、`LayoutTree` 44 节点 `RelayoutBoundary` 局部剪枝 + `@delta` `OwnerScope` 响应式绑定 + `1.5`/`2.0`/`3.0` 高分屏像素对齐无裂缝 + 三重诊断归零，以及跨轴 `margin: auto` 排除基线/`order` 重排基线/`Display::None`+`Absolute` 对抗自查测试）。
+  4. 经 `bash scripts/update-mbti.sh` 核实 `src/flex/pkg.generated.mbti` 零漂移（新增全为包内私有函数，公开契约稳定）。
+- **实际投入**：活动墙钟约 `6 分钟`（预计 `6–9 分钟`）；付费验证费用 `0 美元`。
+- **对照预期的完成情况**：
+  - 推进预期 1（交付 `src/flex/absolute.mbt` 及全维度对齐/基线/绝对定位/`content_size`/`RelayoutBoundary`/像素对齐测试，`C-01` 三后端零警告 100% 通过且 `C-02` 4/4 全绿）：本地复验全部通过——`bash scripts/ci.sh` 在 `native` / `js` / `wasm-gc` 三后端全部 `110/110` 通过、0 警告、`.mbti` 零漂移（证据：`docs/layout-flex-solver/evidence/cycle-3/ci.txt`）；`C-02` 4/4 全绿（0 `extern`、`moon.pkg` 严格在白名单内、`522b44a..HEAD` 零越界、`.deps/delta` 零改动，证据：`docs/layout-flex-solver/evidence/cycle-3/c02-static.txt`）。已将 `M-02` 标为 `待审`，交由 Cycle 3 独立验收者复验裁定。
+- **进度量的本步值及来源**：`remaining-milestones(down)` 当前记录值为 `2`（`M-02` 刚标 `待审`，待 Cycle 3 独立验收通过后推进为 `1`）。
+- **下一步提案及理由**：由 Cycle 3 独立验收者在代码提交 `447ee32` 的干净克隆上独立复验 `M-02` 与 `R-04`；若通过，退休 `R-04` 并将 `M-02` 标为 `已完成`，进入最终里程碑 `M-03 Step 1`（普通合并最新 `origin/main`、PR 合入 `main` 与干净克隆终验）。
+- **复评或换量提案**：无（进度与估算均在预期内，无阻塞或失真迹象）。
+- **向主 agent 提过的问题及得到的回答**：无（Task、设计与项目规则均已明确回答本步全部需求）。
