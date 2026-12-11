@@ -1,0 +1,59 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/layout"
+
+import {
+  "fluxionlab/delta/core",
+  "fluxionlab/layout/flex",
+  "fluxionlab/layout/geom",
+  "fluxionlab/layout/grid",
+  "fluxionlab/layout/style",
+  "fluxionlab/layout/text",
+  "fluxionlab/layout/tree",
+  "fluxionlab/layout/wire",
+}
+
+// Values
+pub fn new_tree(@core.Runtime) -> @tree.LayoutTree
+
+pub fn snap_to_pixel_grid(Double, Double) -> Double
+
+pub fn version() -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+pub using @style {type BoxStyle}
+
+pub using @geom {type Edges}
+
+pub using @flex {type FlexSolveConfig}
+
+pub using @grid {type GridTrackSize}
+
+pub using @geom {type LayoutFrame}
+
+pub using @geom {type LayoutNodeId}
+
+pub using @geom {type LayoutPatch}
+
+pub using @tree {type LayoutTree}
+
+pub using @text {type MonospaceTestMeasurer}
+
+pub using @geom {type Point}
+
+pub using @geom {type Rect}
+
+pub using @tree {type RetainedDiagnostics}
+
+pub using @geom {type ShapedTextId}
+
+pub using @geom {type Size}
+
+pub using @text {type TextMeasureResult}
+
+pub using @wire {type WireFrameHeader}
+
+// Traits

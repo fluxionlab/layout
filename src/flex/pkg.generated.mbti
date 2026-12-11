@@ -1,0 +1,27 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/layout/flex"
+
+import {
+  "fluxionlab/layout/geom",
+  "fluxionlab/layout/style",
+  "fluxionlab/layout/text",
+  "fluxionlab/layout/tree",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn placeholder_solver_ready(@tree.LayoutTree, &@text.TextMeasurer, @style.FlexDirection) -> Bool
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub struct FlexSolveConfig {
+  scale_factor : Double
+  viewport : @geom.Size
+}
+pub fn FlexSolveConfig::new(@geom.Size, scale_factor? : Double) -> Self
+
+// Type aliases
+
+// Traits

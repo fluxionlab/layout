@@ -1,0 +1,27 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/layout/wire"
+
+import {
+  "fluxionlab/layout/geom",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub const WIRE_MAGIC : UInt32 = 0x59414C46
+
+pub const WIRE_VERSION : Int32 = 1
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub struct WireFrameHeader {
+  magic : UInt32
+  version : Int32
+  patch_count : Int32
+}
+pub fn WireFrameHeader::for_patches(Array[@geom.LayoutPatch]) -> Self
+
+// Type aliases
+
+// Traits

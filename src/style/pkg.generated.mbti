@@ -1,0 +1,122 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/layout/style"
+
+import {
+  "fluxionlab/layout/geom",
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum AlignItems {
+  Stretch
+  FlexStart
+  FlexEnd
+  Center
+  Baseline
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum AlignSelf {
+  Auto
+  Stretch
+  FlexStart
+  FlexEnd
+  Center
+  Baseline
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum AvailableSpace {
+  Definite(Double)
+  MinContent
+  MaxContent
+}
+
+#derive(Eq, @debug.Debug)
+pub struct BoxStyle {
+  display : Display
+  position : Position
+  direction : FlexDirection
+  wrap : FlexWrap
+  align_items : AlignItems
+  align_self : AlignSelf
+  justify_content : JustifyContent
+  overflow_x : Overflow
+  overflow_y : Overflow
+  width : Dimension
+  height : Dimension
+  min_width : Dimension
+  min_height : Dimension
+  max_width : Dimension
+  max_height : Dimension
+  flex_grow : Double
+  flex_shrink : Double
+  flex_basis : Dimension
+  row_gap : Double
+  column_gap : Double
+  padding : @geom.Edges
+  border : @geom.Edges
+  margin : @geom.Edges
+}
+pub fn BoxStyle::default() -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Dimension {
+  Auto
+  Px(Double)
+  Percent(Double)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Display {
+  Flex
+  Grid
+  None
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum FlexDirection {
+  Row
+  Column
+  RowReverse
+  ColumnReverse
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum FlexWrap {
+  NoWrap
+  Wrap
+  WrapReverse
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum JustifyContent {
+  FlexStart
+  FlexEnd
+  Center
+  SpaceBetween
+  SpaceAround
+  SpaceEvenly
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Overflow {
+  Visible
+  Hidden
+  Scroll
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Position {
+  Relative
+  Absolute
+}
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,30 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/layout/grid"
+
+import {
+  "fluxionlab/layout/geom",
+  "fluxionlab/layout/style",
+  "fluxionlab/layout/text",
+  "fluxionlab/layout/tree",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn placeholder_grid_ready(@tree.LayoutTree, &@text.TextMeasurer, @style.Display, @geom.Size) -> Bool
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum GridTrackSize {
+  Auto
+  Px(Double)
+  Percent(Double)
+  Fr(Double)
+  MinContent
+  MaxContent
+}
+
+// Type aliases
+
+// Traits
