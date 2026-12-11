@@ -1,0 +1,58 @@
+=== TIMESTAMP ===
+2026-12-11T15:14:15Z
+=== GH PR VIEW ===
+{"baseRefName":"main","headRefName":"layout-binary-wire","mergeCommit":{"oid":"5abb405717341982cd42834415c4caa05e5b183b"},"number":2,"state":"MERGED","url":"https://github.com/fluxionlab/layout/pull/2"}
+=== CLONE ORIGIN/MAIN ===
+Cloning into '/tmp/layout-m02-selfcheck.vybR6Q'...
+=== CLONE HEAD ===
+5abb405717341982cd42834415c4caa05e5b183b
+5abb405 Merge pull request #2 from fluxionlab/layout-binary-wire
+256c0fc docs(wire): record M-02 pre-merge CI and boundary verification evidence
+c580ae9 docs(wire): commit Cycle 1 acceptance records and Cycle 2 dispatch state
+=== MERGE COMMIT DIFF FILES (5abb405717341982cd42834415c4caa05e5b183b^1..5abb405717341982cd42834415c4caa05e5b183b) ===
+docs/layout-binary-wire/evidence/cycle-1/acceptance-c1-verify.txt
+docs/layout-binary-wire/evidence/cycle-1/m01-step1-ci.txt
+docs/layout-binary-wire/evidence/cycle-2/m02-premerge-ci.txt
+docs/layout-binary-wire/evidence/d0/baseline-ci.txt
+docs/layout-binary-wire/evidence/d0/review-d0-verify.txt
+docs/layout-binary-wire/evidence/d0/wire-primitives-exp.txt
+docs/layout-binary-wire/layout-binary-wire-acceptance.md
+docs/layout-binary-wire/layout-binary-wire-review.md
+docs/layout-binary-wire/layout-binary-wire-task.md
+docs/layout-binary-wire/layout-binary-wire.md
+docs/layout-binary-wire/retro.md
+src/wire/decode.mbt
+src/wire/encode.mbt
+src/wire/error.mbt
+src/wire/format.mbt
+src/wire/moon.pkg
+src/wire/pkg.generated.mbti
+src/wire/wire_test.mbt
+src/wire/wire_wbtest.mbt
+=== MERGE COMMIT BOUNDARY CHECK ===
+BOUNDARY_OK
+=== EXTERN CHECK ===
+EXTERN_NONE_OK
+=== src/wire/moon.pkg ===
+import {
+  "fluxionlab/layout/geom",
+}
+=== CLEAN CLONE CI (bash scripts/ci.sh) ===
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: ran 3 tasks, now up to date
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 8 tasks, now up to date
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 21 tasks, now up to date
+Finished. moon: ran 21 tasks, now up to date
+Finished. moon: ran 21 tasks, now up to date
+==> [4/6] Running test suite on native backend...
+Total tests: 34, passed: 34, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 34, passed: 34, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 34, passed: 34, failed: 0.
+==> All CI gates passed.
+=== DELTA REPO STATUS ===
+DELTA_CLEAN_OK

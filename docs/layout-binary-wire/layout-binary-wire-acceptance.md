@@ -39,4 +39,16 @@
 
 ## 工作者提案
 
-（待 `M-02 / Step 1` 工作者填写）
+- **本步做了什么**：
+  1. 将 Cycle 1 验收记录、状态头更新及证据纳入分支提交（`c580ae9`），在隔离分支 `layout-binary-wire` 执行 `git fetch origin && git merge --no-edit origin/main`（非 rebase，`origin/main` 当前为 `dda0143`，零冲突、无越界文件）。
+  2. 在合并后的分支运行完整门禁 `DELTA_DIR="/Users/draco/Work/fluxionlab/delta" bash scripts/ci.sh` 与隔离边界/纯 MoonBit/依赖检查：三后端（`native`/`js`/`wasm-gc`）均 `34/34` 通过、0 警告、`.mbti` 零漂移、`.deps/delta` 零改动，净改动严格限于 `src/wire/` 与 `docs/layout-binary-wire/`，零 `extern "`，`src/wire/moon.pkg` 仅导入 `"fluxionlab/layout/geom"`；留存证据 `docs/layout-binary-wire/evidence/cycle-2/m02-premerge-ci.txt` 并提交（`256c0fc`）。
+  3. 推送 `layout-binary-wire` 至 `origin`，执行 `gh pr create --base main --head layout-binary-wire --fill` 创建 PR #2（`https://github.com/fluxionlab/layout/pull/2`），并执行 `gh pr merge layout-binary-wire --merge` 合入 `main`；`gh pr view layout-binary-wire --json number,url,state,mergeCommit,baseRefName,headRefName` 确认 `state: "MERGED"`，`mergeCommit`: `5abb405717341982cd42834415c4caa05e5b183b`。
+  4. 执行交付前干净克隆自查：在临时目录克隆最新 `origin/main`（`HEAD == 5abb405717341982cd42834415c4caa05e5b183b`），运行 `DELTA_DIR="/Users/draco/Work/fluxionlab/delta" bash scripts/ci.sh` 三后端均 `34/34` 通过、0 警告、`.mbti` 零漂移、`.deps/delta` 零改动，且核验 `git diff --name-only 5abb405717341982cd42834415c4caa05e5b183b^1..5abb405717341982cd42834415c4caa05e5b183b` 严格仅含 `src/wire/` 与 `docs/layout-binary-wire/`、零 `extern "`、`src/wire/moon.pkg` 仅导入 `"fluxionlab/layout/geom"`；留存完整核验输出至 `docs/layout-binary-wire/evidence/cycle-2/m02-clean-clone-verify.txt`，在设计文档将 `M-02` 标为 `待审`。
+- **实际投入**：约 `3` 分钟（命中预计 `3–4` 分钟）。
+- **对照预期的完成情况**：
+  1. `M-02 / Step 1` 全部 4 项不变量与结果（同步 `origin/main`、合入前本地全量三后端门禁、PR 合入 `main` 并确认 `MERGED`、临时干净克隆 `origin/main` 自查与边界核验）均已完成并留存证据；
+  2. `M-02` 已标为 `待审`，待 Cycle 2 独立验收者在独立干净克隆上复验。
+- **进度量的本步值及来源**：当前实测进度量仍由验收者独立判定（本步完成后 `M-02` 为 `待审`，若 Cycle 2 独立验收通过则 `remaining-milestones(down)` 将由 `1` 推进至 `0`；证据：`docs/layout-binary-wire/evidence/cycle-2/m02-premerge-ci.txt`、`docs/layout-binary-wire/evidence/cycle-2/m02-clean-clone-verify.txt`）。
+- **下一步提案及理由**：建议 Cycle 2 独立验收者按 `M-02` 门禁对 `origin/main`（合入提交 `5abb405717341982cd42834415c4caa05e5b183b`，PR #2）执行独立干净克隆复验与边界核验；若全部通过，将 `M-02` 标为 `已完成`、推进 `remaining-milestones(down)` 至 `0` 并将任务状态头转入 `已完成`（随后由主 agent 按任务特定说明第 4 条同步终态记录至 `main` 并按第 5 条触发队列接力）。
+- **复评或换量提案**：无。
+- **向主 agent 提过的问题及得到的回答**：无（本步所有约束与步骤在任务文件、设计文档与验收记录中均已明确，无未决歧义）。
