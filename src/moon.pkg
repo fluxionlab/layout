@@ -1,14 +1,3 @@
 import {
-  "fluxionlab/delta/core",
-  "fluxionlab/layout/geom",
-  "fluxionlab/layout/style",
-  "fluxionlab/layout/text",
-  "fluxionlab/layout/tree",
-  "fluxionlab/layout/flex",
-  "fluxionlab/layout/grid",
-  "fluxionlab/layout/wire",
-}
-
-import {
   "fluxionlab/delta",
 } for "test"

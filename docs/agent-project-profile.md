@@ -2,55 +2,68 @@
 
 ## 1. 项目定位
 
-`fluxionlab/layout` 是 FluxionLab 全栈跨端技术栈的 **L2 纯 MoonBit 增量约束布局与文本测量缓存内核**，直接构建在 L0 无环响应式与集合代数底座 `fluxionlab/delta`（`@delta`）之上，并严格遵循跨仓规范 [`docs/l2-architecture-and-seam-contract.md`](l2-architecture-and-seam-contract.md)。
+`fluxionlab/layout` 是 FluxionLab 全栈跨端软件栈的 **L2 纯 MoonBit 增量约束布局与文本测量缓存内核**，直接建立在 L0 增量响应式与集合代数底座 `fluxionlab/delta`（`@delta`）之上，并遵循跨仓接缝规范 [`docs/l2-architecture-and-seam-contract.md`](l2-architecture-and-seam-contract.md)。
 
-它在整个五端体系中的职责是：**为所有非 DOM 原生目标——包括 L3 Desktop 桌面组（`macOS + Windows`，配合 `@locus` GPU 场景图）、L3 Mobile 移动组（`fluxionlab/basis`：`iOS + Android` 原生控件树）以及跨端 `<LocusSurface>` 内部自动排版——提供统一、零平台宿主耦合的 W3C Flexbox / CSS Grid / Box Model 几何求解器，并将 `@delta` 的细粒度响应式闭包与 `ListPatch` 转化为 `O(|Δ_layout|)` 增量 `LayoutPatch` 流与 8 字节对齐单帧扁平二进制指令缓冲。**（Web 组 `fluxionlab/facet` 的常规 DOM 视图直接使用浏览器原生 CSS 引擎，不经过本库。）
+它为所有非 DOM 原生目标——包括 L3 Desktop 桌面组（`macOS + Windows`）、L3 Mobile 移动组（`fluxionlab/basis`：`iOS + Android`）以及跨端 `fluxionlab/locus` 画布内部自动排版——提供统一、零平台宿主耦合的几何布局求解与增量变更输出。（Web 组 `fluxionlab/facet` 的常规 DOM 视图直接使用浏览器原生 CSS 引擎，不经过本库。）
 
----
+本仓库的权威工程规则为 `docs/agent-project-profile.md`（本文件）、跨仓契约 `docs/l2-architecture-and-seam-contract.md` 与门禁脚本 `scripts/ci.sh`。
 
-## 2. 功能目标与核心设计契约
+## 2. 功能目标
 
-1. **Arena 无环布局树、响应式闭包绑定与环境 `OwnerScope` 托管（`LayoutTree`）**：
-   - 节点句柄 `LayoutNodeId` 采用带代数校验的私有构造 `#valtype`（仅暴露 `invalid()` 与 `to_u64()` / `from_u64()`），禁止外部伪造裸下标。
-   - 每个节点携带 **64 位 `user_tag : UInt64`**（无损编码 `@locus.SceneNodeId::to_u64()` 含 32 位代数或 Mobile `NativeViewId`，彻底消除同帧槽位销毁复用的 ABA 误写问题）。
-   - **打破 `Atom`/`Computed` 类型墙**：响应式样式绑定 `bind_style` 统一接收可追踪读取闭包 `() -> BoxStyle`（支持可选 `scheduler? : &@core.Scheduler`），同时支持 `@delta.RxList` 子节点列表 `ListPatch`（`Splice`、`Reorder`、`SetAt`、`Clear`、`ReplaceAll`）`O(|Δ|)` 增量拓扑同步。
-   - **完备生命周期与幂等解绑**：`create_node` 在省略 `scope?` 时自动吸附 `rt.current_scope()`（`rt.on_cleanup`），显式传入已死 `!scope.is_alive()` 时安全拒绝分配；每个节点在槽位自身持有 `style_effect : @core.EffectHandle?` 与幂等令牌，确保无论是外层 `scope.dispose()`、手动 `remove_node(id)` 还是重复 `bind_style` 覆盖，均立即释放旧 Effect 且精确扣减一次 `active_bindings`。
-2. **完备 W3C 盒模型、Flexbox、CSS Grid 与嵌套互操作开放分派（`ChildSolver`）**：
-   - `src/style` 统一定义完整 `BoxStyle`：包含 `box_sizing`（默认 `BorderBox`）、`aspect_ratio : Double?`（禁存 `NaN`）、`DimensionEdges`（支持 `Auto | Px | Percent` 的 `inset` 与 `margin`，覆盖 `margin: auto` 居中与绝对定位拉伸）、`AlignContent`（多行折行交叉轴分布）及完整 CSS Grid 轨道与放置字段（`GridTrackSize` 含 `MinMax`、`GridAutoFlow`、`GridPlacement`）。
-   - **消除 `flex <-> grid` 循环依赖死锁**：在 `src/tree` 中定义开放递归分派契约 `pub(open) trait ChildSolver`，集中处理约束缓存命中、`Display::None` 短路与叶子文本测量；`src/flex` 与 `src/grid` 均通过 `&@tree.ChildSolver` 递归测量与定位任意嵌套子项（`Flex -> Grid -> Flex`），由根门面包 `src/` 组装 `UnifiedSolver`。
-   - **同时输出未滚动父相框与滚动域尺寸**：`LayoutFrame` 包含未滚动父相 `rect : Rect`、溢出总宽高 `content_size : Size`、`first_baseline : Double?`、`last_baseline : Double?` 与 `shaped_text : ShapedTextId`；高分屏像素对齐严格采用**累积绝对边缘对齐（`snap_rect_edges`）**杜绝相邻子项 `1px` 裂缝与溢出。
-3. **文本测量、塑形句柄钉选回收与 UTF-16 光标几何契约（`TextMeasurer` & `TextLayoutQuery`）**：
-   - `TextMeasurer` 提供 `measure(text_id, max_width, max_height) -> TextMeasureResult` 与 `release(ShapedTextId)`；`LayoutTree` 在缓存替换或节点销毁时将退役 `ShapedTextId` 推入内部 `retired_shaped_texts` 队列并在布局提交时排空回调 `release`，防止宿主 `CTFrame` / `IDWriteTextLayout` / `StaticLayout` 内存泄漏或使用期被误淘汰。
-   - 定义基于 **UTF-16 代码单元偏移（`Int32`）** 的 `TextLayoutQuery` Trait（`caret_rect`、`selection_rects`、`hit_test_point`），直接支撑 Desktop L3 的 CJK 输入法候选框定位与光标选区渲染。
-4. **`RelayoutBoundary` 工作队列与严格保序 `O(|Δ_layout|)` `LayoutPatch`**：
-   - 区分节点自身样式变脏（向上穿透）与后代变脏（在固定像素宽高且 `Overflow != Visible` 且非基线对齐的 `RelayoutBoundary` 处截断，推入 `dirty_roots` 工作队列）；局部重算 `RelayoutBoundary` 时锁定父容器分配的外框 `(x, y, width, height)`，消除自顶向下 `O(N)` 寻脏扫描。
-   - `compute_incremental` 输出的 `Array[LayoutPatch]` 严格保证**所有 `Remove` 排在所有 `Upsert` 之前**，同帧瞬态增删自动抵消；`src/wire` 提供 16 字节帧头、全程 **8 字节自然对齐**且保持 `Double` 精度的扁平小端二进制编码。
+### 长期产品目标与核心概念
 
----
+1. **无环布局树与 `@delta` 响应式绑定**：基于 Arena 代数句柄维护无环布局树拓扑，支持将节点样式与子节点集合直接绑定到 `@delta` 响应式读取源及 `RxList` 结构化 `ListPatch`，并挂靠 `@delta.OwnerScope` 实现确定性自动卸载。
+2. **标准盒模型、Flexbox 与 CSS Grid 几何求解**：
+   - 支持盒模型边距、尺寸约束、宽高比、显隐控制、相对/绝对定位及高分屏无裂缝像素网格对齐；
+   - 支持完整的 W3C CSS Flexbox 弹性布局（单行/多行折行、弹性伸缩、间隙与包括首行基线在内的各类对齐）以及核心 CSS Grid 网格轨道布局，且支持两种容器任意深度嵌套互操作；
+   - 同时求解节点自身的未滚动父相视口框与内部子内容溢出总尺寸，满足下游滚动容器与虚拟列表需求。
+3. **可注入文本测量、约束缓存与塑形标识透传**：通过纯同步可注入抽象解耦操作系统字体引擎，内置测量约束缓存消除多趟协商期间的重复跨界测量，并将采纳的宿主文本塑形标识与退役通知向下游透传，实现“一次测量塑形、布局与渲染复用”及原生排版资源零泄漏。
+4. **增量重排剪枝与批量输出协议**：结合重排隔离边界截断与未脏子树约束记忆化，仅输出几何结果真正发生改变（及被移除）的最小增量变更流，并提供面向 Native 单帧单次跨 FFI 的连续扁平二进制编码能力。
 
-## 3. 子包分层与单向依赖 DAG
+### 明确的非目标（首期边界）
 
-- `src/geom/`（`fluxionlab/layout/geom`）：`LayoutNodeId`（含 `invalid()` / `to_u64()` / `from_u64()`）、`ShapedTextId`、`Point`、`Size`、`Rect`、`Edges`、`LayoutFrame`、`LayoutPatch`（`user_tag : UInt64`）与累积边缘像素对齐 `snap_rect_edges`。零内部依赖。
-- `src/style/`（`fluxionlab/layout/style`）：`Dimension`、`DimensionEdges`（服务 `margin` / `inset`）、`AvailableSpace`、`BoxSizing`、`Display`、`Position`、`FlexDirection`、`FlexWrap`、`AlignItems`、`AlignSelf`、`AlignContent`、`JustifyContent`、`Overflow`、`GridMinTrack`、`GridMaxTrack`、`GridTrackSize`（含 `MinMax`）、`GridAutoFlow`、`GridLine`、`GridPlacement` 及 `BoxStyle`。仅依赖 `src/geom`。
-- `src/text/`（`fluxionlab/layout/text`）：`TextMeasureResult`、`TextMeasurer` Trait（含 `measure` 与 `release`）、`TextLayoutQuery` Trait（UTF-16 光标/选区/命中查询）、测试用 `MonospaceTestMeasurer` 及量化约束缓存 `MeasureCache`。仅依赖 `src/geom`、`src/style`。
-- `src/tree/`（`fluxionlab/layout/tree`）：Arena 节点池、环境/显式 `OwnerScope` 托管、槽位自有 `EffectHandle` 响应式绑定、`dirty_roots` / `RelayoutBoundary` 状态机、`pending_removes` / `retired_shaped_texts` 队列、开放递归 `ChildSolver` Trait 及 `RetainedDiagnostics`。依赖 `fluxionlab/delta`、`src/geom`、`src/style`、`src/text`。
-- `src/flex/`（`fluxionlab/layout/flex`）：W3C Flexbox 求解器（通过 `&@tree.ChildSolver` 递归任意子项）。依赖 `src/geom`、`src/style`、`src/text`、`src/tree`。
-- `src/grid/`（`fluxionlab/layout/grid`）：CSS Grid 轨道与放置求解器（通过 `&@tree.ChildSolver` 递归任意子项）。依赖 `src/geom`、`src/style`、`src/text`、`src/tree`。
-- `src/wire/`（`fluxionlab/layout/wire`）：16 字节帧头、8 字节对齐小端 `f64` `LayoutPatch` 二进制编码与往返解码器。仅依赖 `src/geom`。
-- `src/`（根门面 `fluxionlab/layout`）：组装 `Flex` + `Grid` `UnifiedSolver` 并统一重导出全部核心类型、枚举与 Trait。
+- 不直接链接任何操作系统排版库（CoreText / DirectWrite / HarfBuzz / StaticLayout）或浏览器 DOM API；
+- 不解析 CSS 原始文本字符串或选择器级联规则；
+- 不负责颜色、圆角、阴影等视觉材质、自由 2D 仿射矩阵渲染或几何指针命中测试（归属 `fluxionlab/locus`）。
 
----
+## 3. 技术目标
 
-## 4. 演进里程碑（供后续独立 Session 接力执行）
+1. **Perceus 零泄漏保证**：严禁在树节点、缓存或响应式监听器之间建立双向对象强引用环；所有生命周期单测须同时验证本库 `RetainedDiagnostics` 与 `@delta.Runtime::diagnostics()` 严格归零。
+2. **严格的增量复杂度**：局部重排隔离边界内部的叶节点变更，其文本测量次数、重算节点访问次数与产出的增量变更数必须与受影响局部子树 `O(|Δ_layout|)` 成正比，严禁退化为全树 `O(N)` 重算或全树遍历比对；须具备显式的访问计数断言测试。
+3. **跨仓度量衡严格一致**：严格遵守 [`docs/l2-architecture-and-seam-contract.md`](l2-architecture-and-seam-contract.md) 规定的标量精度（索引 `Int32`、逻辑几何 `Double` 左上角原点、UTF-16 文本偏移）与二进制自然字节对齐要求。
+4. **三后端一等公民全绿**：全部源码与测试必须在 `--target native`、`--target js`、`--target wasm-gc` 三个后端下编译零警告且测试 100% 通过。
+5. **演进阶段态度**：全新构建期无历史兼容包袱，优先保证接口正交性、类型安全性与架构精简度，不保留废弃垫片。
 
-1. **M1 — Arena 树拓扑、`RxList` 子节点同步、`RelayoutBoundary` 工作队列与 `MeasureCache`（`geom` + `style` + `text` + `tree`）**：补齐父子/兄弟拓扑操作、`bind_children_list`、`MeasureCache` 量化命中与退役 `ShapedTextId` 自动释放完整白盒/黑盒单测。
-2. **M2 — W3C Flexbox 完整求解器与 `O(|Δ_layout|)` `LayoutPatch`（`flex` + `src/`）**：基于 `ChildSolver` 完成单行/多行 Flexbox、`margin: auto`、`inset` 绝对定位、基线对齐、累积边缘像素对齐与局部边界 `O(1)` 增量重算计数断言，对齐 Taffy / Yoga 核心几何用例。
-3. **M3 — CSS Grid 核心求解与 `Flex <-> Grid` 深度嵌套互操作（`grid` + `src/`）**：实现定长/百分比/`fr`/`minmax`/`auto` 轨道求解与自动放置，通过 `UnifiedSolver` 验证多层 Flex/Grid 交替嵌套用例。
-4. **M4 — 8 字节对齐扁平二进制协议与万级节点基准门禁（`wire` + `bench`）**：实现零堆指针小端字节流编码/解码往返测试与 10,000 节点初始/增量布局基准测试。
+## 4. 代码职责
 
----
+为支持多模块并行演进且避免包级 `moon.pkg` 与 `pkg.generated.mbti` 冲突，源码在 `src/` 下按单向无环子包分层组织（具体内部模块细节在各实施任务设计方案中演进，严禁反向跨层依赖或循环依赖）：
 
-## 5. 开发纪律与门禁命令
+- 基础几何与增量变更契约层（坐标、尺寸、帧结果与像素网格对齐）；
+- 布局样式描述层（盒模型、Flexbox 与 Grid 轨道/定位样式类型，置于具体求解器下层以供统一节点树持有）；
+- 文本测量接口与测量缓存层（同步测量/释放契约、UTF-16 文本几何查询契约及确定性虚拟测量测试桩）；
+- Arena 布局树、响应式同步、脏传播与开放子项求解分派底座；
+- Flexbox 与 CSS Grid 约束求解层（通过下层开放分派接口实现无环嵌套互操作）；
+- 扁平二进制帧序列化层（面向 Native FFI 批量传输）；
+- `src/`（根包 `fluxionlab/layout`）：轻量统一门面（Facade）。
 
-- 接口更新：修改公开签名后执行 `bash scripts/update-mbti.sh`（严禁裸跑 `moon info` 污染 `.deps/delta`）。
-- 标准验收门禁：`bash scripts/ci.sh`（强制校验格式、全子包 `.mbti` 零漂移与零未跟踪残留、`native` / `js` / `wasm-gc` 三后端零警告编译与测试全绿，并校验上游 `.deps/delta` 未被改动）。
+## 5. 编码与修改原则
+
+1. **根因修复原则**：遇到几何偏差、像素裂缝、缓存错位或销毁残留时，必须在约束求解状态机与生命周期所有权层面定位根因，不得用“兜底全树强制重算”掩盖增量缺陷。
+2. **生成文件纪律**：所有 `pkg.generated.mbti` 由 `bash scripts/update-mbti.sh` 自动生成并纳入 Git 跟踪，严禁手工编辑，亦严禁不带路径裸跑 `moon info` 触碰 `.deps/delta`。
+3. **MoonBit 类型与内存铁律**：公开函数写明完整类型签名；内部句柄优先使用 `#valtype` 代数整型且不对外暴露裸下标伪造入口；带 `Eq` 的结构严禁混入 `NaN`。
+4. **外部仓库只读纪律**：上游 `../delta`（`.deps/delta`）对本仓库严格只读，严禁修改本仓库之外的任何文件。
+
+## 6. 调研入口
+
+- **本仓与跨仓权威规范**：`docs/agent-project-profile.md`、`docs/l2-architecture-and-seam-contract.md`、`AGENTS.md`、`scripts/ci.sh`。
+- **上游 `@delta` 接口契约（严格只读）**：`../delta/src/pkg.generated.mbti` 及 `../delta/src/{core,patch,list}/pkg.generated.mbti`（留意 `Runtime::current_scope` 环境作用域、`autorun_with_options` 调度器注入及 `Atom`/`Computed` 类型分离特性）。
+- **外部算法行为参考**：W3C CSS Flexible Box Layout / CSS Grid Layout 规范，以及业界 Taffy / Yoga 的标准几何一致性用例语义。
+
+## 7. 测试与运行环境
+
+- **标准门禁命令（A 类可执行验收契约）**：
+  ```bash
+  bash scripts/ci.sh
+  ```
+  依次强制检查：`.deps/delta` 工作区链接、`moon fmt --check`、全子包 `.mbti` 接口零漂移且无未跟踪残留、三后端（`native` / `js` / `wasm-gc`）`moon check --deny-warn` 与 `moon test` 全量通过，以及上游 `.deps/delta` 零改动。
+- **外部资源与并发说明**：全部测试均为纯内存确定性计算（使用确定性虚拟文本测量桩），无需 OS 窗口、字体文件或图形上下文，支持多个 Git worktree 完全并行独立执行 `bash scripts/ci.sh`。

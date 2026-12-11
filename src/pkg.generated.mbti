@@ -1,109 +1,13 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "fluxionlab/layout"
 
-import {
-  "fluxionlab/delta/core",
-  "fluxionlab/layout/flex",
-  "fluxionlab/layout/geom",
-  "fluxionlab/layout/style",
-  "fluxionlab/layout/text",
-  "fluxionlab/layout/tree",
-  "fluxionlab/layout/wire",
-}
-
 // Values
-pub fn new_tree(@core.Runtime) -> @tree.LayoutTree
-
-pub fn snap_rect_edges(@geom.Point, @geom.Point, @geom.Rect, Double) -> @geom.Rect
-
-pub fn snap_to_pixel_grid(Double, Double) -> Double
-
 pub fn version() -> String
 
 // Errors
 
 // Types and methods
-pub struct UnifiedSolver {
-}
-pub fn UnifiedSolver::new() -> Self
-pub fn UnifiedSolver::solve_node(Self, @tree.LayoutTree, @geom.LayoutNodeId, @tree.LayoutInput, &@text.TextMeasurer) -> @geom.LayoutFrame
-pub impl @tree.ChildSolver for UnifiedSolver
 
 // Type aliases
-pub using @style {type AlignContent}
-
-pub using @style {type AlignItems}
-
-pub using @style {type AlignSelf}
-
-pub using @style {type AvailableSpace}
-
-pub using @style {type BoxSizing}
-
-pub using @style {type BoxStyle}
-
-pub using @style {type Dimension}
-
-pub using @style {type DimensionEdges}
-
-pub using @style {type Display}
-
-pub using @geom {type Edges}
-
-pub using @style {type FlexDirection}
-
-pub using @flex {type FlexSolveConfig}
-
-pub using @style {type FlexWrap}
-
-pub using @style {type GridAutoFlow}
-
-pub using @style {type GridLine}
-
-pub using @style {type GridMaxTrack}
-
-pub using @style {type GridMinTrack}
-
-pub using @style {type GridPlacement}
-
-pub using @style {type GridTrackSize}
-
-pub using @style {type JustifyContent}
-
-pub using @geom {type LayoutFrame}
-
-pub using @tree {type LayoutInput}
-
-pub using @geom {type LayoutNodeId}
-
-pub using @geom {type LayoutPatch}
-
-pub using @tree {type LayoutTree}
-
-pub using @text {type MonospaceTestMeasurer}
-
-pub using @style {type Overflow}
-
-pub using @geom {type Point}
-
-pub using @style {type Position}
-
-pub using @geom {type Rect}
-
-pub using @tree {type RetainedDiagnostics}
-
-pub using @geom {type ShapedTextId}
-
-pub using @geom {type Size}
-
-pub using @text {type TextMeasureResult}
-
-pub using @wire {type WireFrameHeader}
-
-pub using @tree {trait ChildSolver}
-
-pub using @text {trait TextLayoutQuery}
-
-pub using @text {trait TextMeasurer}
 
 // Traits

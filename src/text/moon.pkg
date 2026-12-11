@@ -1,4 +1,0 @@
-import {
-  "fluxionlab/layout/geom",
-  "fluxionlab/layout/style",
-}
