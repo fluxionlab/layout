@@ -12,7 +12,7 @@ pub struct GridSolver {
 ///|
 /// Creates a new stateless `GridSolver`.
 pub fn GridSolver::new() -> GridSolver {
-  { _marker: () }
+  { _marker: (), }
 }
 
 ///|
@@ -22,9 +22,9 @@ pub fn GridSolver::new() -> GridSolver {
 /// `0..explicit_count`.
 priv enum AxisPlacement {
   /// Definite signed track range `[start, end)` with `start < end`.
-  Definite(Int, Int)
+  Definite(Int32, Int32)
   /// Auto-placed item with positive track span `>= 1`.
-  Auto(Int)
+  Auto(Int32)
 }
 
 ///|
@@ -80,12 +80,12 @@ fn GridTrack::from_track_size(spec : @style.GridTrackSize) -> GridTrack {
 priv struct GridItem {
   node_id : @geom.LayoutNodeId
   style : @style.BoxStyle
-  dom_index : Int
+  dom_index : Int32
   order : Int32
-  mut col_start : Int
-  mut col_end : Int
-  mut row_start : Int
-  mut row_end : Int
+  mut col_start : Int32
+  mut col_end : Int32
+  mut row_start : Int32
+  mut row_end : Int32
   // Cached horizontal area target resolved after column track sizing
   mut col_target_w : Double?
   mut col_area_w : Double
@@ -103,10 +103,10 @@ priv struct AbsGridItem {
 priv struct PlacedGrid {
   col_tracks : Array[GridTrack]
   row_tracks : Array[GridTrack]
-  col_neg_implicit : Int
-  row_neg_implicit : Int
-  explicit_cols : Int
-  explicit_rows : Int
+  col_neg_implicit : Int32
+  row_neg_implicit : Int32
+  explicit_cols : Int32
+  explicit_rows : Int32
   in_flow_items : Array[GridItem]
   abs_items : Array[AbsGridItem]
 }
@@ -130,7 +130,7 @@ fn min_double(a : Double, b : Double) -> Double {
 }
 
 ///|
-fn max_int(a : Int, b : Int) -> Int {
+fn max_int(a : Int32, b : Int32) -> Int32 {
   if a > b {
     a
   } else {
@@ -139,11 +139,20 @@ fn max_int(a : Int, b : Int) -> Int {
 }
 
 ///|
-fn min_int(a : Int, b : Int) -> Int {
+fn min_int(a : Int32, b : Int32) -> Int32 {
   if a < b {
     a
   } else {
     b
+  }
+}
+
+///|
+fn abs_double(v : Double) -> Double {
+  if v < 0.0 {
+    -v
+  } else {
+    v
   }
 }
 

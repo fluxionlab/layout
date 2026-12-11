@@ -3,7 +3,7 @@
 /// with `free_space` under `JustifyContent` (D-05).
 fn justify_distribution(
   mode : @style.JustifyContent,
-  track_count : Int,
+  track_count : Int32,
   free_space : Double,
 ) -> (Double, Double) {
   if track_count <= 0 {
@@ -45,7 +45,7 @@ fn justify_distribution(
 /// with `free_space` under `AlignContent` (D-05).
 fn align_content_distribution(
   mode : @style.AlignContent,
-  track_count : Int,
+  track_count : Int32,
   free_space : Double,
 ) -> (Double, Double) {
   if track_count <= 0 {
@@ -105,8 +105,8 @@ fn assign_track_positions(
 /// on `tracks`, naturally including all inter-track `gap + extra_gap`.
 fn track_area_span(
   tracks : Array[GridTrack],
-  start : Int,
-  end : Int,
+  start : Int32,
+  end : Int32,
   fallback_start : Double,
 ) -> (Double, Double) {
   let n = tracks.length()
@@ -143,6 +143,7 @@ fn prepare_item_column_targets(
     let pad = resolve_lp_edges(style.padding(), area_w)
     let brd = resolve_lp_edges(style.border(), area_w)
     let h_inset = pad.horizontal_sum() + brd.horizontal_sum()
+    let v_inset = pad.vertical_sum() + brd.vertical_sum()
     let box_sizing = style.box_sizing()
 
     let min_w = resolve_dim_border_box(
@@ -157,19 +158,45 @@ fn prepare_item_column_targets(
       h_inset,
       box_sizing,
     )
-    let explicit_w = resolve_dim_border_box(
-      style.width(),
-      Some(area_w),
+    let min_h = resolve_dim_border_box(
+      style.min_height(),
+      None,
+      v_inset,
+      box_sizing,
+    )
+    let max_h = resolve_dim_border_box(
+      style.max_height(),
+      None,
+      v_inset,
+      box_sizing,
+    )
+    let explicit_w : Double? = match
+      resolve_dim_border_box(style.width(), Some(area_w), h_inset, box_sizing) {
+      Some(w) => Some(clamp_min_max(w, min_w, max_w))
+      None => None
+    }
+    let explicit_h : Double? = match
+      resolve_dim_border_box(style.height(), None, v_inset, box_sizing) {
+      Some(h) => Some(clamp_min_max(h, min_h, max_h))
+      None => None
+    }
+    let (ar_w, _) = apply_aspect_ratio(
+      explicit_w,
+      explicit_h,
+      style.aspect_ratio(),
       h_inset,
+      v_inset,
       box_sizing,
     )
 
     // Inline axis follows CSS Grid initial `normal` (D-05): stretch when
-    // width is Auto, no horizontal margin: auto, and no aspect_ratio override.
-    let target_w : Double? = match explicit_w {
+    // width is Auto and no horizontal margin: auto (including dual-Auto items
+    // with `aspect_ratio`, so row sizing can derive block height from the
+    // stretched inline width).
+    let target_w : Double? = match ar_w {
       Some(w) => Some(clamp_min_max(w, min_w, max_w))
       None =>
-        if !ml_auto && !mr_auto && style.aspect_ratio() is None {
+        if !ml_auto && !mr_auto {
           let stretched = non_negative(area_w - ml - mr)
           Some(max_double(clamp_min_max(stretched, min_w, max_w), h_inset))
         } else {
@@ -300,18 +327,16 @@ fn layout_and_align_in_flow_items(
       box_sizing,
     )
 
-    let raw_w = resolve_dim_border_box(
-      style.width(),
-      Some(aw),
-      h_inset,
-      box_sizing,
-    )
-    let raw_h = resolve_dim_border_box(
-      style.height(),
-      Some(ah),
-      v_inset,
-      box_sizing,
-    )
+    let raw_w : Double? = match
+      resolve_dim_border_box(style.width(), Some(aw), h_inset, box_sizing) {
+      Some(w) => Some(clamp_min_max(w, min_w, max_w))
+      None => None
+    }
+    let raw_h : Double? = match
+      resolve_dim_border_box(style.height(), Some(ah), v_inset, box_sizing) {
+      Some(h) => Some(clamp_min_max(h, min_h, max_h))
+      None => None
+    }
     let (ar_w, ar_h) = apply_aspect_ratio(
       raw_w,
       raw_h,
@@ -324,7 +349,7 @@ fn layout_and_align_in_flow_items(
     let mut known_w : Double? = match ar_w {
       Some(w) => Some(clamp_min_max(w, min_w, max_w))
       None =>
-        if !mla && !mra && style.aspect_ratio() is None {
+        if !mla && !mra {
           let stretched = non_negative(aw - ml - mr)
           Some(max_double(clamp_min_max(stretched, min_w, max_w), h_inset))
         } else {
@@ -334,10 +359,11 @@ fn layout_and_align_in_flow_items(
     let mut known_h : Double? = match ar_h {
       Some(h) => Some(clamp_min_max(h, min_h, max_h))
       None =>
-        if align == @style.AlignItems::Stretch &&
-          !mta &&
-          !mba &&
-          style.aspect_ratio() is None {
+        if style.aspect_ratio() is Some(_) && known_w is Some(_) {
+          // Dual-Auto + aspect_ratio: preserve aspect ratio by deriving block
+          // height from stretched inline width instead of stretching height.
+          None
+        } else if align == @style.AlignItems::Stretch && !mta && !mba {
           let stretched = non_negative(ah - mt - mb)
           Some(max_double(clamp_min_max(stretched, min_h, max_h), v_inset))
         } else {
@@ -347,7 +373,7 @@ fn layout_and_align_in_flow_items(
 
     // If aspect_ratio is present and only one axis was stretched/known, derive the other.
     if style.aspect_ratio() is Some(_) &&
-      ((known_w is Some(_)) != (known_h is Some(_))) {
+      (known_w is Some(_)) != (known_h is Some(_)) {
       let (dw, dh) = apply_aspect_ratio(
         known_w,
         known_h,
@@ -536,7 +562,7 @@ fn layout_and_align_in_flow_items(
     None => fallback_baseline
   }
 
-  { content_w, content_h, first_baseline: resolved_baseline }
+  { content_w, content_h, first_baseline: resolved_baseline, }
 }
 
 ///|
@@ -551,8 +577,8 @@ fn resolve_abs_axis_cb(
   raw_start : @style.GridLine,
   raw_end : @style.GridLine,
   tracks : Array[GridTrack],
-  explicit_count : Int,
-  neg_implicit : Int,
+  explicit_count : Int32,
+  neg_implicit : Int32,
   pad_start : Double,
   pad_end : Double,
 ) -> (Double, Double) {
@@ -565,7 +591,7 @@ fn resolve_abs_axis_cb(
     @style.GridLine::Index(0) => @style.GridLine::auto()
     other => other
   }
-  let start_edge = fn(line : Int) -> Double? {
+  let start_edge = fn(line : Int32) -> Double? {
     if total == 0 || line < 0 || line > total {
       None
     } else if line == total {
@@ -575,7 +601,7 @@ fn resolve_abs_axis_cb(
       Some(tracks[line].position)
     }
   }
-  let end_edge = fn(line : Int) -> Double? {
+  let end_edge = fn(line : Int32) -> Double? {
     if total == 0 || line < 0 || line > total {
       None
     } else if line == 0 {
@@ -589,26 +615,17 @@ fn resolve_abs_axis_cb(
     (@style.GridLine::Index(s), @style.GridLine::Index(e)) => {
       let ls = resolve_origin_zero_line(s, explicit_count) + neg_implicit
       let le = resolve_origin_zero_line(e, explicit_count) + neg_implicit
-      (
-        start_edge(ls).unwrap_or(pad_start),
-        end_edge(le).unwrap_or(pad_end),
-      )
+      (start_edge(ls).unwrap_or(pad_start), end_edge(le).unwrap_or(pad_end))
     }
     (@style.GridLine::Index(s), @style.GridLine::Span(n)) => {
       let ls = resolve_origin_zero_line(s, explicit_count) + neg_implicit
       let le = ls + clamp_span_int(n)
-      (
-        start_edge(ls).unwrap_or(pad_start),
-        end_edge(le).unwrap_or(pad_end),
-      )
+      (start_edge(ls).unwrap_or(pad_start), end_edge(le).unwrap_or(pad_end))
     }
     (@style.GridLine::Span(n), @style.GridLine::Index(e)) => {
       let le = resolve_origin_zero_line(e, explicit_count) + neg_implicit
       let ls = le - clamp_span_int(n)
-      (
-        start_edge(ls).unwrap_or(pad_start),
-        end_edge(le).unwrap_or(pad_end),
-      )
+      (start_edge(ls).unwrap_or(pad_start), end_edge(le).unwrap_or(pad_end))
     }
     (@style.GridLine::Index(s), @style.GridLine::Auto) => {
       let ls = resolve_origin_zero_line(s, explicit_count) + neg_implicit
@@ -723,18 +740,16 @@ fn layout_absolute_items(
       box_sizing,
     )
 
-    let raw_w = resolve_dim_border_box(
-      style.width(),
-      Some(cb_w),
-      h_inset,
-      box_sizing,
-    )
-    let raw_h = resolve_dim_border_box(
-      style.height(),
-      Some(cb_h),
-      v_inset,
-      box_sizing,
-    )
+    let raw_w : Double? = match
+      resolve_dim_border_box(style.width(), Some(cb_w), h_inset, box_sizing) {
+      Some(w) => Some(clamp_min_max(w, min_w, max_w))
+      None => None
+    }
+    let raw_h : Double? = match
+      resolve_dim_border_box(style.height(), Some(cb_h), v_inset, box_sizing) {
+      Some(h) => Some(clamp_min_max(h, min_h, max_h))
+      None => None
+    }
     let (ar_w, ar_h) = apply_aspect_ratio(
       raw_w,
       raw_h,
@@ -748,7 +763,7 @@ fn layout_absolute_items(
       Some(w) => Some(clamp_min_max(w, min_w, max_w))
       None =>
         match (ins_l, ins_r) {
-          (Some(l), Some(r)) if style.aspect_ratio() is None => {
+          (Some(l), Some(r)) => {
             let stretched = non_negative(cb_w - l - r - ml - mr)
             Some(max_double(clamp_min_max(stretched, min_w, max_w), h_inset))
           }
@@ -759,7 +774,7 @@ fn layout_absolute_items(
       Some(h) => Some(clamp_min_max(h, min_h, max_h))
       None =>
         match (ins_t, ins_b) {
-          (Some(t), Some(b)) if style.aspect_ratio() is None => {
+          (Some(t), Some(b)) if style.aspect_ratio() is None || known_w is None => {
             let stretched = non_negative(cb_h - t - b - mt - mb)
             Some(max_double(clamp_min_max(stretched, min_h, max_h), v_inset))
           }
@@ -767,7 +782,7 @@ fn layout_absolute_items(
         }
     }
     if style.aspect_ratio() is Some(_) &&
-      ((known_w is Some(_)) != (known_h is Some(_))) {
+      (known_w is Some(_)) != (known_h is Some(_)) {
       let (dw, dh) = apply_aspect_ratio(
         known_w,
         known_h,

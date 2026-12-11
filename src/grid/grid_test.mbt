@@ -2,7 +2,7 @@
 fn assert_near(
   actual : Double,
   expected : Double,
-  eps? : Double = 1.0e-6,
+  eps~ : Double = 1.0e-6,
 ) -> Unit raise {
   let diff = if actual > expected {
     actual - expected
@@ -249,16 +249,14 @@ test "M-01 E2E: RowDense, order sorting, and Display::None live toggle" {
         @style.GridPlacement::new(column_start=@style.GridLine::span(2)),
       ),
   )
-  let small_a = tree.create_node(
-    style=@style.BoxStyle::default().with_order(2),
-  )
-  let small_b = tree.create_node(
-    style=@style.BoxStyle::default().with_order(3),
-  )
+  let small_a = tree.create_node(style=@style.BoxStyle::default().with_order(2))
+  let small_b = tree.create_node(style=@style.BoxStyle::default().with_order(3))
   let hidden = tree.create_node(
     style=@style.BoxStyle::default().with_display(@style.Display::None),
   )
-  assert_true(tree.set_children(root, [blocker, small_b, hidden, span2, small_a]))
+  assert_true(
+    tree.set_children(root, [blocker, small_b, hidden, span2, small_a]),
+  )
 
   ignore(
     tree.compute_incremental(
@@ -343,7 +341,7 @@ impl @tree.ChildSolver for ProbeThenGridSolver with fn compute_container(
 test "M-01 E2E: direct compute_grid_layout ComputeSize probe does not pollute PerformLayout committed state" {
   let rt = @delta.Runtime::new()
   let tree = @tree.LayoutTree::new(rt)
-  let wrapper : ProbeThenGridSolver = { probe_calls: Ref(0) }
+  let wrapper : ProbeThenGridSolver = { probe_calls: Ref(0), }
   let measurer = @text.VirtualTextMeasurer::new()
 
   let outer = tree.create_node(

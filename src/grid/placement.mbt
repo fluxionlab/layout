@@ -4,27 +4,31 @@
 /// Supports arbitrary negative and positive coordinates on both primary (`p`)
 /// and secondary (`s`) axes with O(1) lookup and amortized O(1) growth.
 priv struct OccupancyGrid {
-  mut p_min : Int
-  mut s_min : Int
-  mut p_len : Int
-  mut s_len : Int
+  mut p_min : Int32
+  mut s_min : Int32
+  mut p_len : Int32
+  mut s_len : Int32
   mut cells : Array[Bool]
 }
 
 ///|
 fn OccupancyGrid::new(
-  p_min : Int,
-  p_max : Int,
-  s_min : Int,
-  s_max : Int,
+  p_min : Int32,
+  p_max : Int32,
+  s_min : Int32,
+  s_max : Int32,
 ) -> OccupancyGrid {
   let p_len = max_int(0, p_max - p_min)
   let s_len = max_int(0, s_max - s_min)
-  { p_min, s_min, p_len, s_len, cells: Array::make(p_len * s_len, false) }
+  { p_min, s_min, p_len, s_len, cells: Array::make(p_len * s_len, false), }
 }
 
 ///|
-fn OccupancyGrid::is_occupied(self : OccupancyGrid, p : Int, s : Int) -> Bool {
+fn OccupancyGrid::is_occupied(
+  self : OccupancyGrid,
+  p : Int32,
+  s : Int32,
+) -> Bool {
   if p < self.p_min ||
     p >= self.p_min + self.p_len ||
     s < self.s_min ||
@@ -37,10 +41,10 @@ fn OccupancyGrid::is_occupied(self : OccupancyGrid, p : Int, s : Int) -> Bool {
 ///|
 fn OccupancyGrid::is_range_free(
   self : OccupancyGrid,
-  p_start : Int,
-  p_end : Int,
-  s_start : Int,
-  s_end : Int,
+  p_start : Int32,
+  p_end : Int32,
+  s_start : Int32,
+  s_end : Int32,
 ) -> Bool {
   for p = p_start; p < p_end; p = p + 1 {
     for s = s_start; s < s_end; s = s + 1 {
@@ -55,10 +59,10 @@ fn OccupancyGrid::is_range_free(
 ///|
 fn OccupancyGrid::ensure_bounds(
   self : OccupancyGrid,
-  p_start : Int,
-  p_end : Int,
-  s_start : Int,
-  s_end : Int,
+  p_start : Int32,
+  p_end : Int32,
+  s_start : Int32,
+  s_end : Int32,
 ) -> Unit {
   if self.p_len > 0 &&
     self.s_len > 0 &&
@@ -123,10 +127,10 @@ fn OccupancyGrid::ensure_bounds(
 ///|
 fn OccupancyGrid::mark_range(
   self : OccupancyGrid,
-  p_start : Int,
-  p_end : Int,
-  s_start : Int,
-  s_end : Int,
+  p_start : Int32,
+  p_end : Int32,
+  s_start : Int32,
+  s_end : Int32,
 ) -> Unit {
   if p_start >= p_end || s_start >= s_end {
     return
@@ -146,7 +150,7 @@ fn OccupancyGrid::mark_range(
 ///
 /// - Positive `k > 0` -> `k - 1`
 /// - Negative `k < 0` -> `explicit_count + 1 + k`
-fn resolve_origin_zero_line(k : Int32, explicit_count : Int) -> Int {
+fn resolve_origin_zero_line(k : Int32, explicit_count : Int32) -> Int32 {
   let ki = k.to_int()
   if ki > 0 {
     ki - 1
@@ -156,7 +160,7 @@ fn resolve_origin_zero_line(k : Int32, explicit_count : Int) -> Int {
 }
 
 ///|
-fn clamp_span_int(n : Int32) -> Int {
+fn clamp_span_int(n : Int32) -> Int32 {
   let ni = n.to_int()
   if ni < 1 {
     1
@@ -171,7 +175,7 @@ fn clamp_span_int(n : Int32) -> Int {
 fn resolve_axis_placement(
   raw_start : @style.GridLine,
   raw_end : @style.GridLine,
-  explicit_count : Int,
+  explicit_count : Int32,
 ) -> AxisPlacement {
   let start = match raw_start {
     @style.GridLine::Index(0) => @style.GridLine::auto()
@@ -226,8 +230,8 @@ fn resolve_axis_placement(
 fn build_normalized_tracks(
   explicit_tracks : Array[@style.GridTrackSize],
   auto_tracks : Array[@style.GridTrackSize],
-  neg_count : Int,
-  total_tracks : Int,
+  neg_count : Int32,
+  total_tracks : Int32,
 ) -> Array[GridTrack] {
   let explicit_len = explicit_tracks.length()
   let effective_auto : Array[@style.GridTrackSize] = if auto_tracks.is_empty() {
@@ -258,10 +262,10 @@ priv struct PendingItem {
   p_spec : AxisPlacement
   s_spec : AxisPlacement
   mut placed : Bool
-  mut p_start : Int
-  mut p_end : Int
-  mut s_start : Int
-  mut s_end : Int
+  mut p_start : Int32
+  mut p_end : Int32
+  mut s_start : Int32
+  mut s_end : Int32
 }
 
 ///|
@@ -299,13 +303,15 @@ fn place_raw_items(
   // Filter Display::None and separate Position::Absolute out-of-flow children.
   let in_flow_raw : Array[GridItem] = []
   let abs_items : Array[AbsGridItem] = []
-  for dom_index = 0; dom_index < raw_children.length(); dom_index = dom_index + 1 {
+  for dom_index = 0
+      dom_index < raw_children.length()
+      dom_index = dom_index + 1 {
     let (cid, cstyle) = raw_children[dom_index]
     if cstyle.display() == @style.Display::None {
       continue
     }
     if cstyle.position() == @style.Position::Absolute {
-      abs_items.push({ node_id: cid, style: cstyle })
+      abs_items.push({ node_id: cid, style: cstyle, })
       continue
     }
     in_flow_raw.push({
@@ -391,7 +397,7 @@ fn place_raw_items(
   }
 
   // Step 2: Position items locked to a definite primary axis track.
-  let step2_cursors : Map[Int, Int] = Map([])
+  let step2_cursors : Map[Int32, Int32] = Map([])
   for entry in pending {
     if entry.placed {
       continue
@@ -454,7 +460,7 @@ fn place_raw_items(
         continue
       }
       match (entry.p_spec, entry.s_spec) {
-        (AxisPlacement::Auto(p_span), AxisPlacement::Definite(ss, se)) => {
+        (AxisPlacement::Auto(p_span), AxisPlacement::Definite(ss, se)) =>
           if is_dense {
             let mut p = min_p
             while !occ.is_range_free(p, p + p_span, ss, se) {
@@ -485,7 +491,6 @@ fn place_raw_items(
             max_p = max_int(max_p, cursor_p + p_span)
             occ.mark_range(cursor_p, cursor_p + p_span, ss, se)
           }
-        }
         (AxisPlacement::Auto(p_span), AxisPlacement::Auto(s_span)) => {
           if is_dense {
             cursor_p = min_p

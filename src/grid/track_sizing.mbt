@@ -39,6 +39,50 @@ fn has_percent_tracks(tracks : Array[GridTrack]) -> Bool {
 }
 
 ///|
+fn has_flex_tracks(tracks : Array[GridTrack]) -> Bool {
+  for t in tracks {
+    if track_flex_factor(t.max_fn) is Some(_) {
+      return true
+    }
+  }
+  false
+}
+
+///|
+fn has_growable_tracks(tracks : Array[GridTrack]) -> Bool {
+  for t in tracks {
+    match t.growth_limit {
+      Some(lim) if lim > t.base_size + 1.0e-9 => return true
+      _ => ()
+    }
+    if !(t.min_fn is @style.GridMinTrack::Px(_)) ||
+      !(t.max_fn is @style.GridMaxTrack::Px(_)) {
+      match (t.min_fn, t.max_fn) {
+        (@style.GridMinTrack::Px(a), @style.GridMaxTrack::Px(b)) if b <= a => ()
+        (@style.GridMinTrack::MinContent, @style.GridMaxTrack::MinContent)
+        | (@style.GridMinTrack::MaxContent, @style.GridMaxTrack::MaxContent) =>
+          ()
+        _ => return true
+      }
+    }
+  }
+  false
+}
+
+///|
+fn has_stretchable_auto_tracks(
+  tracks : Array[GridTrack],
+  has_inner : Bool,
+) -> Bool {
+  for t in tracks {
+    if track_has_auto_max(t.max_fn, has_inner) {
+      return true
+    }
+  }
+  false
+}
+
+///|
 fn is_percent_lp(lp : @style.LengthPercentage) -> Bool {
   match lp {
     @style.LengthPercentage::Percent(_) => true
@@ -65,6 +109,14 @@ fn track_has_intrinsic_min(
     | @style.GridMinTrack::MaxContent => true
     @style.GridMinTrack::Percent(_) => !has_inner
     @style.GridMinTrack::Px(_) => false
+  }
+}
+
+///|
+fn track_has_min_or_max_content_min(min_fn : @style.GridMinTrack) -> Bool {
+  match min_fn {
+    @style.GridMinTrack::MinContent | @style.GridMinTrack::MaxContent => true
+    _ => false
   }
 }
 
@@ -174,6 +226,8 @@ priv struct ItemContributions {
   min_contrib : Double
   min_content_contrib : Double
   max_content_contrib : Double
+  /// Outer margin-top + first_baseline for row-axis Baseline-aligned items.
+  baseline_ascent : Double?
 }
 
 ///|
@@ -185,14 +239,17 @@ fn measure_item_contributions(
   is_col : Bool,
   inner_w : Double?,
   inner_h : Double?,
+  need_min : Bool,
+  need_max : Bool,
+  container_align_items : @style.AlignItems,
 ) -> ItemContributions {
   let style = item.style
   let margin = style.margin()
   let pct_w = if is_col { inner_w } else { Some(item.col_area_w) }
   let (ml, _) = resolve_margin_side(margin.left, pct_w)
   let (mr, _) = resolve_margin_side(margin.right, pct_w)
-  let (mt, _) = resolve_margin_side(margin.top, pct_w)
-  let (mb, _) = resolve_margin_side(margin.bottom, pct_w)
+  let (mt, mt_auto) = resolve_margin_side(margin.top, pct_w)
+  let (mb, mb_auto) = resolve_margin_side(margin.bottom, pct_w)
   let h_margin = ml + mr
   let v_margin = mt + mb
 
@@ -205,8 +262,8 @@ fn measure_item_contributions(
 
   if is_col {
     // Only non-percentage dimensions are definite during intrinsic column sizing
-    // unless container inner size is not needed (percent resolves relative to area,
-    // which is unknown during column track sizing).
+    // because percentage item sizes resolve relative to the grid area, which is
+    // unknown during column track sizing.
     let min_w = resolve_dim_border_box(
       style.min_width(),
       None,
@@ -219,18 +276,28 @@ fn measure_item_contributions(
       h_inset,
       box_sizing,
     )
-    let explicit_w = resolve_dim_border_box(
-      style.width(),
-      None,
-      h_inset,
-      box_sizing,
-    )
-    let explicit_h = resolve_dim_border_box(
-      style.height(),
+    let min_h = resolve_dim_border_box(
+      style.min_height(),
       inner_h,
       v_inset,
       box_sizing,
     )
+    let max_h = resolve_dim_border_box(
+      style.max_height(),
+      inner_h,
+      v_inset,
+      box_sizing,
+    )
+    let explicit_w : Double? = match
+      resolve_dim_border_box(style.width(), None, h_inset, box_sizing) {
+      Some(w) => Some(clamp_min_max(w, min_w, max_w))
+      None => None
+    }
+    let explicit_h : Double? = match
+      resolve_dim_border_box(style.height(), inner_h, v_inset, box_sizing) {
+      Some(h) => Some(clamp_min_max(h, min_h, max_h))
+      None => None
+    }
     let (ar_w, _) = apply_aspect_ratio(
       explicit_w,
       explicit_h,
@@ -247,42 +314,47 @@ fn measure_item_contributions(
     let (mc_w, xc_w) = match resolved_w {
       Some(w) => (w, w)
       None => {
-        let min_out = ctx.compute_child(
-          item.node_id,
-          @tree.LayoutInput::new(
-            run_mode=@tree.RunMode::ComputeSize,
-            sizing_mode=@tree.SizingMode::InherentSize,
-            known_width=None,
-            known_height=explicit_h,
-            parent_width=None,
-            parent_height=inner_h,
-            available_width=@style.AvailableSpace::min_content(),
-            available_height=match inner_h {
-              Some(h) => @style.AvailableSpace::definite(h)
-              None => @style.AvailableSpace::max_content()
-            },
-          ),
-        )
-        let max_out = ctx.compute_child(
-          item.node_id,
-          @tree.LayoutInput::new(
-            run_mode=@tree.RunMode::ComputeSize,
-            sizing_mode=@tree.SizingMode::InherentSize,
-            known_width=None,
-            known_height=explicit_h,
-            parent_width=None,
-            parent_height=inner_h,
-            available_width=@style.AvailableSpace::max_content(),
-            available_height=match inner_h {
-              Some(h) => @style.AvailableSpace::definite(h)
-              None => @style.AvailableSpace::max_content()
-            },
-          ),
-        )
-        (
-          clamp_min_max(min_out.size().width(), min_w, max_w),
-          clamp_min_max(max_out.size().width(), min_w, max_w),
-        )
+        let avail_h = match inner_h {
+          Some(h) => @style.AvailableSpace::definite(h)
+          None => @style.AvailableSpace::max_content()
+        }
+        let mc = if need_min {
+          let min_out = ctx.compute_child(
+            item.node_id,
+            @tree.LayoutInput::new(
+              run_mode=@tree.RunMode::ComputeSize,
+              sizing_mode=@tree.SizingMode::InherentSize,
+              known_width=None,
+              known_height=explicit_h,
+              parent_width=None,
+              parent_height=inner_h,
+              available_width=@style.AvailableSpace::min_content(),
+              available_height=avail_h,
+            ),
+          )
+          clamp_min_max(min_out.size().width(), min_w, max_w)
+        } else {
+          0.0
+        }
+        let xc = if need_max {
+          let max_out = ctx.compute_child(
+            item.node_id,
+            @tree.LayoutInput::new(
+              run_mode=@tree.RunMode::ComputeSize,
+              sizing_mode=@tree.SizingMode::InherentSize,
+              known_width=None,
+              known_height=explicit_h,
+              parent_width=None,
+              parent_height=inner_h,
+              available_width=@style.AvailableSpace::max_content(),
+              available_height=avail_h,
+            ),
+          )
+          clamp_min_max(max_out.size().width(), min_w, max_w)
+        } else {
+          mc
+        }
+        (mc, xc)
       }
     }
 
@@ -302,6 +374,7 @@ fn measure_item_contributions(
       min_contrib: non_negative(eff_min + h_margin),
       min_content_contrib: non_negative(mc_w + h_margin),
       max_content_contrib: non_negative(xc_w + h_margin),
+      baseline_ascent: None,
     }
   } else {
     // Row axis: column area width and target width are already known!
@@ -318,12 +391,11 @@ fn measure_item_contributions(
       v_inset,
       box_sizing,
     )
-    let explicit_h = resolve_dim_border_box(
-      style.height(),
-      None,
-      v_inset,
-      box_sizing,
-    )
+    let explicit_h : Double? = match
+      resolve_dim_border_box(style.height(), None, v_inset, box_sizing) {
+      Some(h) => Some(clamp_min_max(h, min_h, max_h))
+      None => None
+    }
     let (_, ar_h) = apply_aspect_ratio(
       item.col_target_w,
       explicit_h,
@@ -342,8 +414,32 @@ fn measure_item_contributions(
       None => @style.AvailableSpace::definite(non_negative(area_w - h_margin))
     }
 
-    let measured_h = match resolved_h {
-      Some(h) => h
+    let align = style.align_self().resolve(container_align_items)
+    let is_baseline_item = align == @style.AlignItems::Baseline &&
+      !mt_auto &&
+      !mb_auto
+
+    let (measured_h, child_baseline) : (Double, Double?) = match resolved_h {
+      Some(h) =>
+        if is_baseline_item &&
+          (ctx.is_text_node(item.node_id) || ctx.child_count(item.node_id) > 0) {
+          let out = ctx.compute_child(
+            item.node_id,
+            @tree.LayoutInput::new(
+              run_mode=@tree.RunMode::ComputeSize,
+              sizing_mode=@tree.SizingMode::InherentSize,
+              known_width=item.col_target_w,
+              known_height=Some(h),
+              parent_width=Some(area_w),
+              parent_height=None,
+              available_width=avail_w_for_child,
+              available_height=@style.AvailableSpace::definite(h),
+            ),
+          )
+          (h, out.first_baseline())
+        } else {
+          (h, None)
+        }
       None => {
         // Use AvailableSpace::MaxContent on height so MeasureCache entries
         // are reused during PerformLayout (D-04).
@@ -360,8 +456,15 @@ fn measure_item_contributions(
             available_height=@style.AvailableSpace::max_content(),
           ),
         )
-        clamp_min_max(out.size().height(), min_h, max_h)
+        (clamp_min_max(out.size().height(), min_h, max_h), out.first_baseline())
       }
+    }
+
+    let baseline_ascent : Double? = if is_baseline_item {
+      let b = child_baseline.unwrap_or(measured_h)
+      Some(mt + b)
+    } else {
+      None
     }
 
     let overflow_y = style.overflow().y
@@ -375,6 +478,7 @@ fn measure_item_contributions(
       min_contrib: non_negative(eff_min + v_margin),
       min_content_contrib: non_negative(measured_h + v_margin),
       max_content_contrib: non_negative(measured_h + v_margin),
+      baseline_ascent,
     }
   }
 }
@@ -386,10 +490,10 @@ fn measure_item_contributions(
 /// tracks are allowed).
 fn distribute_extra_space_to_tracks(
   tracks : Array[GridTrack],
-  affected : Array[Int],
+  affected : Array[Int32],
   extra_space : Double,
   for_base_size : Bool,
-  beyond_limit_indices : Array[Int],
+  beyond_limit_indices : Array[Int32],
 ) -> Unit {
   if extra_space <= 0.0 || affected.is_empty() {
     return
@@ -445,15 +549,15 @@ fn distribute_extra_space_to_tracks(
     for ti in beyond_limit_indices {
       let tr = tracks[ti]
       // Combine with any incurred amount from phase 1 if `ti` was in `affected`.
-      let mut prev = 0.0
+      let mut found = false
       for k = 0; k < n; k = k + 1 {
         if affected[k] == ti {
-          prev = item_incurred[k]
-          item_incurred[k] = prev + share
+          item_incurred[k] = item_incurred[k] + share
+          found = true
           break
         }
       }
-      if prev == 0.0 {
+      if !found {
         tr.planned_increase = max_double(tr.planned_increase, share)
       }
     }
@@ -463,6 +567,42 @@ fn distribute_extra_space_to_tracks(
     let ti = affected[k]
     let tr = tracks[ti]
     tr.planned_increase = max_double(tr.planned_increase, item_incurred[k])
+  }
+}
+
+///|
+/// Distributes `extra_space` across flexible tracks in proportion to their
+/// `fr` factors per W3C CSS Grid §11.5 Step 4 (falling back to equal split
+/// when all spanned flexible tracks have `0fr`).
+fn distribute_extra_space_to_flex_tracks(
+  tracks : Array[GridTrack],
+  affected : Array[Int32],
+  extra_space : Double,
+) -> Unit {
+  if extra_space <= 0.0 || affected.is_empty() {
+    return
+  }
+  let mut sum_fr = 0.0
+  for ti in affected {
+    sum_fr = sum_fr + track_flex_factor(tracks[ti].max_fn).unwrap_or(0.0)
+  }
+  if sum_fr > 0.0 {
+    for ti in affected {
+      let f = track_flex_factor(tracks[ti].max_fn).unwrap_or(0.0)
+      let share = extra_space * (f / sum_fr)
+      tracks[ti].planned_increase = max_double(
+        tracks[ti].planned_increase,
+        share,
+      )
+    }
+  } else {
+    let share = extra_space / affected.length().to_double()
+    for ti in affected {
+      tracks[ti].planned_increase = max_double(
+        tracks[ti].planned_increase,
+        share,
+      )
+    }
   }
 }
 
@@ -500,7 +640,11 @@ fn clamp_growth_limits_to_base(tracks : Array[GridTrack]) -> Unit {
 }
 
 ///|
-fn span_crosses_flex(tracks : Array[GridTrack], start : Int, end : Int) -> Bool {
+fn span_crosses_flex(
+  tracks : Array[GridTrack],
+  start : Int32,
+  end : Int32,
+) -> Bool {
   for i = start; i < end; i = i + 1 {
     if track_flex_factor(tracks[i].max_fn) is Some(_) {
       return true
@@ -512,8 +656,8 @@ fn span_crosses_flex(tracks : Array[GridTrack], start : Int, end : Int) -> Bool 
 ///|
 fn spanned_base_sum(
   tracks : Array[GridTrack],
-  start : Int,
-  end : Int,
+  start : Int32,
+  end : Int32,
   gap : Double,
 ) -> Double {
   let mut sum = 0.0
@@ -529,8 +673,8 @@ fn spanned_base_sum(
 ///|
 fn spanned_growth_sum(
   tracks : Array[GridTrack],
-  start : Int,
-  end : Int,
+  start : Int32,
+  end : Int32,
   gap : Double,
 ) -> Double {
   let mut sum = 0.0
@@ -547,25 +691,35 @@ fn spanned_growth_sum(
   sum
 }
 
-fn item_needs_axis_contrib(
+///|
+/// Determines whether an item spanning `[start, end)` needs `(min, max)`
+/// intrinsic measurements on this axis, avoiding unnecessary `MeasureCache`
+/// probes (e.g., skipping `MaxContent` probe on `Definite` `1fr` columns).
+fn item_axis_measure_needs(
   tracks : Array[GridTrack],
-  start : Int,
-  end : Int,
+  start : Int32,
+  end : Int32,
   has_inner : Bool,
   avail : @style.AvailableSpace,
-) -> Bool {
+) -> (Bool, Bool) {
   let is_max_content = avail is @style.AvailableSpace::MaxContent
   let hi = min_int(end, tracks.length())
   let lo = max_int(start, 0)
+  let mut need_min = false
+  let mut need_max = false
   for ti = lo; ti < hi; ti = ti + 1 {
     let tr = tracks[ti]
     if track_has_intrinsic_min(tr.min_fn, has_inner) ||
-      track_has_intrinsic_max(tr.max_fn, has_inner) ||
+      tr.max_fn is @style.GridMaxTrack::MinContent {
+      need_min = true
+    }
+    if track_has_max_content_min(tr.min_fn) ||
+      track_has_max_content_max(tr.max_fn, has_inner) ||
       (is_max_content && track_flex_factor(tr.max_fn) is Some(_)) {
-      return true
+      need_max = true
     }
   }
-  false
+  (need_min, need_max)
 }
 
 ///|
@@ -579,8 +733,29 @@ fn resolve_intrinsic_track_sizes(
   inner_w : Double?,
   inner_h : Double?,
   avail : @style.AvailableSpace,
+  container_align_items : @style.AlignItems,
 ) -> Array[ItemContributions] {
   let has_inner = if is_col { inner_w is Some(_) } else { inner_h is Some(_) }
+  let row_needs_baseline_group = if !is_col {
+    let flags = Array::make(tracks.length(), false)
+    for item in items {
+      let (nmin, nmax) = item_axis_measure_needs(
+        tracks,
+        item.row_start,
+        item.row_end,
+        has_inner,
+        avail,
+      )
+      if (nmin || nmax) &&
+        item.row_start >= 0 &&
+        item.row_start < flags.length() {
+        flags[item.row_start] = true
+      }
+    }
+    flags
+  } else {
+    []
+  }
   let contribs : Array[ItemContributions] = Array(capacity=items.length())
   let mut max_span = 1
   for item in items {
@@ -593,16 +768,64 @@ fn resolve_intrinsic_track_sizes(
     if span > max_span {
       max_span = span
     }
-    if item_needs_axis_contrib(tracks, s, e, has_inner, avail) {
+    let (need_min, need_max) = item_axis_measure_needs(
+      tracks, s, e, has_inner, avail,
+    )
+    let force_row_baseline = !is_col &&
+      s >= 0 &&
+      s < row_needs_baseline_group.length() &&
+      row_needs_baseline_group[s] &&
+      item.style.align_self().resolve(container_align_items) ==
+      @style.AlignItems::Baseline
+    if need_min || need_max || force_row_baseline {
       contribs.push(
-        measure_item_contributions(ctx, item, is_col, inner_w, inner_h),
+        measure_item_contributions(
+          ctx, item, is_col, inner_w, inner_h, need_min, need_max, container_align_items,
+        ),
       )
     } else {
       contribs.push({
         min_contrib: 0.0,
         min_content_contrib: 0.0,
         max_content_contrib: 0.0,
+        baseline_ascent: None,
       })
+    }
+  }
+
+  // Row-axis Baseline shim aggregation (D-05): add (row_max_ascent[r] - ascent_i)
+  // to each baseline-aligned item's height contributions so the row track
+  // accommodates `row_max_ascent[r] + row_max_descent[r]` without overflow.
+  if !is_col && !tracks.is_empty() {
+    let row_max_ascent = Array::make(tracks.length(), 0.0)
+    let row_has_baseline = Array::make(tracks.length(), false)
+    for idx = 0; idx < items.length(); idx = idx + 1 {
+      let r = items[idx].row_start
+      if r >= 0 && r < tracks.length() {
+        if contribs[idx].baseline_ascent is Some(ascent) {
+          if !row_has_baseline[r] || ascent > row_max_ascent[r] {
+            row_max_ascent[r] = ascent
+            row_has_baseline[r] = true
+          }
+        }
+      }
+    }
+    for idx = 0; idx < items.length(); idx = idx + 1 {
+      let r = items[idx].row_start
+      if r >= 0 && r < tracks.length() && row_has_baseline[r] {
+        if contribs[idx].baseline_ascent is Some(ascent) {
+          let shim = non_negative(row_max_ascent[r] - ascent)
+          if shim > 0.0 {
+            let c = contribs[idx]
+            contribs[idx] = {
+              min_contrib: c.min_contrib + shim,
+              min_content_contrib: c.min_content_contrib + shim,
+              max_content_contrib: c.max_content_contrib + shim,
+              baseline_ascent: c.baseline_ascent,
+            }
+          }
+        }
+      }
     }
   }
 
@@ -651,8 +874,8 @@ fn resolve_intrinsic_track_sizes(
       if e - s != span || span_crosses_flex(tracks, s, e) {
         continue
       }
-      let affected : Array[Int] = []
-      let beyond : Array[Int] = []
+      let affected : Array[Int32] = []
+      let beyond : Array[Int32] = []
       for ti = s; ti < e; ti = ti + 1 {
         if track_has_intrinsic_min(tracks[ti].min_fn, has_inner) {
           affected.push(ti)
@@ -670,7 +893,52 @@ fn resolve_intrinsic_track_sizes(
           affected,
           extra,
           true,
-          if beyond.is_empty() { affected } else { beyond },
+          if beyond.is_empty() {
+            affected
+          } else {
+            beyond
+          },
+        )
+      }
+    }
+    apply_planned_to_base(tracks)
+
+    // 2a-ii. Min-content contributions -> min-content/max-content min tracks base_size
+    for idx = 0; idx < items.length(); idx = idx + 1 {
+      let item = items[idx]
+      let (s, e) = if is_col {
+        (item.col_start, item.col_end)
+      } else {
+        (item.row_start, item.row_end)
+      }
+      if e - s != span || span_crosses_flex(tracks, s, e) {
+        continue
+      }
+      let affected : Array[Int32] = []
+      let beyond : Array[Int32] = []
+      for ti = s; ti < e; ti = ti + 1 {
+        if track_has_min_or_max_content_min(tracks[ti].min_fn) {
+          affected.push(ti)
+          if track_has_intrinsic_max(tracks[ti].max_fn, has_inner) {
+            beyond.push(ti)
+          }
+        }
+      }
+      if !affected.is_empty() {
+        let extra = non_negative(
+          contribs[idx].min_content_contrib -
+          spanned_base_sum(tracks, s, e, gap),
+        )
+        distribute_extra_space_to_tracks(
+          tracks,
+          affected,
+          extra,
+          true,
+          if beyond.is_empty() {
+            affected
+          } else {
+            beyond
+          },
         )
       }
     }
@@ -687,10 +955,14 @@ fn resolve_intrinsic_track_sizes(
       if e - s != span || span_crosses_flex(tracks, s, e) {
         continue
       }
-      let affected : Array[Int] = []
+      let affected : Array[Int32] = []
+      let beyond : Array[Int32] = []
       for ti = s; ti < e; ti = ti + 1 {
         if track_has_max_content_min(tracks[ti].min_fn) {
           affected.push(ti)
+          if track_has_max_content_max(tracks[ti].max_fn, has_inner) {
+            beyond.push(ti)
+          }
         }
       }
       if !affected.is_empty() {
@@ -699,7 +971,15 @@ fn resolve_intrinsic_track_sizes(
           spanned_base_sum(tracks, s, e, gap),
         )
         distribute_extra_space_to_tracks(
-          tracks, affected, extra, true, affected,
+          tracks,
+          affected,
+          extra,
+          true,
+          if beyond.is_empty() {
+            affected
+          } else {
+            beyond
+          },
         )
       }
     }
@@ -717,7 +997,7 @@ fn resolve_intrinsic_track_sizes(
       if e - s != span || span_crosses_flex(tracks, s, e) {
         continue
       }
-      let affected : Array[Int] = []
+      let affected : Array[Int32] = []
       for ti = s; ti < e; ti = ti + 1 {
         if track_has_intrinsic_max(tracks[ti].max_fn, has_inner) {
           affected.push(ti)
@@ -746,7 +1026,7 @@ fn resolve_intrinsic_track_sizes(
       if e - s != span || span_crosses_flex(tracks, s, e) {
         continue
       }
-      let affected : Array[Int] = []
+      let affected : Array[Int32] = []
       for ti = s; ti < e; ti = ti + 1 {
         if track_has_max_content_max(tracks[ti].max_fn, has_inner) {
           affected.push(ti)
@@ -765,7 +1045,9 @@ fn resolve_intrinsic_track_sizes(
     apply_planned_to_growth(tracks)
   }
 
-  // 3. Items spanning flexible tracks: contribute minimum size to intrinsic min tracks
+  // 3. W3C §11.5 Step 4: Items spanning flexible tracks distribute space ONLY
+  // to spanned flexible tracks in proportion to their flex factors.
+  // 3a. Minimum contributions -> intrinsic min flexible tracks
   for idx = 0; idx < items.length(); idx = idx + 1 {
     let item = items[idx]
     let (s, e) = if is_col {
@@ -776,10 +1058,10 @@ fn resolve_intrinsic_track_sizes(
     if e - s < 2 || !span_crosses_flex(tracks, s, e) {
       continue
     }
-    let affected : Array[Int] = []
+    let affected : Array[Int32] = []
     for ti = s; ti < e; ti = ti + 1 {
       if track_has_intrinsic_min(tracks[ti].min_fn, has_inner) &&
-        track_flex_factor(tracks[ti].max_fn) is None {
+        track_flex_factor(tracks[ti].max_fn) is Some(_) {
         affected.push(ti)
       }
     }
@@ -787,7 +1069,61 @@ fn resolve_intrinsic_track_sizes(
       let extra = non_negative(
         contribs[idx].min_contrib - spanned_base_sum(tracks, s, e, gap),
       )
-      distribute_extra_space_to_tracks(tracks, affected, extra, true, affected)
+      distribute_extra_space_to_flex_tracks(tracks, affected, extra)
+    }
+  }
+  apply_planned_to_base(tracks)
+
+  // 3b. Min-content contributions -> min-content/max-content min flexible tracks
+  for idx = 0; idx < items.length(); idx = idx + 1 {
+    let item = items[idx]
+    let (s, e) = if is_col {
+      (item.col_start, item.col_end)
+    } else {
+      (item.row_start, item.row_end)
+    }
+    if e - s < 2 || !span_crosses_flex(tracks, s, e) {
+      continue
+    }
+    let affected : Array[Int32] = []
+    for ti = s; ti < e; ti = ti + 1 {
+      if track_has_min_or_max_content_min(tracks[ti].min_fn) &&
+        track_flex_factor(tracks[ti].max_fn) is Some(_) {
+        affected.push(ti)
+      }
+    }
+    if !affected.is_empty() {
+      let extra = non_negative(
+        contribs[idx].min_content_contrib - spanned_base_sum(tracks, s, e, gap),
+      )
+      distribute_extra_space_to_flex_tracks(tracks, affected, extra)
+    }
+  }
+  apply_planned_to_base(tracks)
+
+  // 3c. Max-content contributions -> max-content min flexible tracks
+  for idx = 0; idx < items.length(); idx = idx + 1 {
+    let item = items[idx]
+    let (s, e) = if is_col {
+      (item.col_start, item.col_end)
+    } else {
+      (item.row_start, item.row_end)
+    }
+    if e - s < 2 || !span_crosses_flex(tracks, s, e) {
+      continue
+    }
+    let affected : Array[Int32] = []
+    for ti = s; ti < e; ti = ti + 1 {
+      if track_has_max_content_min(tracks[ti].min_fn) &&
+        track_flex_factor(tracks[ti].max_fn) is Some(_) {
+        affected.push(ti)
+      }
+    }
+    if !affected.is_empty() {
+      let extra = non_negative(
+        contribs[idx].max_content_contrib - spanned_base_sum(tracks, s, e, gap),
+      )
+      distribute_extra_space_to_flex_tracks(tracks, affected, extra)
     }
   }
   apply_planned_to_base(tracks)
@@ -828,7 +1164,7 @@ fn maximize_tracks(
   if free <= 1.0e-9 {
     return
   }
-  let growable : Array[Int] = []
+  let growable : Array[Int32] = []
   for i = 0; i < tracks.length(); i = i + 1 {
     match tracks[i].growth_limit {
       Some(lim) if lim > tracks[i].base_size + 1.0e-9 => growable.push(i)
@@ -886,7 +1222,7 @@ fn expand_flexible_tracks(
   if n == 0 {
     return
   }
-  let flex_indices : Array[Int] = []
+  let flex_indices : Array[Int32] = []
   for i = 0; i < n; i = i + 1 {
     if track_flex_factor(tracks[i].max_fn) is Some(_) {
       flex_indices.push(i)
@@ -915,7 +1251,8 @@ fn expand_flexible_tracks(
         let mut sum_fr = 0.0
         for fi in flex_indices {
           if !tracks[fi].frozen {
-            sum_fr = sum_fr + track_flex_factor(tracks[fi].max_fn).unwrap_or(0.0)
+            sum_fr = sum_fr +
+              track_flex_factor(tracks[fi].max_fn).unwrap_or(0.0)
           }
         }
         if sum_fr <= 0.0 {
@@ -949,10 +1286,13 @@ fn expand_flexible_tracks(
     }
     @style.AvailableSpace::MaxContent => {
       // W3C §11.7.1 indefinite container: back-derive flex fraction from
-      // track base sizes and spanning items without micro-fr blowup.
+      // positive-fr track base sizes and spanning items without micro-fr blowup.
       let mut flex_fraction = 0.0
       for fi in flex_indices {
         let f = track_flex_factor(tracks[fi].max_fn).unwrap_or(0.0)
+        if f <= 0.0 {
+          continue
+        }
         let cand = if f > 1.0 {
           tracks[fi].base_size / f
         } else {
@@ -978,51 +1318,54 @@ fn expand_flexible_tracks(
         }
         for ti = s; ti < e; ti = ti + 1 {
           match track_flex_factor(tracks[ti].max_fn) {
-            Some(f) => sum_fr = sum_fr + f
-            None => non_flex_sum = non_flex_sum + tracks[ti].base_size
+            Some(f) if f > 0.0 => sum_fr = sum_fr + f
+            _ => non_flex_sum = non_flex_sum + tracks[ti].base_size
           }
         }
-        let needed = non_negative(
-          contribs[idx].max_content_contrib - non_flex_sum,
-        )
-        let denom = if sum_fr < 1.0 { 1.0 } else { sum_fr }
-        if denom > 0.0 {
+        if sum_fr > 0.0 {
+          let needed = non_negative(
+            contribs[idx].max_content_contrib - non_flex_sum,
+          )
+          let denom = if sum_fr < 1.0 { 1.0 } else { sum_fr }
           flex_fraction = max_double(flex_fraction, needed / denom)
         }
       }
       for fi in flex_indices {
         let f = track_flex_factor(tracks[fi].max_fn).unwrap_or(0.0)
-        tracks[fi].base_size = max_double(
-          tracks[fi].base_size,
-          flex_fraction * f,
-        )
+        if f > 0.0 {
+          tracks[fi].base_size = max_double(
+            tracks[fi].base_size,
+            flex_fraction * f,
+          )
+        }
       }
     }
   }
 }
 
 ///|
-/// W3C CSS Grid §11.8: Stretch `Auto` tracks when axis distribution is `Stretch`.
+/// W3C CSS Grid §11.8: Stretch `Auto` tracks when axis distribution is `Stretch`
+/// and a definite container target inner size (definite size or `min_*` floor)
+/// exists.
 fn stretch_auto_tracks(
   tracks : Array[GridTrack],
   gap : Double,
-  avail : @style.AvailableSpace,
+  stretch_target : Double?,
   has_inner : Bool,
   allow_stretch : Bool,
 ) -> Unit {
   if !allow_stretch {
     return
   }
-  let avail_px = match avail {
-    @style.AvailableSpace::Definite(v) => v
-    @style.AvailableSpace::MinContent | @style.AvailableSpace::MaxContent =>
-      return
+  let target_px = match stretch_target {
+    Some(v) => v
+    None => return
   }
-  let free = avail_px - total_tracks_size(tracks, gap)
+  let free = target_px - total_tracks_size(tracks, gap)
   if free <= 1.0e-9 {
     return
   }
-  let auto_indices : Array[Int] = []
+  let auto_indices : Array[Int32] = []
   for i = 0; i < tracks.length(); i = i + 1 {
     if track_has_auto_max(tracks[i].max_fn, has_inner) {
       auto_indices.push(i)
@@ -1049,6 +1392,8 @@ fn size_axis_tracks(
   inner_h : Double?,
   avail : @style.AvailableSpace,
   allow_stretch : Bool,
+  stretch_target : Double?,
+  container_align_items : @style.AlignItems,
 ) -> Unit {
   if tracks.is_empty() {
     return
@@ -1057,9 +1402,9 @@ fn size_axis_tracks(
   let has_inner = inner_size is Some(_)
   initialize_tracks(tracks, inner_size)
   let contribs = resolve_intrinsic_track_sizes(
-    ctx, tracks, items, is_col, gap, inner_w, inner_h, avail,
+    ctx, tracks, items, is_col, gap, inner_w, inner_h, avail, container_align_items,
   )
   maximize_tracks(tracks, gap, avail)
   expand_flexible_tracks(tracks, gap, avail, items, contribs, is_col)
-  stretch_auto_tracks(tracks, gap, avail, has_inner, allow_stretch)
+  stretch_auto_tracks(tracks, gap, stretch_target, has_inner, allow_stretch)
 }

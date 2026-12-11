@@ -22,7 +22,7 @@ fn assert_no_overlaps(placed : PlacedGrid) -> Unit raise {
 }
 
 ///|
-fn item_rect_tuple(item : GridItem) -> (Int, Int, Int, Int) {
+fn item_rect_tuple(item : GridItem) -> (Int32, Int32, Int32, Int32) {
   (item.row_start, item.row_end, item.col_start, item.col_end)
 }
 
@@ -138,19 +138,11 @@ test "W3C §8.3 Origin-Zero line resolution and all 9 GridLine pair cases" {
 
   // 6, 7, 8, 9. Auto & Span combinations
   assert_true(
-    resolve_axis_placement(
-      @style.GridLine::span(3),
-      @style.GridLine::auto(),
-      2,
-    )
+    resolve_axis_placement(@style.GridLine::span(3), @style.GridLine::auto(), 2)
     is AxisPlacement::Auto(3),
   )
   assert_true(
-    resolve_axis_placement(
-      @style.GridLine::auto(),
-      @style.GridLine::span(4),
-      2,
-    )
+    resolve_axis_placement(@style.GridLine::auto(), @style.GridLine::span(4), 2)
     is AxisPlacement::Auto(4),
   )
   // Dual span: ignore end span per W3C §8.3
@@ -163,11 +155,7 @@ test "W3C §8.3 Origin-Zero line resolution and all 9 GridLine pair cases" {
     is AxisPlacement::Auto(2),
   )
   assert_true(
-    resolve_axis_placement(
-      @style.GridLine::auto(),
-      @style.GridLine::auto(),
-      2,
-    )
+    resolve_axis_placement(@style.GridLine::auto(), @style.GridLine::auto(), 2)
     is AxisPlacement::Auto(1),
   )
 }
