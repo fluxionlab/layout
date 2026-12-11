@@ -1,13 +1,278 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "fluxionlab/layout"
 
+import {
+  "fluxionlab/delta/core",
+  "fluxionlab/delta/list",
+  "fluxionlab/layout/flex",
+  "fluxionlab/layout/geom",
+  "fluxionlab/layout/grid",
+  "fluxionlab/layout/style",
+  "fluxionlab/layout/text",
+  "fluxionlab/layout/tree",
+  "fluxionlab/layout/wire",
+}
+
 // Values
+pub fn auto_dim() -> @style.Dimension
+
+pub fn block_style() -> @style.BoxStyle
+
+pub fn checked_frame_byte_length(Int32, Int32) -> Int32 raise @wire.WireError
+
+pub fn compute_block_layout(@tree.LayoutContext, @geom.LayoutNodeId, @tree.LayoutInput) -> @tree.LayoutOutput
+
+pub fn compute_flex_layout(@tree.LayoutContext, @geom.LayoutNodeId, @tree.LayoutInput) -> @tree.LayoutOutput
+
+pub fn compute_grid_layout(@tree.LayoutContext, @geom.LayoutNodeId, @tree.LayoutInput) -> @tree.LayoutOutput
+
+pub fn decode_header(Bytes) -> @wire.WireHeader raise @wire.WireError
+
+pub fn decode_header_array_view(ArrayView[Byte]) -> @wire.WireHeader raise @wire.WireError
+
+pub fn decode_header_view(BytesView) -> @wire.WireHeader raise @wire.WireError
+
+pub fn decode_patches(Bytes) -> Array[@geom.LayoutPatch] raise @wire.WireError
+
+pub fn decode_patches_array_view(ArrayView[Byte]) -> Array[@geom.LayoutPatch] raise @wire.WireError
+
+pub fn decode_patches_view(BytesView) -> Array[@geom.LayoutPatch] raise @wire.WireError
+
+pub fn dim_edges_uniform(@style.Dimension) -> @style.DimensionEdges
+
+pub fn dim_edges_xy(@style.Dimension, @style.Dimension) -> @style.DimensionEdges
+
+pub fn edges_uniform(Double) -> @style.LengthPercentageEdges
+
+pub fn edges_xy(Double, Double) -> @style.LengthPercentageEdges
+
+pub fn encode_patches(Array[@geom.LayoutPatch]) -> Bytes
+
+pub fn flex_column() -> @style.BoxStyle
+
+pub fn flex_row() -> @style.BoxStyle
+
+pub fn fr(Double) -> @style.GridTrackSize
+
+pub fn grid_style(columns? : Array[@style.GridTrackSize], rows? : Array[@style.GridTrackSize]) -> @style.BoxStyle
+
+pub fn lp_percent(Double) -> @style.LengthPercentage
+
+pub fn lp_px(Double) -> @style.LengthPercentage
+
+pub fn percent(Double) -> @style.Dimension
+
+pub fn px(Double) -> @style.Dimension
+
+pub fn round_layout_frame_to_pixel_grid(@geom.Point, @geom.LayoutFrame, Double) -> @geom.LayoutFrame
+
+pub fn round_rect_to_pixel_grid(@geom.Point, @geom.Rect, Double) -> @geom.Rect
+
+pub fn round_rect_with_origin(@geom.Point, @geom.Rect, Double) -> (@geom.Rect, @geom.Point)
+
+pub fn track_auto() -> @style.GridTrackSize
+
+pub fn track_max_content() -> @style.GridTrackSize
+
+pub fn track_min_content() -> @style.GridTrackSize
+
+pub fn track_minmax(@style.GridMinTrack, @style.GridMaxTrack) -> @style.GridTrackSize
+
+pub fn track_percent(Double) -> @style.GridTrackSize
+
+pub fn track_px(Double) -> @style.GridTrackSize
+
+pub fn track_repeat(Int32, Array[@style.GridTrackSize]) -> @style.GridTrackSize
+
 pub fn version() -> String
 
 // Errors
 
 // Types and methods
+pub struct LayoutEngine {
+  // private fields
+}
+pub fn LayoutEngine::append_child(Self, @geom.LayoutNodeId, @geom.LayoutNodeId) -> Bool
+pub fn LayoutEngine::bind_children(Self, @geom.LayoutNodeId, @list.RxList[@geom.LayoutNodeId], scheduler? : &@core.Scheduler) -> Bool
+pub fn LayoutEngine::bind_style(Self, @geom.LayoutNodeId, scheduler? : &@core.Scheduler, () -> @style.BoxStyle) -> Bool
+pub fn LayoutEngine::bind_text(Self, @geom.LayoutNodeId, scheduler? : &@core.Scheduler, () -> (String, @text.TextStyle)) -> Bool
+pub fn LayoutEngine::caret_rect(Self, @geom.LayoutNodeId, Int32, &@text.TextLayoutQuery) -> @geom.Rect?
+pub fn LayoutEngine::child_at(Self, @geom.LayoutNodeId, Int32) -> @geom.LayoutNodeId?
+pub fn LayoutEngine::child_count(Self, @geom.LayoutNodeId) -> Int32
+pub fn LayoutEngine::children(Self, @geom.LayoutNodeId) -> Array[@geom.LayoutNodeId]
+pub fn LayoutEngine::clear_text(Self, @geom.LayoutNodeId) -> Bool
+pub fn LayoutEngine::committed_frame(Self, @geom.LayoutNodeId) -> @geom.LayoutFrame?
+pub fn LayoutEngine::compute(Self, @geom.LayoutNodeId, Double, Double, &@text.TextMeasurer, scale_factor? : Double) -> @tree.ComputeResult
+pub fn LayoutEngine::compute_incremental(Self, @geom.LayoutNodeId, @style.AvailableSpace, @style.AvailableSpace, &@text.TextMeasurer, scale_factor? : Double) -> @tree.ComputeResult
+pub fn LayoutEngine::compute_wire(Self, @geom.LayoutNodeId, @style.AvailableSpace, @style.AvailableSpace, &@text.TextMeasurer, scale_factor? : Double) -> (@tree.ComputeResult, Bytes)
+pub fn LayoutEngine::compute_wire_view(Self, @geom.LayoutNodeId, @style.AvailableSpace, @style.AvailableSpace, &@text.TextMeasurer, scale_factor? : Double) -> (@tree.ComputeResult, ArrayView[Byte])
+pub fn LayoutEngine::compute_with_solver(Self, @geom.LayoutNodeId, @style.AvailableSpace, @style.AvailableSpace, &@tree.ChildSolver, &@text.TextMeasurer, scale_factor? : Double) -> @tree.ComputeResult
+pub fn LayoutEngine::create_node(Self, style? : @style.BoxStyle, user_tag? : UInt64, owner? : @core.OwnerScope) -> @geom.LayoutNodeId
+pub fn LayoutEngine::create_text_node(Self, String, text_style? : @text.TextStyle, style? : @style.BoxStyle, user_tag? : UInt64, owner? : @core.OwnerScope) -> @geom.LayoutNodeId
+pub fn LayoutEngine::diagnostics(Self) -> @tree.RetainedDiagnostics
+pub fn LayoutEngine::drain_retired_shaped_texts(Self) -> Array[@geom.ShapedTextId]
+pub fn LayoutEngine::encode_patches_bytes(Self, Array[@geom.LayoutPatch]) -> Bytes
+pub fn LayoutEngine::encode_patches_view(Self, Array[@geom.LayoutPatch]) -> ArrayView[Byte]
+pub fn LayoutEngine::first_child(Self, @geom.LayoutNodeId) -> @geom.LayoutNodeId?
+pub fn LayoutEngine::for_each_child(Self, @geom.LayoutNodeId, (@geom.LayoutNodeId) -> Unit) -> Unit
+pub fn LayoutEngine::has_children_binding(Self, @geom.LayoutNodeId) -> Bool
+pub fn LayoutEngine::has_style_binding(Self, @geom.LayoutNodeId) -> Bool
+pub fn LayoutEngine::has_text_binding(Self, @geom.LayoutNodeId) -> Bool
+pub fn LayoutEngine::hit_test_point(Self, @geom.LayoutNodeId, @geom.Point, &@text.TextLayoutQuery) -> @text.TextHitResult?
+pub fn LayoutEngine::insert_child_at(Self, @geom.LayoutNodeId, Int32, @geom.LayoutNodeId) -> Bool
+pub fn LayoutEngine::is_alive(Self, @geom.LayoutNodeId) -> Bool
+pub fn LayoutEngine::is_dirty(Self, @geom.LayoutNodeId) -> Bool
+pub fn LayoutEngine::is_relayout_boundary(Self, @geom.LayoutNodeId) -> Bool
+pub fn LayoutEngine::is_text_node(Self, @geom.LayoutNodeId) -> Bool
+pub fn LayoutEngine::last_child(Self, @geom.LayoutNodeId) -> @geom.LayoutNodeId?
+pub fn LayoutEngine::new(@core.Runtime, wire_initial_capacity? : Int32) -> Self
+pub fn LayoutEngine::next_sibling(Self, @geom.LayoutNodeId) -> @geom.LayoutNodeId?
+pub fn LayoutEngine::node_count(Self) -> Int32
+pub fn LayoutEngine::parent(Self, @geom.LayoutNodeId) -> @geom.LayoutNodeId?
+pub fn LayoutEngine::prev_sibling(Self, @geom.LayoutNodeId) -> @geom.LayoutNodeId?
+pub fn LayoutEngine::release_retired_shaped_texts(Self, &@text.TextMeasurer) -> Int32
+pub fn LayoutEngine::remove_child(Self, @geom.LayoutNodeId, @geom.LayoutNodeId) -> Bool
+pub fn LayoutEngine::remove_node(Self, @geom.LayoutNodeId) -> Bool
+pub fn LayoutEngine::replace_child(Self, @geom.LayoutNodeId, @geom.LayoutNodeId, @geom.LayoutNodeId) -> Bool
+pub fn LayoutEngine::runtime(Self) -> @core.Runtime
+pub fn LayoutEngine::selection_rects(Self, @geom.LayoutNodeId, Int32, Int32, &@text.TextLayoutQuery) -> Array[@geom.Rect]
+pub fn LayoutEngine::set_children(Self, @geom.LayoutNodeId, Array[@geom.LayoutNodeId]) -> Bool
+pub fn LayoutEngine::set_style(Self, @geom.LayoutNodeId, @style.BoxStyle) -> Bool
+pub fn LayoutEngine::set_text(Self, @geom.LayoutNodeId, String, text_style? : @text.TextStyle) -> Bool
+pub fn LayoutEngine::set_user_tag(Self, @geom.LayoutNodeId, UInt64) -> Bool
+pub fn LayoutEngine::style(Self, @geom.LayoutNodeId) -> @style.BoxStyle?
+pub fn LayoutEngine::text(Self, @geom.LayoutNodeId) -> String?
+pub fn LayoutEngine::text_style(Self, @geom.LayoutNodeId) -> @text.TextStyle?
+pub fn LayoutEngine::tree(Self) -> @tree.LayoutTree
+pub fn LayoutEngine::unbind_children(Self, @geom.LayoutNodeId) -> Bool
+pub fn LayoutEngine::unbind_style(Self, @geom.LayoutNodeId) -> Bool
+pub fn LayoutEngine::unbind_text(Self, @geom.LayoutNodeId) -> Bool
+pub fn LayoutEngine::user_tag(Self, @geom.LayoutNodeId) -> UInt64?
+pub fn LayoutEngine::wire_encoder_reallocation_count(Self) -> Int32
+
+pub struct UnifiedSolver {
+}
+pub fn UnifiedSolver::compute_container(Self, @tree.LayoutContext, @geom.LayoutNodeId, @tree.LayoutInput) -> @tree.LayoutOutput
+pub fn UnifiedSolver::new() -> Self
+pub impl @tree.ChildSolver for UnifiedSolver
 
 // Type aliases
+pub using @style {type AlignContent}
+
+pub using @style {type AlignItems}
+
+pub using @style {type AlignSelf}
+
+pub using @style {type AvailableSpace}
+
+pub using @style {type BoxSizing}
+
+pub using @style {type BoxStyle}
+
+pub using @tree {type ComputeResult}
+
+pub using @style {type Dimension}
+
+pub using @style {type DimensionEdges}
+
+pub using @style {type Display}
+
+pub using @geom {type Edges}
+
+pub using @style {type FlexDirection}
+
+pub using @flex {type FlexSolver}
+
+pub using @style {type FlexWrap}
+
+pub using @text {type FontStyle}
+
+pub using @text {type FontWeight}
+
+pub using @style {type GridAutoFlow}
+
+pub using @style {type GridLine}
+
+pub using @style {type GridMaxTrack}
+
+pub using @style {type GridMinTrack}
+
+pub using @style {type GridPlacement}
+
+pub using @grid {type GridSolver}
+
+pub using @style {type GridTrackSize}
+
+pub using @style {type JustifyContent}
+
+pub using @tree {type LayoutContext}
+
+pub using @geom {type LayoutFrame}
+
+pub using @tree {type LayoutInput}
+
+pub using @geom {type LayoutNodeId}
+
+pub using @tree {type LayoutOutput}
+
+pub using @geom {type LayoutPatch}
+
+pub using @tree {type LayoutTree}
+
+pub using @style {type LengthPercentage}
+
+pub using @style {type LengthPercentageEdges}
+
+pub using @text {type LineHeight}
+
+pub using @text {type MeasureCache}
+
+pub using @style {type Overflow}
+
+pub using @style {type OverflowAxes}
+
+pub using @geom {type Point}
+
+pub using @style {type Position}
+
+pub using @geom {type Rect}
+
+pub using @tree {type RetainedDiagnostics}
+
+pub using @tree {type RunMode}
+
+pub using @geom {type ShapedTextId}
+
+pub using @geom {type Size}
+
+pub using @tree {type SizingMode}
+
+pub using @tree {type SolverStats}
+
+pub using @text {type TextAffinity}
+
+pub using @text {type TextHitResult}
+
+pub using @text {type TextMeasureResult}
+
+pub using @text {type TextMeasurerError}
+
+pub using @text {type TextStyle}
+
+pub using @text {type TextWrap}
+
+pub using @text {type VirtualTextMeasurer}
+
+pub using @wire {type WireEncoder}
+
+pub using @wire {type WireError}
+
+pub using @wire {type WireHeader}
+
+pub using @tree {trait ChildSolver}
+
+pub using @text {trait TextLayoutQuery}
+
+pub using @text {trait TextMeasurer}
 
 // Traits
