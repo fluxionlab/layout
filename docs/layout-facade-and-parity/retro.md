@@ -209,3 +209,23 @@
 - **本轮用量**：无（付费验证已用量 `0 美元`）
 - **活动墙钟**：< 1 分钟
 - **下一步**：等待 `M-03 Step 1` 工作者完成检查点提交与「工作者提案」返回。
+
+---
+
+## Cycle 3 · 工作者（`M-03 Step 1`）
+
+- **模型与强度**：Gemini 4 Neon / High（继承主会话）
+- **结论**：完成 `M-03 Step 1` 全部交付物：执行 `git fetch origin && git merge --no-edit origin/main`（`Already up to date.`，无 rebase）；合入前本地全量通过 `bash scripts/ci.sh`、三后端 `--release`（`158/158`）与 `C-01`/`C-03` 静态检查；推送分支并创建/合并 [PR #7](https://github.com/fluxionlab/layout/pull/7) 至 `main`（`state: MERGED`，双父普通合并提交 `3dbf0b508af52fd1db133dd6d6e951f21e11f891`，父提交 `60ad0db` + `a7beab8`）；在独立临时干净克隆 `/tmp/layout-m03-verify-zB8056`（`origin/main` `3dbf0b5`、`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）复跑 `bash scripts/ci.sh`（`5.01s`、`158/158` × 3 后端）、三后端 `--release`（`native 8.86s` / `js 0.83s` / `wasm-gc 0.73s`，均 `158/158`）与全部静态检查及 2 项负向探针并彻底清理临时克隆目录；已在设计文档将 `M-03` 标为 `待审` 并在验收记录末尾写明「工作者提案」，文档与证据检查点推送至 `origin layout-facade-and-parity`。
+- **上一轮预期核对**：无（本步执行 Cycle 2 验收者写入的 Cycle 3 预期，由 Cycle 3 验收者独立核对）。
+- **本轮预期与预计投入**：交付 Cycle 3 独立验收者在最新 `origin/main`（`3dbf0b5`）全新干净克隆上独立复验 `M-03`（预计验收约 `2–3 分钟`，硬预算 `0 美元`）；验收通过后退休 `R-05` 并将任务推进至 `已完成`。
+- **偏离说明**：无（严格遵守无 rebase、不改 `.deps/delta` 与队列文档 `docs/layout/layout.md` 纪律）。
+- **证据位置**：
+  - GitHub PR #7：`https://github.com/fluxionlab/layout/pull/7`（`mergeCommit: 3dbf0b508af52fd1db133dd6d6e951f21e11f891`）
+  - `docs/layout-facade-and-parity/evidence/cycle-3/pre-merge-ci.txt`
+  - `docs/layout-facade-and-parity/evidence/cycle-3/pre-merge-release-and-static.txt`
+  - `docs/layout-facade-and-parity/evidence/cycle-3/pr-merge.txt`
+  - `docs/layout-facade-and-parity/evidence/cycle-3/clean-clone-verify.txt`
+  - `docs/layout-facade-and-parity/layout-facade-and-parity-acceptance.md`（末尾「工作者提案」）
+- **本轮用量**：无（付费验证已用量 `0 美元`）
+- **活动墙钟**：约 3 分钟
+- **下一步**：交 Cycle 3 验收者独立复验 `origin/main`（`3dbf0b5`）干净克隆、`M-03` 及全任务终验。

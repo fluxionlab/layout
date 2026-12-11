@@ -60,4 +60,18 @@
 
 ## 工作者提案
 
-（待 Cycle 3 `M-03 Step 1` 工作者填写）
+- **本步做了什么（`M-03 Step 1`）**：
+  1. **普通合并最新 `origin/main`（无 rebase）**：执行 `git fetch origin && git merge --no-edit origin/main`，`origin/main`（`60ad0db`）已为分支基线且无并发冲突（`Already up to date.`），工作区、`.deps/delta` 与队列文档 `docs/layout/layout.md` 均零改动。
+  2. **合入前全量本地门禁验证**：在分支 `a7beab8` 实跑 `bash scripts/ci.sh`（三后端均 `158/158`、`1s`）、三后端 `--release` 全包 + `README.mbt.md` 测试（`native 0.13s` / `js 0.32s` / `wasm-gc 0.17s`，均 `158/158`）与 `C-01`/`C-03` 全套静态门禁（0 项内部符号泄漏、核心符号完整、0 处黑盒/README 子包直接引用、62 `.mbt` 文件 0 `extern`、`.deps/delta` 与 `docs/layout/layout.md` 零改动），留证于 `docs/layout-facade-and-parity/evidence/cycle-3/pre-merge-ci.txt` 与 `pre-merge-release-and-static.txt`。
+  3. **推送分支并经 GitHub PR 普通合入 `main`**：执行 `git push -u origin layout-facade-and-parity`、`gh pr create --base main --head layout-facade-and-parity` 创建 [PR #7](https://github.com/fluxionlab/layout/pull/7) 并执行 `gh pr merge layout-facade-and-parity --merge` 正式合入 `main`；核验 `gh pr view layout-facade-and-parity --json number,url,state,mergeCommit` 返回 `state: "MERGED"`、`mergeCommit.oid: "3dbf0b508af52fd1db133dd6d6e951f21e11f891"`，且 `git rev-list --parents -n 1 3dbf0b508af52fd1db133dd6d6e951f21e11f891` 确认其为双父普通合并提交（父提交：`60ad0db` 与 `a7beab8`），留证于 `docs/layout-facade-and-parity/evidence/cycle-3/pr-merge.txt`。
+  4. **`origin/main` 独立临时干净克隆自查**：从 `origin` 克隆最新 `main`（`3dbf0b5`）至独立临时目录 `/tmp/layout-m03-verify-zB8056`（`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`），完整实跑 `bash scripts/ci.sh`（`158/158` × 3 后端，`5.01s`）、三后端 `--release` 全包 + `README.mbt.md` 测试（`native 8.86s` / `js 0.83s` / `wasm-gc 0.73s`，均 `158/158`）与全部 `C-01`/`C-03` 静态检查（含 2 项负向变异探针：注入 `NodeIdAllocator` 与 `extern "js"` 均精准拦截并还原）；验证克隆目录无 `.mbti` 漂移并彻底删除临时克隆目录，留证于 `docs/layout-facade-and-parity/evidence/cycle-3/clean-clone-verify.txt`。
+  5. **状态更新**：已在设计文档 `docs/layout-facade-and-parity/layout-facade-and-parity.md` 将 `M-03` 标为 `待审`，未改动 `docs/layout/layout.md` 与 `.deps/delta`，文档与证据检查点已提交并推送至 `origin layout-facade-and-parity`。
+- **实际投入**：墙钟约 `3 分钟`（符合预计 `3–4 分钟`），硬预算消耗 `0 美元`。
+- **对照预期的完成情况**：
+  - 预期 1（PR `layout-facade-and-parity` 状态为 `MERGED` 且 `mergeCommit` 为双父普通合并提交，`origin/main` 包含完整 Q-07 实现与全部门禁测试）：**已达成**（PR #7 已 `MERGED`，`mergeCommit` `3dbf0b508af52fd1db133dd6d6e951f21e11f891` 为双父提交 `60ad0db` + `a7beab8`）。
+  - 预期 2（`origin/main` 独立临时干净克隆全量 debug、`--release` 与静态检查全绿）：**自查已全部通过**，待 Cycle 3 验收者独立复验并退休 `R-05`。
+  - 预期 3（完成 `origin/main` 干净克隆自查、留证于 `docs/layout-facade-and-parity/evidence/cycle-3/`、推送检查点并将 `M-03` 标为 `待审`）：**已达成**。
+- **进度量的本步值及来源**：`remaining-milestones(down)` 当前仍为 `1`（来源于状态头；`M-03` 已标 `待审`，待 Cycle 3 验收者独立复验后推进为 `0` 并置终态 `已完成`）。
+- **下一步提案及理由**：交由 Cycle 3 独立验收者在最新 `origin/main`（`3dbf0b5`）全新临时干净克隆上独立执行 `C-01`、`C-02`（debug 与三后端 `--release`）与 `C-03` 全量终验；若全部通过，则退休 `R-05`、将 `M-03` 标为 `已完成` 并将任务置为 `已完成` 交主 agent 执行终态记录合入与队列接力。
+- **复评或换量提案**：无。
+- **向主 agent 提过的问题及得到的回答**：无。

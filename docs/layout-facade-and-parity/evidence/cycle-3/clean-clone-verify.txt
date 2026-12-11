@@ -1,0 +1,46 @@
+=== [1] Clone origin/main into fresh temp dir ===
+Cloning into '/tmp/layout-m03-verify-zB8056'...
+Cloned HEAD: 3dbf0b508af52fd1db133dd6d6e951f21e11f891
+Parents: 3dbf0b508af52fd1db133dd6d6e951f21e11f891 60ad0dbdce1af151e6312b1c25a3a2b23e6e16e3 a7beab84177391721bec0f4d1f674be2e6a3057c
+
+=== [2] bash scripts/ci.sh ===
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: ran 10 tasks, now up to date
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 26 tasks, now up to date
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 34 tasks, now up to date
+Finished. moon: ran 34 tasks, now up to date
+Finished. moon: ran 34 tasks, now up to date
+==> [4/6] Running test suite on native backend...
+Total tests: 158, passed: 158, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 158, passed: 158, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 158, passed: 158, failed: 0.
+==> All CI gates passed.
+ci.sh elapsed: 5.01s
+
+=== [3] Three-backend --release full package + README.mbt.md tests ===
+Packages (8): ./src ./src/flex ./src/geom ./src/grid ./src/style ./src/text ./src/tree ./src/wire
+Total tests: 158, passed: 158, failed: 0.
+native --release elapsed: 8.86s
+Total tests: 158, passed: 158, failed: 0.
+js --release elapsed: 0.83s
+Total tests: 158, passed: 158, failed: 0.
+wasm-gc --release elapsed: 0.73s
+
+=== [4] C-01 & C-03 static checks in clean clone ===
+PASS: 0 forbidden internal symbols in src/pkg.generated.mbti
+PASS: required facade & 7-subpkg core symbols present
+PASS: 0 direct subpkg references in black-box tests & README.mbt.md
+PASS: 0 extern declarations across 62 .mbt files
+PASS: .deps/delta clean
+PASS: clean clone working tree spotless (no .mbti drift or untracked files)
+PASS: docs/layout/layout.md unchanged across PR #7
+
+=== [5] Negative self-check on clean clone (verify static gates reject synthetic violations) ===
+PASS (negative probe 1): forbidden symbol leak caught
+PASS (negative probe 2): extern declaration caught
+PASS: clean clone restored spotless before cleanup

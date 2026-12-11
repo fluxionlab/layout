@@ -1,0 +1,36 @@
+=== Packages (8) ===
+./src
+./src/flex
+./src/geom
+./src/grid
+./src/style
+./src/text
+./src/tree
+./src/wire
+
+=== [1] moon test --target native --release ===
+Total tests: 158, passed: 158, failed: 0.
+native --release elapsed: 0.13s
+
+=== [2] moon test --target js --release ===
+Total tests: 158, passed: 158, failed: 0.
+js --release elapsed: 0.32s
+
+=== [3] moon test --target wasm-gc --release ===
+Total tests: 158, passed: 158, failed: 0.
+wasm-gc --release elapsed: 0.17s
+
+=== [4] C-01 Forbidden internal symbols check in src/pkg.generated.mbti ===
+PASS: 0 forbidden internal symbols in src/pkg.generated.mbti
+
+=== [5] C-01 Required facade symbols check in src/pkg.generated.mbti ===
+PASS: all required facade & 7-subpkg core symbols present in src/pkg.generated.mbti
+
+=== [6] C-01 Single-package black-box check (no direct subpkg references) ===
+PASS: 0 direct subpkg references in facade_nesting_test.mbt, parity_stress_test.mbt, README.mbt.md
+
+=== [7] C-03 Pure MoonBit zero extern scan ===
+PASS: 0 extern declarations across 62 .mbt files
+
+=== [8] C-03 .deps/delta clean & docs/layout/layout.md unchanged ===
+PASS: .deps/delta status empty, docs/layout/layout.md diff empty

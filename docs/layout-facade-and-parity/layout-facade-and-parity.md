@@ -265,7 +265,7 @@ next-step: M-03 Step 1：普通合并最新 origin/main（不用 rebase）、本
 
 ### M-03：普通合并 `origin/main`、PR 合入 `main` 与 `origin/main` 干净克隆独立终验
 
-- **状态**：开放
+- **状态**：待审
 - **可观察结果**：
   - 分支 `layout-facade-and-parity` 普通合并最新 `origin/main`（不用 rebase），本地 `bash scripts/ci.sh`、三后端 `--release` `moon test` 与 `C-01`/`C-03` 静态检查全绿；
   - 推送分支并通过 `gh pr create --base main --head layout-facade-and-parity --fill` 与 `gh pr merge layout-facade-and-parity --merge` 正式合入 `main`；

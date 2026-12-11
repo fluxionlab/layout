@@ -1,0 +1,20 @@
+=== [1] git push -u origin layout-facade-and-parity ===
+Everything up-to-date
+branch 'layout-facade-and-parity' set up to track 'origin/layout-facade-and-parity'.
+
+=== [2] gh pr create ===
+Created PR: https://github.com/fluxionlab/layout/pull/7
+
+=== [3] gh pr merge layout-facade-and-parity --merge ===
+
+=== [4] gh pr view ===
+{"mergeCommit":{"oid":"3dbf0b508af52fd1db133dd6d6e951f21e11f891"},"number":7,"state":"MERGED","url":"https://github.com/fluxionlab/layout/pull/7"}
+
+=== [5] Verify origin/main merge commit parents ===
+From github.com:fluxionlab/layout
+   60ad0db..3dbf0b5  main       -> origin/main
+origin/main HEAD: 3dbf0b508af52fd1db133dd6d6e951f21e11f891
+parents line (commit parent1 parent2):
+3dbf0b508af52fd1db133dd6d6e951f21e11f891 60ad0dbdce1af151e6312b1c25a3a2b23e6e16e3 a7beab84177391721bec0f4d1f674be2e6a3057c
+parent count: 2
+PASS: origin/main HEAD is a 2-parent standard merge commit
