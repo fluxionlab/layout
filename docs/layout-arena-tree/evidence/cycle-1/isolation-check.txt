@@ -1,0 +1,23 @@
+=== extern check ===
+PASS: zero extern in src/tree
+=== src/tree/moon.pkg ===
+import {
+  "fluxionlab/delta",
+  "fluxionlab/layout/geom",
+  "fluxionlab/layout/style",
+  "fluxionlab/layout/text",
+}
+=== git status --short ===
+A  src/tree/pkg.generated.mbti
+?? docs/layout-arena-tree/
+?? src/tree/diagnostics.mbt
+?? src/tree/moon.pkg
+?? src/tree/reactive.mbt
+?? src/tree/slot.mbt
+?? src/tree/topology.mbt
+?? src/tree/tree.mbt
+?? src/tree/tree_test.mbt
+?? src/tree/tree_wbtest.mbt
+=== changed files vs ec7f8eb ===
+src/tree/pkg.generated.mbti
+=== .deps/delta git status ===

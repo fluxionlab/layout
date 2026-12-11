@@ -1,0 +1,9 @@
+=== target: native ===
+Finished. moon: ran 15 tasks, now up to date
+Total tests: 1, passed: 1, failed: 0.
+=== target: js ===
+Finished. moon: ran 15 tasks, now up to date
+Total tests: 1, passed: 1, failed: 0.
+=== target: wasm-gc ===
+Finished. moon: ran 15 tasks, now up to date
+Total tests: 1, passed: 1, failed: 0.
