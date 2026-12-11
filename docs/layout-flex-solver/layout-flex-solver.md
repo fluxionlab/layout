@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 1/3
-cycle: 1/5
-current-milestone: M-01
-milestones: 0/3
-risks: 2/5
-progress: remaining-milestones(down): 3, 3
+cycle: 2/5
+current-milestone: M-02
+milestones: 1/3
+risks: 3/5
+progress: remaining-milestones(down): 3, 3, 2
 reentries: 0
-next-step: M-01 Step 1
+next-step: M-02 Step 1
 ```
 
 # 设计文档：W3C Flexbox 约束求解器（`layout-flex-solver`）
@@ -177,7 +177,7 @@ next-step: M-01 Step 1
 |---|---|---|---|---|
 | **R-01** | **已退休**（`d0`） | 基线 `522b44a` 三后端门禁是否全绿、`.deps/delta` 只读链接与 `scripts/ci.sh` / `update-mbti.sh` 自动发现新子包是否正常 | `D-01`、`M-01..M-03` | 立项期已实测 `bash scripts/ci.sh` 三后端 `84/84` 全绿、中位 `421 ms`，核实 `find ./src -name "moon.pkg"` 自动发现且 `.deps/delta` 零改动（证据：`evidence/d0/baseline-ci.txt`）。 |
 | **R-02** | **已退休**（`d0`） | 在严禁修改 `src/tree/` 与 `src/text/` 的前提下，既有 `LayoutContext` / `LayoutInput` / `MeasureCache` 契约是否完全支持无冗余文本缓存、嵌套基线与绝对定位 padding-box 百分比解析 | `D-03`、`D-04`、`D-06`、`D-07`、`D-08` | 立项期已逐行审计 `src/tree/{solver,engine,layout_cache}.mbt`、`src/text/measure_cache.mbt` 与 `src/style/dimension.mbt`，确认全部接缝能力完备（证据：`evidence/d0/tree-seam-audit.txt`）。 |
-| **R-03** | **开放**（`M-01` 退休） | W3C §9.2–9.4 / §9.7 复杂交互边界（`BoxSizing` × `aspect_ratio` × §4.5 自动最小尺寸惰性探测 × 多轮 `min`/`max` 加权冻结重分配 × 总因子 `< 1.0` × 嵌套文本收缩折行 `MeasureCache` 命中）是否存在几何偏差、浮点不收敛或冗余测量 | `D-03`、`D-04`、`D-05`、`D-08` | 在 `M-01` 竖切片完成核心求解器与边界/文本缓存测试，在干净克隆上三后端全绿并通过验收者对抗审查；若出现缓存未命中则按 `D-08` 校正探测 `LayoutInput` 参数而非放宽计数断言。 |
+| **R-03** | **已退休**（`Cycle 2`） | W3C §9.2–9.4 / §9.7 复杂交互边界（`BoxSizing` × `aspect_ratio` × §4.5 自动最小尺寸惰性探测 × 多轮 `min`/`max` 加权冻结重分配 × 总因子 `< 1.0` × 嵌套文本收缩折行 `MeasureCache` 命中）是否存在几何偏差、浮点不收敛或冗余测量 | `D-03`、`D-04`、`D-05`、`D-08` | 已于 `Cycle 2` 经干净克隆 `decd8e3` 独立复验与 4 组三后端对抗变体探针全绿退休（`DEF-01..DEF-03` 全部结构性闭合，三后端 `99/99` 零警告通过、`C-02` 4/4 全绿、三重诊断归零，证据：`evidence/cycle-2/accept-c2.txt`）。 |
 | **R-04** | **开放**（`M-02` 退休） | 全维度对齐矩阵（4 方向 × 3 折行 × 6 `JustifyContent` × 5 `AlignItems` × 7 `AlignContent`）、多层嵌套首行基线传播、`Position::Absolute` 全组合、溢出 `content_size` 与 `LayoutTree` `RelayoutBoundary` 集成下是否存在偏差或三重诊断泄漏 | `D-02`、`D-06`、`D-07` | 在 `M-02` 补齐全部对齐/基线/绝对定位/`content_size`/增量测试矩阵并在干净克隆三后端全绿通过验收者对抗审查；若发现 `ComputeSize` 与 `PerformLayout` 基线或尺寸分歧则统一单一推导路径闭合。 |
 | **R-05** | **开放**（`M-03` 退休） | 并行推进的 Q-06（`src/grid/`）或队列状态提交在 `origin/main` 前进后，本分支普通合并 `origin/main` 与 PR 合入是否零冲突且在 `origin/main` 干净克隆上全绿 | `D-01`、`M-03` | 在 `M-03` 执行 `git fetch origin && git merge --no-edit origin/main`（禁用 rebase）、跑通 `bash scripts/ci.sh`、合并 PR 并由验收者在 `origin/main` 临时干净克隆（`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）独立复验通过。 |
 
@@ -276,7 +276,7 @@ next-step: M-01 Step 1
 
 | 里程碑 | 状态 | 前置 | 覆盖要求 | 退休风险 | 进度量 | 估算圈数 | 初始步划分 |
 |---|---|---|---|---|---|---|---|
-| **M-01** | 待审 | 无 | `REQ-01..04`, `REQ-08`（及 `REQ-07` 核心弹性/文本缓存子集） | `R-03` | `remaining-milestones(down)` | 1–2 圈 | `M-01 Step 1` |
+| **M-01** | 已完成 | 无 | `REQ-01..04`, `REQ-08`（及 `REQ-07` 核心弹性/文本缓存子集） | `R-03` | `remaining-milestones(down)` | 1–2 圈 | `M-01 Step 1` |
 | **M-02** | 开放 | `M-01` | `REQ-05..08`（全维度矩阵、嵌套基线、绝对定位、`content_size`、增量与三重归零） | `R-04` | `remaining-milestones(down)` | 1–2 圈 | `M-02 Step 1` |
 | **M-03** | 开放 | `M-02` | `REQ-08`, `REQ-09`（普通合并 `origin/main`、PR 合入 `main`、干净克隆终验） | `R-05` | `remaining-milestones(down)` | 1 圈 | `M-03 Step 1` |
 
