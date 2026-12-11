@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 1/3
-cycle: 1/5
-current-milestone: M-01
-milestones: 0/3
-risks: 2/5
-progress: remaining-milestones(down): 3, 3
+cycle: 2/5
+current-milestone: M-02
+milestones: 1/3
+risks: 3/5
+progress: remaining-milestones(down): 3, 3, 2
 reentries: 0
-next-step: M-01 Step 1
+next-step: M-02 Step 1
 ```
 
 # 设计文档：Arena 响应式布局树、RelayoutBoundary 局部重排与增量 Patch 引擎（`layout-arena-tree`）
@@ -138,7 +138,7 @@ next-step: M-01 Step 1
 |---|---|---|---|---|
 | `R-01` | **已退休**（`d0`） | `@delta` 根包导入下 `ListPatch` 5 变体模式匹配、`without_owner`、`with_scope` 对销毁中 `OwnerScope` 的判别及 `&Trait` 三后端零警告编译是否成立 | `D-02`, `D-03`, `D-05` | 立项期义务：`d0` 已在独立临时克隆构造 `src/tree_probe` 并于 `native`/`js`/`wasm-gc` 三后端跑通 `moon check --deny-warn` 与 `moon test`（`Ref(x)` 替代已废弃 `Ref::new`）；证据：`docs/layout-arena-tree/evidence/d0/delta-moonbit-probe.txt`。 |
 | `R-02` | **已退休**（`d0`/`d1`） | 侵入式链表 `Reposition`/`Swap` 边界指针切接、1,100 节点 `RelayoutBoundary` 祖先支配过滤、`scale_factor` 全路径切换与位移重对齐、隐藏/切根清理及延迟退役塑形状态机是否存在逻辑漏洞 | `D-01`, `D-03`, `D-04`, `D-05`, `D-06` | 立项期义务：`d0` 以 `verify_d0_invariants.mjs` 验证拓扑/边界/位移不变量，`d1` 补充 `verify_d1_invariants.mjs` 验证 `B-01`/`B-02`/`B-03` 全部 6 组反例切片全绿；证据：`docs/layout-arena-tree/evidence/d0/d0-invariants.txt`、`docs/layout-arena-tree/evidence/d1/d1-reverify.txt`。 |
-| `R-03` | 开放（`M-01` 退休） | 真实 MoonBit 实现中，嵌套 `OwnerScope` + 提前手动 `remove_node` + 重复绑定 + `RxList` 5 类 `ListPatch`（含环路/重复/过期句柄）高密度交错后是否严格三重归零且零拓扑损坏 | `D-01`, `D-02`, `D-03` | `M-01` 编写确定性高密度交错与 5 类 `ListPatch` 边界测试，在三后端运行 `bash scripts/ci.sh`；若暴露计数漂移则当圈定位根因并在 `M-01` 闭合。 |
+| `R-03` | **已退休**（`Cycle 2` / `M-01`） | 真实 MoonBit 实现中，嵌套 `OwnerScope` + 提前手动 `remove_node` + 重复绑定 + `RxList` 5 类 `ListPatch`（含环路/重复/过期句柄）高密度交错后是否严格三重归零且零拓扑损坏 | `D-01`, `D-02`, `D-03` | `M-01` 已在 `0434541` 闭合 `DEF-01` 并通过三后端 `bash scripts/ci.sh`（`68/68`）、高密度交错顺序等价压测、`4 类脱节源 × 5 类 ListPatch` 矩阵、白盒双链自洽与三重归零测试及 6 组独立对抗探针；证据：`docs/layout-arena-tree/evidence/cycle-2/acceptor-verify.txt`。 |
 | `R-04` | 开放（`M-02` 退休） | 真实 `MockStackSolver` 在 1,000+ 节点树、嵌套 `RelayoutBoundary`、文本测量缓存淘汰、`Display::None` 切换与 `1.25x`/`1.5x`/`2.0x` 缩放混合帧下的 `visited_nodes < 20`、冷暖帧一致与 `ShapedTextId` 零残留是否全部成立 | `D-04`, `D-05`, `D-06` | `M-02` 编写 1,000+ 节点压测、冷暖帧逐字段比对与三重归零测试，在三后端通过 `bash scripts/ci.sh`；若暴露缓存/对齐不一致则当圈修复状态机根因。 |
 | `R-05` | 开放（`M-03` 退休） | 并行队列合入后 `origin/main` 合并是否存在意外路径冲突，以及 `origin/main` 干净克隆上三后端全量 CI 是否全绿 | `REQ-09` | `M-03` 普通合并 `origin/main`、PR 合入后由验收者在临时干净克隆（`DELTA_DIR=/Users/draco/Work/fluxionlab/delta`）独立运行 `bash scripts/ci.sh` 核验。 |
 
@@ -172,7 +172,7 @@ next-step: M-01 Step 1
 
 ## 6. 圈计划
 
-### `M-01`：竖切片——Arena 无环拓扑、`@delta` 响应式绑定与诊断底座（状态：`待审`）
+### `M-01`：竖切片——Arena 无环拓扑、`@delta` 响应式绑定与诊断底座（状态：`已完成`）
 - **可观察结果**：`src/tree/` 子包可独立通过三后端 `--deny-warn` 编译与测试，完整交付 Arena 节点池与侵入式双向链表拓扑、无环/过期句柄校验、`OwnerScope` 自动/显式生命周期、`bind_style`/`bind_text`（闭包读取、相等短路、可选 `scheduler`）、`bind_children`（5 类 `ListPatch` `O(|Δ|)` 增量同步）与 `RetainedDiagnostics`。
 - **覆盖要求**：`REQ-01`、`REQ-02`、`REQ-03`、`REQ-04`、`REQ-08`、`REQ-09`（隔离与门禁）。
 - **前置里程碑**：无。
@@ -189,7 +189,7 @@ next-step: M-01 Step 1
 - **初始步划分**：
   - **`M-01 Step 1`**：建立 `src/tree/` 子包（`moon.pkg`、Arena 槽位与侵入式双向链表拓扑、`OwnerScope` 自动/显式绑定、`bind_style`/`bind_text`/`bind_children` 与 5 类 `ListPatch` 增量同步、`RetainedDiagnostics`、退役塑形排空接口），补齐黑盒/白盒全维度测试，运行 `bash scripts/update-mbti.sh` 与 `bash scripts/ci.sh` 全绿并提交检查点。
 
-### `M-02`：`RelayoutBoundary` 局部重排、多槽位 `LayoutCache`、开放 `ChildSolver` 与保序 `LayoutPatch` 提交引擎（状态：`开放`）
+### `M-02`：`RelayoutBoundary` 局部重排、多槽位 `LayoutCache`、开放 `ChildSolver` 与保序 `LayoutPatch` 提交引擎（状态：`待审`）
 - **可观察结果**：在 `src/tree/` 补齐 `RunMode`/`SizingMode`/`LayoutInput`/`LayoutOutput`/`LayoutCache`/`SolverStats`/`ComputeResult`/`ChildSolver`/`LayoutContext` 与 `compute_incremental` 增量提交引擎；使用包内 `MockStackSolver` 通过 1,000+ 节点树 `RelayoutBoundary` `O(|Δ_layout|)` 复杂度、静态重跑零访问、嵌套边界支配、`Display::None` 隐藏、文本测量缓存与采纳、同帧增删抵消与 `Remove`-先于-`Upsert` 保序、高分屏 `scale_factor` 无裂缝与位移重对齐、以及三者（`tree` / `rt` / `VirtualTextMeasurer`）混合销毁归零测试。
 - **覆盖要求**：`REQ-05`、`REQ-06`、`REQ-07`、`REQ-08`、`REQ-09`。
 - **前置里程碑**：`M-01`。

@@ -1,0 +1,37 @@
+Cycle 2 Independent Acceptor Verification Evidence
+===================================================
+Target code checkpoint: 04345415addc4a4fef6e68b8ee0011d10d4f846e
+Environment: clean git clone (--no-hardlinks, detached HEAD at 04345415addc4a4fef6e68b8ee0011d10d4f846e)
+DELTA_DIR=/Users/draco/Work/fluxionlab/delta
+
+1. Full Milestone M-01 Gate (`bash scripts/ci.sh`):
+   - [0/6] Ensuring local workspace dependencies (.deps/delta)... OK
+   - [1/6] moon fmt --check ./src ... OK
+   - [2/6] Updating & verifying package interfaces (.mbti)... OK (zero drift)
+   - [3/6] Typechecking all packages & README doctests across targets (native, js, wasm-gc)... OK (0 warnings)
+   - [4/6] native test suite: Total tests: 68, passed: 68, failed: 0.
+   - [5/6] js test suite: Total tests: 68, passed: 68, failed: 0.
+   - [6/6] wasm-gc test suite: Total tests: 68, passed: 68, failed: 0.
+   - Result: PASS (exit code 0)
+
+2. Static Isolation & Contract Gates:
+   - `grep -rnE '\bextern\b' src/tree`: 0 matches (OK)
+   - `git diff --name-only ec7f8eb..04345415addc4a4fef6e68b8ee0011d10d4f846e`:
+     Strictly limited to `src/tree/` and `docs/layout-arena-tree/` (0 out-of-scope files).
+   - `src/tree/moon.pkg`: imports strictly `fluxionlab/delta`, `fluxionlab/layout/geom`, `fluxionlab/layout/style`, `fluxionlab/layout/text`.
+   - `git -C /Users/draco/Work/fluxionlab/delta status --short`: empty (zero modifications to `.deps/delta`).
+
+3. DEF-01 Red-Before-Fix Evidence Check:
+   - Inspected `docs/layout-arena-tree/evidence/cycle-2/def01-red.txt`: confirmed 3 tests failed prior to the `children_synced` state fix (`R-03 & REQ-08` stress ordering assertion, `DEF-01 repro 1-5`, `DEF-01 matrix`, 10/13 passed, 3/13 failed, exit code 2).
+   - Confirmed all 3 tests + white-box `children_synced` transition test pass on `04345415addc4a4fef6e68b8ee0011d10d4f846e` across all 3 backends.
+
+4. Independent Adversarial Probe (executed in temporary clean clone, cleaned up afterward):
+   6 additional corner-case scenarios verified across native / js / wasm-gc (Total tests: 15, passed: 15, failed: 0 on all 3 targets):
+   - (1) ABA generational slot reuse inside `RxList` (`[stale_a, b, c, a_new]` where `a_new.index() == a.index()` & `generation` differs) + `reposition` + `swap`: stale handle ignored, live handle preserved, links consistent.
+   - (2) `QueueScheduler` pre-flush removal of unattached node (`push(qx); push(qy); remove_node(qx); flush()`), followed by `swap`: `children_synced` flips to `false`, exact sanitized order `[qy, q1, q2, q0]`, links consistent.
+   - (3) External same-length `append_child(p3, e0)` reordering `[e0, e1, e2] -> [e1, e2, e0]` followed by `l3.swap(0, 2, limit=1)`: desync detected, exact `[e2, e1, e0]` restored, `children_synced` recovers to `true`.
+   - (4) `QueueScheduler` concurrent cross-parent steal + reorder in one `flush()`: both parents' intrusive doubly-linked lists remain consistent, victim marked `children_synced = false`.
+   - (5) `RxList::dispose()` while bound parent remains live, followed by `remove_node(parent)`: `tree.diagnostics().is_clean()` and `rt.diagnostics().is_clean()` both `true`.
+   - (6) Re-entrant `bind_style` removing `doomed` and allocating `replacement` in the same slot (explicit `owner=scope`): returns `false`, `replacement` unaffected and alive without leaked style binding; final dual-zero clean.
+
+Verdict: M-01 ACCEPTED, DEF-01 CLOSED, R-03 RETIRED.
