@@ -1572,3 +1572,541 @@ test "adversarial: text-leaf RelayoutBoundary, simultaneous boundary edit + scal
   assert_true(rt.diagnostics().is_clean())
   vm.assert_clean()
 }
+
+///|
+fn assert_no_duplicate_upserts(
+  patches : Array[@geom.LayoutPatch],
+) -> Unit raise {
+  let seen : Map[@geom.LayoutNodeId, Unit] = Map([])
+  for p in patches {
+    if p.is_upsert() {
+      let id = p.node_id()
+      assert_false(seen.contains(id))
+      seen.set(id, ())
+    }
+  }
+}
+
+///|
+test "DEF-02 repro 1 & 3: need_full_root_solve (sibling edit & viewport resize) preserves dirty RelayoutBoundary beneath clean cached intermediate container" {
+  let rt = @delta.Runtime::new()
+  let scope = rt.create_scope()
+  let tree = @tree.LayoutTree::new(rt)
+  let vm = @text.VirtualTextMeasurer::new()
+  let solver = MockStackSolver::new()
+
+  let mut root = @geom.LayoutNodeId::invalid()
+  let mut sib = @geom.LayoutNodeId::invalid()
+  let mut mid = @geom.LayoutNodeId::invalid()
+  let mut inner_b = @geom.LayoutNodeId::invalid()
+  let mut leaf = @geom.LayoutNodeId::invalid()
+
+  rt.with_scope(scope, () => {
+    root = tree.create_node(
+      style=@style.BoxStyle::default().with_flex_direction(
+        @style.FlexDirection::Column,
+      ),
+      user_tag=1UL,
+    )
+    sib = tree.create_node(
+      style=@style.BoxStyle::default().with_size(
+        @style.Dimension::px(100.0),
+        @style.Dimension::px(20.0),
+      ),
+      user_tag=2UL,
+    )
+    // Fixed-size clean intermediate container (overflow Visible -> NOT a RelayoutBoundary)
+    // whose own LayoutInput stays identical across root sibling/viewport changes.
+    let mid_wrap = tree.create_node(
+      style=@style.BoxStyle::default().with_size(
+        @style.Dimension::px(220.0),
+        @style.Dimension::px(100.0),
+      ),
+      user_tag=3UL,
+    )
+    mid = tree.create_node(
+      style=@style.BoxStyle::default().with_size(
+        @style.Dimension::px(200.0),
+        @style.Dimension::px(80.0),
+      ),
+      user_tag=4UL,
+    )
+    inner_b = tree.create_node(style=boundary_style(160.0, 40.0), user_tag=5UL)
+    leaf = tree.create_text_node("initial", user_tag=6UL)
+    assert_true(tree.append_child(root, sib))
+    assert_true(tree.append_child(root, mid_wrap))
+    assert_true(tree.append_child(mid_wrap, mid))
+    assert_true(tree.append_child(mid, inner_b))
+    assert_true(tree.append_child(inner_b, leaf))
+  })
+
+  let aw1 = @style.AvailableSpace::definite(400.0)
+  let ah = @style.AvailableSpace::max_content()
+  ignore(tree.compute_incremental(root, aw1, ah, solver, vm))
+  assert_true(tree.is_relayout_boundary(inner_b))
+  assert_false(tree.is_relayout_boundary(mid))
+  assert_eq(vm.active_shaped_count(), 1)
+
+  // Repro 1: root sibling style change (need_full_root_solve) + dirty inner_b beneath clean mid
+  solver.reset_counts()
+  let sid_before_1 = tree.committed_frame(leaf).unwrap().shaped_text_id()
+  assert_true(
+    tree.set_style(
+      sib,
+      @style.BoxStyle::default().with_size(
+        @style.Dimension::px(100.0),
+        @style.Dimension::px(30.0),
+      ),
+    ),
+  )
+  assert_true(tree.set_text(leaf, "updated-repro-1"))
+  let r1 = tree.compute_incremental(root, aw1, ah, solver, vm)
+  assert_remove_before_upsert(r1.patches)
+  assert_no_duplicate_upserts(r1.patches)
+  assert_eq(solver.node_calls(mid), 0)
+  assert_eq(solver.node_calls(inner_b), 1)
+  assert_eq(r1.stats.text_measure_calls, 1)
+  let sid_after_1 = tree.committed_frame(leaf).unwrap().shaped_text_id()
+  assert_not_eq(sid_after_1, sid_before_1)
+  assert_false(vm.is_active(sid_before_1))
+  assert_true(vm.is_active(sid_after_1))
+  assert_false(tree.is_dirty(inner_b))
+  assert_false(tree.is_dirty(leaf))
+
+  // Repro 3: viewport root_input change (400 -> 500) + dirty inner_b beneath clean mid
+  solver.reset_counts()
+  let aw2 = @style.AvailableSpace::definite(500.0)
+  assert_true(tree.set_text(leaf, "updated-repro-3"))
+  let r3 = tree.compute_incremental(root, aw2, ah, solver, vm)
+  assert_remove_before_upsert(r3.patches)
+  assert_no_duplicate_upserts(r3.patches)
+  assert_eq(solver.node_calls(mid), 0)
+  assert_eq(solver.node_calls(inner_b), 1)
+  assert_eq(r3.stats.text_measure_calls, 1)
+  let sid_after_3 = tree.committed_frame(leaf).unwrap().shaped_text_id()
+  assert_not_eq(sid_after_3, sid_after_1)
+  assert_false(vm.is_active(sid_after_1))
+  assert_true(vm.is_active(sid_after_3))
+  assert_false(tree.is_dirty(inner_b))
+  assert_eq(vm.active_shaped_count(), 1)
+
+  scope.dispose()
+  assert_eq(tree.release_retired_shaped_texts(vm), 1)
+  assert_true(tree.diagnostics().is_clean())
+  assert_true(rt.diagnostics().is_clean())
+  vm.assert_clean()
+}
+
+///|
+test "DEF-02 repro 2: nested RelayoutBoundary separated by clean cached mid solves inner_b once while direct child boundary also solves strictly once" {
+  let rt = @delta.Runtime::new()
+  let scope = rt.create_scope()
+  let tree = @tree.LayoutTree::new(rt)
+  let vm = @text.VirtualTextMeasurer::new()
+  let solver = MockStackSolver::new()
+
+  let mut root = @geom.LayoutNodeId::invalid()
+  let mut outer_b = @geom.LayoutNodeId::invalid()
+  let mut outer_sib = @geom.LayoutNodeId::invalid()
+  let mut mid = @geom.LayoutNodeId::invalid()
+  let mut inner_b = @geom.LayoutNodeId::invalid()
+  let mut inner_leaf = @geom.LayoutNodeId::invalid()
+  let mut direct_b = @geom.LayoutNodeId::invalid()
+  let mut direct_leaf = @geom.LayoutNodeId::invalid()
+
+  rt.with_scope(scope, () => {
+    root = tree.create_node(user_tag=1UL)
+    outer_b = tree.create_node(
+      style=boundary_style(400.0, 300.0).with_flex_direction(
+        @style.FlexDirection::Column,
+      ),
+      user_tag=2UL,
+    )
+    outer_sib = tree.create_text_node("outer-sib-1", user_tag=3UL)
+    mid = tree.create_node(
+      style=@style.BoxStyle::default().with_size(
+        @style.Dimension::px(200.0),
+        @style.Dimension::px(80.0),
+      ),
+      user_tag=4UL,
+    )
+    inner_b = tree.create_node(style=boundary_style(160.0, 40.0), user_tag=5UL)
+    inner_leaf = tree.create_text_node("inner-1", user_tag=6UL)
+    direct_b = tree.create_node(style=boundary_style(160.0, 40.0), user_tag=7UL)
+    direct_leaf = tree.create_text_node("direct-1", user_tag=8UL)
+
+    assert_true(tree.append_child(root, outer_b))
+    assert_true(tree.append_child(outer_b, outer_sib))
+    assert_true(tree.append_child(outer_b, mid))
+    assert_true(tree.append_child(mid, inner_b))
+    assert_true(tree.append_child(inner_b, inner_leaf))
+    assert_true(tree.append_child(outer_b, direct_b))
+    assert_true(tree.append_child(direct_b, direct_leaf))
+  })
+
+  let aw = @style.AvailableSpace::definite(500.0)
+  let ah = @style.AvailableSpace::max_content()
+  ignore(tree.compute_incremental(root, aw, ah, solver, vm))
+  assert_eq(vm.active_shaped_count(), 3)
+
+  // Dirty outer_sib (enqueues outer_b), inner_leaf (enqueues inner_b under clean mid),
+  // AND direct_leaf (enqueues direct_b directly under outer_b) all in the same frame!
+  solver.reset_counts()
+  let old_inner_sid = tree.committed_frame(inner_leaf).unwrap().shaped_text_id()
+  let old_direct_sid = tree
+    .committed_frame(direct_leaf)
+    .unwrap()
+    .shaped_text_id()
+  assert_true(tree.set_text(outer_sib, "outer-sib-2"))
+  assert_true(tree.set_text(inner_leaf, "inner-2"))
+  assert_true(tree.set_text(direct_leaf, "direct-2"))
+
+  let r = tree.compute_incremental(root, aw, ah, solver, vm)
+  assert_remove_before_upsert(r.patches)
+  assert_no_duplicate_upserts(r.patches)
+  assert_eq(solver.node_calls(root), 0)
+  assert_eq(solver.node_calls(outer_b), 1)
+  assert_eq(solver.node_calls(mid), 0)
+  assert_eq(solver.node_calls(inner_b), 1)
+  assert_eq(solver.node_calls(direct_b), 1)
+  assert_eq(r.stats.text_measure_calls, 3)
+  assert_false(vm.is_active(old_inner_sid))
+  assert_false(vm.is_active(old_direct_sid))
+  assert_eq(vm.active_shaped_count(), 3)
+  assert_false(tree.is_dirty(outer_b))
+  assert_false(tree.is_dirty(inner_b))
+  assert_false(tree.is_dirty(direct_b))
+
+  scope.dispose()
+  assert_eq(tree.release_retired_shaped_texts(vm), 3)
+  assert_true(tree.diagnostics().is_clean())
+  assert_true(rt.diagnostics().is_clean())
+  vm.assert_clean()
+}
+
+///|
+test "DEF-02 repro 4 & 3-level nested: high-DPI 1.5x/1.25x/None simultaneous outer translation of clean intermediates + dirty inner boundaries matches cold layout bit-for-bit" {
+  let scales : Array[Double?] = [Some(1.5), Some(1.25), None]
+  for sf_opt in scales {
+    let rt = @delta.Runtime::new()
+    let scope = rt.create_scope()
+    let tree = @tree.LayoutTree::new(rt)
+    let vm = @text.VirtualTextMeasurer::new()
+    let solver = MockStackSolver::new()
+
+    let mut root = @geom.LayoutNodeId::invalid()
+    let mut b1 = @geom.LayoutNodeId::invalid()
+    let mut lead1 = @geom.LayoutNodeId::invalid()
+    let mut mid1 = @geom.LayoutNodeId::invalid()
+    let mut b2 = @geom.LayoutNodeId::invalid()
+    let mut lead2 = @geom.LayoutNodeId::invalid()
+    let mut mid2 = @geom.LayoutNodeId::invalid()
+    let mut b3 = @geom.LayoutNodeId::invalid()
+    let mut leaf3 = @geom.LayoutNodeId::invalid()
+
+    rt.with_scope(scope, () => {
+      root = tree.create_node(
+        style=@style.BoxStyle::default().with_flex_direction(
+          @style.FlexDirection::Row,
+        ),
+        user_tag=1UL,
+      )
+      b1 = tree.create_node(
+        style=boundary_style(400.0, 200.0).with_flex_direction(
+          @style.FlexDirection::Row,
+        ),
+        user_tag=2UL,
+      )
+      lead1 = tree.create_node(
+        style=@style.BoxStyle::default().with_size(
+          @style.Dimension::px(10.0),
+          @style.Dimension::px(20.0),
+        ),
+        user_tag=3UL,
+      )
+      mid1 = tree.create_node(
+        style=@style.BoxStyle::default()
+          .with_flex_direction(@style.FlexDirection::Row)
+          .with_size(@style.Dimension::px(300.0), @style.Dimension::px(150.0)),
+        user_tag=4UL,
+      )
+      b2 = tree.create_node(
+        style=boundary_style(260.0, 120.0).with_flex_direction(
+          @style.FlexDirection::Row,
+        ),
+        user_tag=5UL,
+      )
+      lead2 = tree.create_node(
+        style=@style.BoxStyle::default().with_size(
+          @style.Dimension::px(5.0),
+          @style.Dimension::px(20.0),
+        ),
+        user_tag=6UL,
+      )
+      mid2 = tree.create_node(
+        style=@style.BoxStyle::default()
+          .with_flex_direction(@style.FlexDirection::Row)
+          .with_size(@style.Dimension::px(200.0), @style.Dimension::px(90.0)),
+        user_tag=7UL,
+      )
+      b3 = tree.create_node(
+        style=boundary_style(140.0, 50.0).with_flex_direction(
+          @style.FlexDirection::Row,
+        ),
+        user_tag=8UL,
+      )
+      leaf3 = tree.create_text_node("deep-v1", user_tag=9UL)
+
+      assert_true(tree.append_child(root, b1))
+      assert_true(tree.append_child(b1, lead1))
+      assert_true(tree.append_child(b1, mid1))
+      assert_true(tree.append_child(mid1, b2))
+      assert_true(tree.append_child(b2, lead2))
+      assert_true(tree.append_child(b2, mid2))
+      assert_true(tree.append_child(mid2, b3))
+      assert_true(tree.append_child(b3, leaf3))
+    })
+
+    let aw = @style.AvailableSpace::definite(500.0)
+    let ah = @style.AvailableSpace::max_content()
+    ignore(
+      tree.compute_incremental(root, aw, ah, solver, vm, scale_factor?=sf_opt),
+    )
+
+    // Same frame: translate clean mid1 via lead1 (+0.3333px), translate clean mid2 via lead2 (+0.3333px),
+    // AND mutate text inside b3!
+    solver.reset_counts()
+    let old_sid = tree.committed_frame(leaf3).unwrap().shaped_text_id()
+    assert_true(
+      tree.set_style(
+        lead1,
+        @style.BoxStyle::default().with_size(
+          @style.Dimension::px(10.333333333333334),
+          @style.Dimension::px(20.0),
+        ),
+      ),
+    )
+    assert_true(
+      tree.set_style(
+        lead2,
+        @style.BoxStyle::default().with_size(
+          @style.Dimension::px(5.333333333333334),
+          @style.Dimension::px(20.0),
+        ),
+      ),
+    )
+    assert_true(tree.set_text(leaf3, "deep-v2-longer"))
+
+    let r = tree.compute_incremental(
+      root,
+      aw,
+      ah,
+      solver,
+      vm,
+      scale_factor?=sf_opt,
+    )
+    assert_remove_before_upsert(r.patches)
+    assert_no_duplicate_upserts(r.patches)
+    assert_eq(solver.node_calls(root), 0)
+    assert_eq(solver.node_calls(b1), 1)
+    assert_eq(solver.node_calls(mid1), 0)
+    assert_eq(solver.node_calls(b2), 1)
+    assert_eq(solver.node_calls(mid2), 0)
+    assert_eq(solver.node_calls(b3), 1)
+    assert_eq(r.stats.text_measure_calls, 1)
+    assert_false(vm.is_active(old_sid))
+    assert_eq(vm.active_shaped_count(), 1)
+    assert_false(tree.is_dirty(b1))
+    assert_false(tree.is_dirty(b2))
+    assert_false(tree.is_dirty(b3))
+
+    // Build identical cold tree and verify bit-identical geometry for every node!
+    let cold_rt = @delta.Runtime::new()
+    let cold_tree = @tree.LayoutTree::new(cold_rt)
+    let cold_vm = @text.VirtualTextMeasurer::new()
+    let c_root = cold_tree.create_node(
+      style=@style.BoxStyle::default().with_flex_direction(
+        @style.FlexDirection::Row,
+      ),
+      user_tag=1UL,
+    )
+    let c_b1 = cold_tree.create_node(
+      style=boundary_style(400.0, 200.0).with_flex_direction(
+        @style.FlexDirection::Row,
+      ),
+      user_tag=2UL,
+    )
+    let c_lead1 = cold_tree.create_node(
+      style=@style.BoxStyle::default().with_size(
+        @style.Dimension::px(10.333333333333334),
+        @style.Dimension::px(20.0),
+      ),
+      user_tag=3UL,
+    )
+    let c_mid1 = cold_tree.create_node(
+      style=@style.BoxStyle::default()
+        .with_flex_direction(@style.FlexDirection::Row)
+        .with_size(@style.Dimension::px(300.0), @style.Dimension::px(150.0)),
+      user_tag=4UL,
+    )
+    let c_b2 = cold_tree.create_node(
+      style=boundary_style(260.0, 120.0).with_flex_direction(
+        @style.FlexDirection::Row,
+      ),
+      user_tag=5UL,
+    )
+    let c_lead2 = cold_tree.create_node(
+      style=@style.BoxStyle::default().with_size(
+        @style.Dimension::px(5.333333333333334),
+        @style.Dimension::px(20.0),
+      ),
+      user_tag=6UL,
+    )
+    let c_mid2 = cold_tree.create_node(
+      style=@style.BoxStyle::default()
+        .with_flex_direction(@style.FlexDirection::Row)
+        .with_size(@style.Dimension::px(200.0), @style.Dimension::px(90.0)),
+      user_tag=7UL,
+    )
+    let c_b3 = cold_tree.create_node(
+      style=boundary_style(140.0, 50.0).with_flex_direction(
+        @style.FlexDirection::Row,
+      ),
+      user_tag=8UL,
+    )
+    let c_leaf3 = cold_tree.create_text_node("deep-v2-longer", user_tag=9UL)
+    assert_true(cold_tree.append_child(c_root, c_b1))
+    assert_true(cold_tree.append_child(c_b1, c_lead1))
+    assert_true(cold_tree.append_child(c_b1, c_mid1))
+    assert_true(cold_tree.append_child(c_mid1, c_b2))
+    assert_true(cold_tree.append_child(c_b2, c_lead2))
+    assert_true(cold_tree.append_child(c_b2, c_mid2))
+    assert_true(cold_tree.append_child(c_mid2, c_b3))
+    assert_true(cold_tree.append_child(c_b3, c_leaf3))
+    ignore(
+      cold_tree.compute_incremental(
+        c_root,
+        aw,
+        ah,
+        MockStackSolver::new(),
+        cold_vm,
+        scale_factor?=sf_opt,
+      ),
+    )
+
+    assert_eq(tree.committed_frame(root), cold_tree.committed_frame(c_root))
+    assert_eq(tree.committed_frame(b1), cold_tree.committed_frame(c_b1))
+    assert_eq(tree.committed_frame(lead1), cold_tree.committed_frame(c_lead1))
+    assert_eq(tree.committed_frame(mid1), cold_tree.committed_frame(c_mid1))
+    assert_eq(tree.committed_frame(b2), cold_tree.committed_frame(c_b2))
+    assert_eq(tree.committed_frame(lead2), cold_tree.committed_frame(c_lead2))
+    assert_eq(tree.committed_frame(mid2), cold_tree.committed_frame(c_mid2))
+    assert_eq(tree.committed_frame(b3), cold_tree.committed_frame(c_b3))
+    // For leaf3 compare all geometry/metric fields (ShapedTextId differs across separate measurers)
+    let warm_leaf = tree.committed_frame(leaf3).unwrap()
+    let cold_leaf = cold_tree.committed_frame(c_leaf3).unwrap()
+    assert_eq(
+      warm_leaf.with_shaped_text_id(@geom.ShapedTextId::none()),
+      cold_leaf.with_shaped_text_id(@geom.ShapedTextId::none()),
+    )
+
+    assert_true(cold_tree.remove_node(c_root))
+    ignore(cold_tree.release_retired_shaped_texts(cold_vm))
+    scope.dispose()
+    ignore(tree.release_retired_shaped_texts(vm))
+    assert_true(tree.diagnostics().is_clean())
+    assert_true(cold_tree.diagnostics().is_clean())
+    assert_true(rt.diagnostics().is_clean())
+    assert_true(cold_rt.diagnostics().is_clean())
+    vm.assert_clean()
+    cold_vm.assert_clean()
+  }
+}
+
+///|
+test "DEF-02 repro 5 & same-frame hide clean mid: zoom-out root switch preserves dirty inner boundary, and hiding clean mid skips & cleans dirty inner boundary" {
+  let rt = @delta.Runtime::new()
+  let scope = rt.create_scope()
+  let tree = @tree.LayoutTree::new(rt)
+  let vm = @text.VirtualTextMeasurer::new()
+  let solver = MockStackSolver::new()
+
+  let mut outer = @geom.LayoutNodeId::invalid()
+  let mut sub_root = @geom.LayoutNodeId::invalid()
+  let mut inner_b = @geom.LayoutNodeId::invalid()
+  let mut leaf = @geom.LayoutNodeId::invalid()
+
+  rt.with_scope(scope, () => {
+    outer = tree.create_node(
+      style=@style.BoxStyle::default()
+        .with_flex_direction(@style.FlexDirection::Row)
+        .with_size(@style.Dimension::px(400.0), @style.Dimension::px(200.0)),
+      user_tag=1UL,
+    )
+    // sub_root has fixed size so its LayoutInput under `outer` (400x200) matches
+    // its LayoutInput when laid out as root under (400, MaxContent) or (400, 200).
+    sub_root = tree.create_node(
+      style=@style.BoxStyle::default().with_size(
+        @style.Dimension::px(200.0),
+        @style.Dimension::px(100.0),
+      ),
+      user_tag=2UL,
+    )
+    inner_b = tree.create_node(style=boundary_style(160.0, 40.0), user_tag=3UL)
+    leaf = tree.create_text_node("zoom-v1", user_tag=4UL)
+    assert_true(tree.append_child(outer, sub_root))
+    assert_true(tree.append_child(sub_root, inner_b))
+    assert_true(tree.append_child(inner_b, leaf))
+  })
+
+  let aw = @style.AvailableSpace::definite(400.0)
+  let ah = @style.AvailableSpace::definite(200.0)
+  // Frame 1: lay out sub_root directly
+  ignore(tree.compute_incremental(sub_root, aw, ah, solver, vm))
+  assert_eq(vm.active_shaped_count(), 1)
+  let sid_v1 = tree.committed_frame(leaf).unwrap().shaped_text_id()
+
+  // Repro 5: mutate leaf inside inner_b (truncating at inner_b so sub_root stays CLEAN!)
+  // and zoom out to `outer` (root_changed triggers need_full_root_solve, sub_root hits cache!)
+  solver.reset_counts()
+  assert_true(tree.set_text(leaf, "zoom-v2"))
+  let r_zoom_out = tree.compute_incremental(outer, aw, ah, solver, vm)
+  assert_remove_before_upsert(r_zoom_out.patches)
+  assert_no_duplicate_upserts(r_zoom_out.patches)
+  assert_eq(solver.node_calls(sub_root), 0)
+  assert_eq(solver.node_calls(inner_b), 1)
+  assert_eq(r_zoom_out.stats.text_measure_calls, 1)
+  let sid_v2 = tree.committed_frame(leaf).unwrap().shaped_text_id()
+  assert_not_eq(sid_v2, sid_v1)
+  assert_false(vm.is_active(sid_v1))
+  assert_true(vm.is_active(sid_v2))
+  assert_false(tree.is_dirty(inner_b))
+
+  // Same-frame hide clean intermediate container:
+  // First enqueue inner_b via text edit, then in the SAME frame hide `sub_root` with Display::None!
+  // inner_b MUST NOT be solved or upserted, and sub_root/inner_b/leaf MUST be removed & ShapedTextId released.
+  solver.reset_counts()
+  assert_true(tree.set_text(leaf, "should-not-measure"))
+  assert_true(
+    tree.set_style(
+      sub_root,
+      @style.BoxStyle::default().with_display(@style.Display::None),
+    ),
+  )
+  let r_hide = tree.compute_incremental(outer, aw, ah, solver, vm)
+  assert_remove_before_upsert(r_hide.patches)
+  assert_no_duplicate_upserts(r_hide.patches)
+  assert_eq(solver.node_calls(inner_b), 0)
+  assert_eq(r_hide.stats.text_measure_calls, 0)
+  assert_eq(r_hide.stats.emitted_removes, 3)
+  assert_eq(tree.committed_frame(sub_root), None)
+  assert_eq(tree.committed_frame(inner_b), None)
+  assert_eq(tree.committed_frame(leaf), None)
+  assert_false(vm.is_active(sid_v2))
+  assert_eq(vm.active_shaped_count(), 0)
+
+  scope.dispose()
+  assert_true(tree.diagnostics().is_clean())
+  assert_true(rt.diagnostics().is_clean())
+  vm.assert_clean()
+}

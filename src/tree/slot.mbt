@@ -35,6 +35,7 @@ priv struct NodeSlot {
   mut last_parent_origin : @geom.Point?
   mut last_layout_input : LayoutInput?
   mut last_solved_frame : Int32
+  mut last_committed_frame : Int32
   mut pos_dirty_frame : Int32
   mut raw_x : Double
   mut raw_y : Double
@@ -84,6 +85,7 @@ fn NodeSlot::new_live(
     last_parent_origin: None,
     last_layout_input: None,
     last_solved_frame: 0,
+    last_committed_frame: 0,
     pos_dirty_frame: 0,
     raw_x: 0.0,
     raw_y: 0.0,
@@ -134,6 +136,7 @@ fn NodeSlot::reinit_live(
   self.last_parent_origin = None
   self.last_layout_input = None
   self.last_solved_frame = 0
+  self.last_committed_frame = 0
   self.pos_dirty_frame = 0
   self.raw_x = 0.0
   self.raw_y = 0.0
@@ -178,6 +181,7 @@ fn NodeSlot::reset_dead(self : NodeSlot) -> Unit {
   self.last_parent_origin = None
   self.last_layout_input = None
   self.last_solved_frame = 0
+  self.last_committed_frame = 0
   self.pos_dirty_frame = 0
   self.raw_x = 0.0
   self.raw_y = 0.0

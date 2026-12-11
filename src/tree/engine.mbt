@@ -86,6 +86,32 @@ fn LayoutTree::propagate_dirty_up_idx(
 }
 
 ///|
+/// Returns `Some(depth)` iff `idx` is live, reachable from `root_idx` along
+/// parent links, and neither `idx` nor any ancestor up to and including
+/// `root_idx` has `Display::None` (`depth == 0` when `idx == root_idx`).
+/// Returns `None` otherwise.
+fn LayoutTree::depth_under_root_idx(
+  self : LayoutTree,
+  idx : Int32,
+  root_idx : Int32,
+) -> Int32? {
+  let mut cur = idx
+  let mut depth : Int32 = 0
+  while cur != NO_NODE {
+    let slot = self.slots[cur]
+    if !slot.alive || slot.style.display() == @style.Display::None {
+      return None
+    }
+    if cur == root_idx {
+      return Some(depth)
+    }
+    depth = depth + 1
+    cur = slot.parent
+  }
+  None
+}
+
+///|
 /// Returns `true` iff `idx` is live, reachable from `root_idx` along parent
 /// links, and neither `idx` nor any ancestor up to and including `root_idx`
 /// has `Display::None`.
@@ -94,18 +120,40 @@ fn LayoutTree::is_visible_under_root_idx(
   idx : Int32,
   root_idx : Int32,
 ) -> Bool {
-  let mut cur = idx
-  while cur != NO_NODE {
-    let slot = self.slots[cur]
-    if !slot.alive || slot.style.display() == @style.Display::None {
-      return false
-    }
-    if cur == root_idx {
-      return true
-    }
-    cur = slot.parent
+  self.depth_under_root_idx(idx, root_idx) is Some(_)
+}
+
+///|
+/// Computes the exact unrounded cumulative parent origin of `idx` relative to
+/// `root_idx` by summing ancestor `(raw_x, raw_y)` top-down (matching cold
+/// layout IEEE-754 summation order bit-for-bit).
+fn LayoutTree::compute_parent_origin_idx(
+  self : LayoutTree,
+  idx : Int32,
+  root_idx : Int32,
+) -> @geom.Point {
+  if idx == root_idx {
+    return @geom.Point::zero()
   }
-  false
+  let ancestors : Array[Int32] = []
+  let mut cur = self.slots[idx].parent
+  while cur != NO_NODE {
+    ancestors.push(cur)
+    if cur == root_idx {
+      break
+    }
+    cur = self.slots[cur].parent
+  }
+  let mut ox = 0.0
+  let mut oy = 0.0
+  let mut i = ancestors.length() - 1
+  while i >= 0 {
+    let s = self.slots[ancestors[i]]
+    ox = ox + s.raw_x
+    oy = oy + s.raw_y
+    i = i - 1
+  }
+  @geom.Point::new(ox, oy)
 }
 
 ///|
@@ -208,6 +256,7 @@ fn LayoutTree::commit_subtree_idx(
   if !slot.alive || slot.style.display() == @style.Display::None {
     return
   }
+  slot.last_committed_frame = self.frame_seq
   slot.last_parent_origin = Some(parent_origin)
   let raw_rect = @geom.Rect::new(
     slot.raw_x,
@@ -419,80 +468,92 @@ pub fn LayoutTree::compute_incremental(
   let ctx = LayoutContext::new(self, solver, measurer)
   let solved_roots : Array[Int32] = []
 
-  if need_full_root_solve {
-    self.clear_dirty_roots_queue()
-    if root_slot.raw_x != 0.0 || root_slot.raw_y != 0.0 {
-      root_slot.raw_x = 0.0
-      root_slot.raw_y = 0.0
-      root_slot.pos_dirty_frame = self.frame_seq
-    }
-    ignore(ctx.compute_node_idx(root_idx, root_input))
-    solved_roots.push(root_idx)
-  } else if !self.dirty_roots.is_empty() {
+  if need_full_root_solve || !self.dirty_roots.is_empty() {
     let raw_dirty = self.dirty_roots.copy()
     self.dirty_roots.clear()
-    // Phase A: Reachability, visibility, and eligibility check; promote
-    // ineligible candidates upward while clearing LayoutCache on the path (N-04).
-    let promoted : Array[Int32] = []
+
+    // Phase A: Collect all visible candidate roots (including `root_idx` when
+    // `need_full_root_solve` is true and every live visible `dirty_roots`
+    // entry), promoting any boundary that lost eligibility upward while
+    // clearing `LayoutCache` along the promotion path (N-04).
+    let candidates : Array[(Int32, Int32)] = []
+    let in_candidates : Map[Int32, Unit] = Map([])
+    if need_full_root_solve {
+      in_candidates.set(root_idx, ())
+      candidates.push((0, root_idx))
+    }
     for cand_id in raw_dirty {
       if !self.is_alive(cand_id) {
         continue
       }
       let b_idx = cand_id.index()
-      if !self.is_visible_under_root_idx(b_idx, root_idx) {
-        self.slots[b_idx].in_dirty_roots = false
+      self.slots[b_idx].in_dirty_roots = false
+      match self.depth_under_root_idx(b_idx, root_idx) {
+        None => continue
+        Some(b_depth) =>
+          if b_idx == root_idx ||
+            (
+              self.is_relayout_boundary_idx(b_idx) &&
+              !self.slots[b_idx].style_dirty
+            ) {
+            if !in_candidates.contains(b_idx) {
+              in_candidates.set(b_idx, ())
+              candidates.push((b_depth, b_idx))
+            }
+          } else {
+            let mut cur = self.slots[b_idx].parent
+            let mut target = root_idx
+            while cur != NO_NODE {
+              let c_slot = self.slots[cur]
+              c_slot.has_dirty_descendant = true
+              c_slot.layout_cache.clear()
+              if cur == root_idx ||
+                (self.is_relayout_boundary_idx(cur) && !c_slot.style_dirty) {
+                target = cur
+                break
+              }
+              cur = c_slot.parent
+            }
+            if !in_candidates.contains(target) {
+              if self.depth_under_root_idx(target, root_idx) is Some(t_depth) {
+                in_candidates.set(target, ())
+                candidates.push((t_depth, target))
+              }
+            }
+          }
+      }
+    }
+
+    // Phase B: Sort candidates shallowest-first (top-down by depth under
+    // `root_idx`). Solving ancestors first guarantees:
+    // - If an ancestor's solve penetrates and solves a deeper boundary (e.g.,
+    //   direct child boundary or cache-missed intermediate), the deeper
+    //   boundary gets `last_solved_frame == self.frame_seq` and is skipped
+    //   when reached (strictly 1 solve, zero redundant work).
+    // - If a clean intermediate container between ancestor and deeper boundary
+    //   lawfully hits `LayoutCache`, the deeper boundary remains dirty and
+    //   unsolved, so it is solved cleanly when reached (closes DEF-02).
+    candidates.sort_by(fn(a, b) {
+      let (da, ia) = a
+      let (db, ib) = b
+      if da != db {
+        da - db
+      } else {
+        ia - ib
+      }
+    })
+
+    // Phase C: Solve each non-redundant visible candidate top-down.
+    for pair in candidates {
+      let (_, b_idx) = pair
+      let b_slot = self.slots[b_idx]
+      if !b_slot.alive || self.depth_under_root_idx(b_idx, root_idx) is None {
         continue
       }
-      if b_idx == root_idx ||
-        (self.is_relayout_boundary_idx(b_idx) && !self.slots[b_idx].style_dirty) {
-        promoted.push(b_idx)
-      } else {
-        self.slots[b_idx].in_dirty_roots = false
-        let mut cur = self.slots[b_idx].parent
-        let mut target = root_idx
-        while cur != NO_NODE {
-          let c_slot = self.slots[cur]
-          c_slot.has_dirty_descendant = true
-          c_slot.layout_cache.clear()
-          if cur == root_idx ||
-            (self.is_relayout_boundary_idx(cur) && !c_slot.style_dirty) {
-            target = cur
-            break
-          }
-          cur = c_slot.parent
-        }
-        if !self.slots[target].in_dirty_roots {
-          self.slots[target].in_dirty_roots = true
-          promoted.push(target)
-        }
-      }
-    }
-    // Phase B: Ancestor-domination filter (skip nested boundaries dominated by
-    // a strict ancestor also in `promoted`).
-    let effective_roots : Array[Int32] = []
-    for b_idx in promoted {
-      let mut dominated = false
-      let mut anc = self.slots[b_idx].parent
-      while anc != NO_NODE {
-        if self.slots[anc].in_dirty_roots {
-          dominated = true
-          break
-        }
-        if anc == root_idx {
-          break
-        }
-        anc = self.slots[anc].parent
-      }
-      if !dominated {
-        effective_roots.push(b_idx)
-      }
-    }
-    for b_idx in promoted {
-      self.slots[b_idx].in_dirty_roots = false
-    }
-    // Phase C: Solve each non-dominated effective dirty root
-    for b_idx in effective_roots {
       if b_idx == root_idx {
+        if b_slot.last_solved_frame == self.frame_seq {
+          continue
+        }
         if root_slot.raw_x != 0.0 || root_slot.raw_y != 0.0 {
           root_slot.raw_x = 0.0
           root_slot.raw_y = 0.0
@@ -501,27 +562,36 @@ pub fn LayoutTree::compute_incremental(
         ignore(ctx.compute_node_idx(root_idx, root_input))
         solved_roots.push(root_idx)
       } else {
-        match self.slots[b_idx].last_layout_input {
+        if b_slot.last_solved_frame == self.frame_seq {
+          continue
+        }
+        if !b_slot.style_dirty &&
+          !b_slot.self_dirty &&
+          !b_slot.has_dirty_descendant {
+          continue
+        }
+        match b_slot.last_layout_input {
           Some(saved_input) => {
             ignore(ctx.compute_node_idx(b_idx, saved_input))
             solved_roots.push(b_idx)
           }
-          None => {
-            if root_slot.raw_x != 0.0 || root_slot.raw_y != 0.0 {
-              root_slot.raw_x = 0.0
-              root_slot.raw_y = 0.0
-              root_slot.pos_dirty_frame = self.frame_seq
+          None =>
+            if self.slots[root_idx].last_solved_frame != self.frame_seq {
+              if root_slot.raw_x != 0.0 || root_slot.raw_y != 0.0 {
+                root_slot.raw_x = 0.0
+                root_slot.raw_y = 0.0
+                root_slot.pos_dirty_frame = self.frame_seq
+              }
+              ignore(ctx.compute_node_idx(root_idx, root_input))
+              solved_roots.push(root_idx)
             }
-            ignore(ctx.compute_node_idx(root_idx, root_input))
-            solved_roots.push(root_idx)
-          }
         }
       }
     }
   }
 
   // 5. Commit phase (B-01 full-tree realignment on scale_factor switch, or
-  // minimal local subtree commit otherwise)
+  // shallowest-first deduplicated local subtree commit otherwise).
   let upserts : Array[@geom.LayoutPatch] = []
   if scale_changed {
     self.commit_subtree_idx(
@@ -531,25 +601,15 @@ pub fn LayoutTree::compute_incremental(
       true,
       upserts,
     )
-  } else if need_full_root_solve {
-    self.commit_subtree_idx(
-      root_idx,
-      @geom.Point::zero(),
-      norm_scale,
-      false,
-      upserts,
-    )
   } else {
     for b_idx in solved_roots {
       let b_slot = self.slots[b_idx]
-      if !b_slot.alive || b_slot.style.display() == @style.Display::None {
+      if !b_slot.alive ||
+        b_slot.last_committed_frame == self.frame_seq ||
+        self.depth_under_root_idx(b_idx, root_idx) is None {
         continue
       }
-      let origin = if b_idx == root_idx {
-        @geom.Point::zero()
-      } else {
-        b_slot.last_parent_origin.unwrap_or(@geom.Point::zero())
-      }
+      let origin = self.compute_parent_origin_idx(b_idx, root_idx)
       self.commit_subtree_idx(b_idx, origin, norm_scale, false, upserts)
     }
   }
