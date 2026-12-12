@@ -77,10 +77,8 @@ pub struct MeasureCache {
   priv mut min_content : CachedMeasure?
   priv mut max_content : CachedMeasure?
   priv definite_slots : Array[CachedMeasure]
-  priv ref_counts : Map[@geom.ShapedTextId, Int32]
+  priv ledger : ShapedTextLedger
   priv mut adopted : @geom.ShapedTextId
-  priv pending_set : Map[@geom.ShapedTextId, Unit]
-  priv mut pending_order : Array[@geom.ShapedTextId]
   priv mut hit_count : Int32
   priv mut miss_count : Int32
 }
@@ -89,6 +87,16 @@ pub struct MeasureCache {
 /// Creates a new `MeasureCache` with bounded LRU capacity for `Definite` width
 /// slots (default `8`; values `<= 0` are clamped to `1`).
 pub fn MeasureCache::new(max_definite_slots~ : Int32 = 8) -> MeasureCache {
+  ShapedTextLedger::new().new_cache(max_definite_slots~)
+}
+
+///|
+/// Creates a cache sharing this ledger. Its shaped ID counts and drain methods
+/// cover the whole group. Call `clear_all` before discarding any member cache.
+pub fn ShapedTextLedger::new_cache(
+  self : ShapedTextLedger,
+  max_definite_slots~ : Int32 = 8,
+) -> MeasureCache {
   let cap = if max_definite_slots <= 0 { 1 } else { max_definite_slots }
   {
     max_definite_slots: cap,
@@ -97,10 +105,8 @@ pub fn MeasureCache::new(max_definite_slots~ : Int32 = 8) -> MeasureCache {
     min_content: None,
     max_content: None,
     definite_slots: [],
-    ref_counts: {},
+    ledger: self,
     adopted: @geom.ShapedTextId::none(),
-    pending_set: {},
-    pending_order: [],
     hit_count: 0,
     miss_count: 0,
   }
@@ -113,57 +119,6 @@ pub fn MeasureCache::max_definite_slots(self : MeasureCache) -> Int32 {
 }
 
 ///|
-fn MeasureCache::compact_pending_order_if_needed(self : MeasureCache) -> Unit {
-  if self.pending_order.length() > self.pending_set.length() * 2 + 16 {
-    let compacted : Array[@geom.ShapedTextId] = []
-    let seen : Map[@geom.ShapedTextId, Unit] = Map([])
-    for id in self.pending_order {
-      if self.pending_set.contains(id) && !seen.contains(id) {
-        seen.set(id, ())
-        compacted.push(id)
-      }
-    }
-    self.pending_order = compacted
-  }
-}
-
-///|
-fn MeasureCache::retain(self : MeasureCache, id : @geom.ShapedTextId) -> Unit {
-  if id.is_none() {
-    return
-  }
-  if self.pending_set.contains(id) {
-    self.pending_set.remove(id)
-    self.compact_pending_order_if_needed()
-  }
-  match self.ref_counts.get(id) {
-    Some(c) => self.ref_counts.set(id, c + 1)
-    None => self.ref_counts.set(id, 1)
-  }
-}
-
-///|
-fn MeasureCache::dec_ref(self : MeasureCache, id : @geom.ShapedTextId) -> Unit {
-  if id.is_none() {
-    return
-  }
-  match self.ref_counts.get(id) {
-    Some(c) =>
-      if c <= 1 {
-        self.ref_counts.remove(id)
-        if !self.pending_set.contains(id) {
-          self.pending_set.set(id, ())
-          self.pending_order.push(id)
-          self.compact_pending_order_if_needed()
-        }
-      } else {
-        self.ref_counts.set(id, c - 1)
-      }
-    None => ()
-  }
-}
-
-///|
 fn MeasureCache::replace_min_content(
   self : MeasureCache,
   entry : CachedMeasure,
@@ -173,9 +128,9 @@ fn MeasureCache::replace_min_content(
     Some(prev) => prev.result.shaped_text_id()
     None => @geom.ShapedTextId::none()
   }
-  self.retain(new_id)
+  self.ledger.retain(new_id)
   self.min_content = Some(entry)
-  self.dec_ref(old_id)
+  self.ledger.dec_ref(old_id)
 }
 
 ///|
@@ -188,9 +143,9 @@ fn MeasureCache::replace_max_content(
     Some(prev) => prev.result.shaped_text_id()
     None => @geom.ShapedTextId::none()
   }
-  self.retain(new_id)
+  self.ledger.retain(new_id)
   self.max_content = Some(entry)
-  self.dec_ref(old_id)
+  self.ledger.dec_ref(old_id)
 }
 
 ///|
@@ -199,7 +154,7 @@ fn MeasureCache::insert_definite(
   entry : CachedMeasure,
 ) -> Unit {
   let new_id = entry.result.shaped_text_id()
-  self.retain(new_id)
+  self.ledger.retain(new_id)
   let evicted_id = if self.definite_slots.length() >= self.max_definite_slots {
     let evicted = self.definite_slots.remove(0)
     evicted.result.shaped_text_id()
@@ -207,7 +162,7 @@ fn MeasureCache::insert_definite(
     @geom.ShapedTextId::none()
   }
   self.definite_slots.push(entry)
-  self.dec_ref(evicted_id)
+  self.ledger.dec_ref(evicted_id)
 }
 
 ///|
@@ -215,19 +170,19 @@ fn MeasureCache::invalidate_slots(self : MeasureCache) -> Unit {
   match self.min_content {
     Some(entry) => {
       self.min_content = None
-      self.dec_ref(entry.result.shaped_text_id())
+      self.ledger.dec_ref(entry.result.shaped_text_id())
     }
     None => ()
   }
   match self.max_content {
     Some(entry) => {
       self.max_content = None
-      self.dec_ref(entry.result.shaped_text_id())
+      self.ledger.dec_ref(entry.result.shaped_text_id())
     }
     None => ()
   }
   for entry in self.definite_slots {
-    self.dec_ref(entry.result.shaped_text_id())
+    self.ledger.dec_ref(entry.result.shaped_text_id())
   }
   self.definite_slots.clear()
 }
@@ -368,9 +323,9 @@ pub fn MeasureCache::adopt(
     return
   }
   let old_id = self.adopted
-  self.retain(id)
+  self.ledger.retain(id)
   self.adopted = id
-  self.dec_ref(old_id)
+  self.ledger.dec_ref(old_id)
 }
 
 ///|
@@ -383,8 +338,8 @@ pub fn MeasureCache::invalidate(self : MeasureCache) -> Unit {
 }
 
 ///|
-/// Invalidates all cached slots and releases the adopted frame handle so every
-/// live `ShapedTextId` drops to ref-count 0 and enters the retirement queue.
+/// Drops this cache's slots and adopted handle. Only IDs with no remaining
+/// reference in the ledger enter the retirement queue.
 pub fn MeasureCache::clear_all(self : MeasureCache) -> Unit {
   self.invalidate()
   self.adopt(@geom.ShapedTextId::none())
@@ -392,18 +347,12 @@ pub fn MeasureCache::clear_all(self : MeasureCache) -> Unit {
 
 ///|
 /// Drains all deduplicated pending retired `ShapedTextId`s into `out` in
-/// deterministic retirement order.
+/// final retirement order for this ledger.
 pub fn MeasureCache::drain_retired_into(
   self : MeasureCache,
   out : Array[@geom.ShapedTextId],
 ) -> Unit {
-  for id in self.pending_order {
-    if self.pending_set.contains(id) {
-      self.pending_set.remove(id)
-      out.push(id)
-    }
-  }
-  self.pending_order.clear()
+  self.ledger.drain_retired_into(out)
 }
 
 ///|
@@ -411,9 +360,7 @@ pub fn MeasureCache::drain_retired_into(
 pub fn MeasureCache::drain_retired(
   self : MeasureCache,
 ) -> Array[@geom.ShapedTextId] {
-  let out : Array[@geom.ShapedTextId] = []
-  self.drain_retired_into(out)
-  out
+  self.ledger.drain_retired()
 }
 
 ///|
@@ -441,16 +388,16 @@ pub fn MeasureCache::cached_entry_count(self : MeasureCache) -> Int32 {
 
 ///|
 /// Returns the number of distinct non-none `ShapedTextId`s currently kept
-/// alive by cache slots and/or the adopted frame.
+/// alive by cache slots and adopted frames in this ledger.
 pub fn MeasureCache::live_shaped_count(self : MeasureCache) -> Int32 {
-  self.ref_counts.length()
+  self.ledger.ref_counts.length()
 }
 
 ///|
 /// Returns the number of distinct retired `ShapedTextId`s awaiting drain or
 /// release.
 pub fn MeasureCache::pending_retirement_count(self : MeasureCache) -> Int32 {
-  self.pending_set.length()
+  self.ledger.pending.length()
 }
 
 ///|

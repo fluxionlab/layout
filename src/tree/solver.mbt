@@ -191,7 +191,7 @@ fn LayoutContext::measure_text_idx(
   let cache = match slot.measure_cache {
     Some(c) => c
     None => {
-      let c = @text.MeasureCache::new()
+      let c = self.tree.shaped_texts.new_cache()
       slot.measure_cache = Some(c)
       c
     }
@@ -207,9 +207,6 @@ fn LayoutContext::measure_text_idx(
   let delta_misses = cache.cache_misses() - prev_misses
   if delta_misses > 0 {
     self.text_measure_calls = self.text_measure_calls + delta_misses
-  }
-  if cache.pending_retirement_count() > 0 {
-    self.tree.record_pending_measure_drain_idx(idx)
   }
   (cache, result)
 }
@@ -517,9 +514,6 @@ fn LayoutContext::compute_text_leaf_idx(
   if input.run_mode() == PerformLayout {
     let shaped_id = m.shaped_text_id()
     cache.adopt(shaped_id)
-    if cache.pending_retirement_count() > 0 {
-      self.tree.record_pending_measure_drain_idx(idx)
-    }
     slot.raw_width = size.width()
     slot.raw_height = size.height()
     slot.raw_content_size = text_size
@@ -578,11 +572,10 @@ fn LayoutContext::compute_node_idx(
       self.compute_text_leaf_idx(idx, text, text_style, input)
     _ => {
       if input.run_mode() == PerformLayout {
-        // Release any stale adopted/cached ShapedTextId when a former text leaf
-        // has been converted into a container or had its text cleared (B-03(2)).
+        // Drop this former text leaf's references on conversion to a container
+        // or clear_text. Other caches may still hold the same IDs (B-03(2)).
         if slot.measure_cache is Some(cache) {
           cache.clear_all()
-          self.tree.drain_measure_cache_into_pending(cache)
           slot.measure_cache = None
         }
         slot.raw_shaped_text_id = @geom.ShapedTextId::none()

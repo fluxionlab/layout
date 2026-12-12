@@ -90,17 +90,11 @@ next-step: 无（任务已完成，由主 agent 补充终态总结、合入终�
   - 若错返工：影响 `Q-05`/`Q-06` 文本在 Flex/Grid 中的正确折行高度与测量次数。
 
 - **D-05（`ShapedTextId` 确定性引用计数与严格互斥去重退役账本）**：
-  - `MeasureCache` 内部维护 `ref_counts : Map[@geom.ShapedTextId, Int32]`、`adopted : @geom.ShapedTextId`（初始 `none()`）、待退役去重集合 `pending_set : Map[@geom.ShapedTextId, Unit]` 与保序队列 `pending_order : Array[@geom.ShapedTextId]`；所有内部 `retain(id)` / `dec_ref(id)` 对 `id.is_none()` 直接空操作（`none()` 永不计入引用计数亦永不入待退役集合）。
-  - **严格互斥与去重结构不变量**：任意时刻 `keys(ref_counts) ∩ keys(pending_set) == ∅`，且 `ref_counts[id]` 严格等于 `id` 在（`min_content`、`max_content`、`definite_slots` 各槽位中出现次数）+（`if adopted == id { 1 } else { 0 }`）之和。由唯一写口强制维护：
-    - `retain(id)`：若 `!id.is_none()`，**先** `pending_set.remove(id)`（立即撤销任何尚未排空的待退役登记，恢复严格互斥），再将 `ref_counts[id]` 加 `1`。
-    - `dec_ref(id)`：若 `!id.is_none()`，当 `ref_counts[id]` 从 `1` 降至 `0` 时，从 `ref_counts` 移除 `id`，且仅当 `!pending_set.contains(id)` 时写入 `pending_set[id] = ()` 并推入 `pending_order`（单 ID 永不重复排空）；否则计数减 `1`。
-    - **所有槽位覆写与帧切换一律「先 `retain(new_id)` 再 `dec_ref(old_id)`」**（涵盖 `min_content`、`max_content`、`definite_slots` 覆写/淘汰及 `adopt`），从结构上消除 `old_id == new_id` 瞬态归零误入退役队列。
-  - **核心生命周期接口**：
-    - `adopt(self, id : @geom.ShapedTextId) -> Unit`：若 `id == self.adopted` 直接返回；否则先 `retain(id)`（若 `id` 刚被槽位淘汰尚在 `pending_set` 中则同步撤销退役！）再 `dec_ref(old_adopted)` 并更新 `self.adopted = id`。
-    - `invalidate(self) -> Unit`：清空 `min_content`、`max_content`、`definite_slots` 及 `(last_text, last_style)` 并递减对应槽位引用计数，**绝不释放 `self.adopted`**。
-    - `clear_all(self) -> Unit`：执行 `invalidate()` 并执行 `adopt(ShapedTextId::none())`，使所有残留活跃 `ShapedTextId` 计数归零进入 `pending_set`。
-    - `drain_retired(self) -> Array[@geom.ShapedTextId]` / `drain_retired_into(self, out : Array[@geom.ShapedTextId]) -> Unit` / `release_retired(self, measurer : &TextMeasurer) -> Int32`：遍历 `pending_order`，仅对仍在 `pending_set` 中的 `id` 执行 `pending_set.remove(id)` 并输出/回调 `measurer.release(id)`，随后清空 `pending_order`（若长期反复 `retain`/`dec_ref` 而不排空，当 `pending_order.length() > pending_set.length() * 2 + 16` 时自动压缩以保内存有界）。
-    - 诊断视图（直接支撑 `Q-04` `RetainedDiagnostics`）：`cached_entry_count()`、`live_shaped_count()`、`pending_retirement_count()`（严格返回 `pending_set.length()`）、`adopted_shaped_text_id()`、`cache_hits()`、`cache_misses()`。
+  - `MeasureCache::new()` 自带独立账本。每棵布局树通过同一个 `ShapedTextLedger::new_cache()` 创建各节点缓存。账本仅持有 ID 和计数，不持有树、缓存或宿主测量器。
+  - `ref_counts[id]` 等于账本内所有缓存的 `min_content`、`max_content`、`definite_slots` 和 `adopted` 对该 ID 的引用次数之和。`none()` 永不计入。覆盖槽位或切换采纳帧时先增加新引用，再归还旧引用。
+  - 计数归零即从 `ref_counts` 删除该 ID，写入保留插入顺序的 `pending` Map。排空前重取会删除旧登记。再次退役时从末尾加入，因此同一 ID 只保留最终有效位置，无须积累历史或定期压缩。
+  - `invalidate()` 清空探测槽和文本样式键，保留采纳句柄。`clear_all()` 还会归还采纳引用。丢弃共享缓存前必须调用 `clear_all()`。宿主改变字体环境时可通过 `LayoutEngine::invalidate_text_measurement(id)` 同步失效相关布局输入。
+  - `cached_entry_count()`、`adopted_shaped_text_id()` 和命中计数属于单个缓存。`live_shaped_count()`、`pending_retirement_count()`、`drain_retired()`、`drain_retired_into(out)` 和 `release_retired(measurer)` 覆盖整份账本。`ShapedTextLedger::retained_count()` 统计存活和待排空的不同 ID。
   - 理由：已通过 `verify_d1_invariants.mjs` Part 2 在 `B-01` 精确复现路径（`evict -> adopt(evicted_id) -> release_retired -> clear_all -> release_retired`、同 ID 槽位覆写及未排空前 `dec_ref -> retain -> dec_ref` 去重）验证零早释、零重复释放与零泄漏，且 `MeasureCache` 不持有 `&TextMeasurer` 引用，零 Perceus 强引用环。
   - 证据：`docs/layout-text-and-cache/evidence/d1/verify_d1_invariants.mjs`、`docs/layout-text-and-cache/evidence/d1/d1-reverify.txt`、`docs/l2-architecture-and-seam-contract.md` 第 3.3 节与第 3.5 节。
   - 被否方案：仅用无去重 `Array` 维护 `pending_retirements` 且 `retain` 不撤销待退役登记（已在 d0 评审 `B-01` 复现早释与重复释放）；或在槽位淘汰时直接调用 `measurer.release(id)`（无法在不知道 `adopted` 帧的情况下防止早释）。
@@ -127,7 +121,7 @@ next-step: 无（任务已完成，由主 agent 补充终态总结、合入终�
   - 若错返工：破坏桌面 IME 候选框与选区渲染契约。
 
 - **D-07（`VirtualTextMeasurer` 诊断计数器与非法释放检测器）**：
-  - 内部使用单调递增 `next_id : UInt64`（从 `1UL` 起永不复用已释放 ID）、存活表 `active : Map[@geom.ShapedTextId, ShapedRecord]` 与已释放集合 `released : Map[@geom.ShapedTextId, Unit]`。
+  - 虚拟测量器从 `1UL` 起连续发号，维护 `next_id : UInt64` 与存活表 `active`。小于 `next_id` 且不在存活表中的非空标识属于已释放标识，无须保存已释放集合。
   - 提供方法：`measure_calls() -> Int32`、`release_calls() -> Int32`（成功释放次数）、`active_shaped_count() -> Int32`、`is_active(@geom.ShapedTextId) -> Bool`、`invalid_release_calls() -> Int32`、`double_release_calls() -> Int32`、`unknown_release_calls() -> Int32`、`none_release_calls() -> Int32`。
   - 构造器 `VirtualTextMeasurer::new(strict_abort? : Bool = false)`：默认记录所有非法释放（重复释放已释放 ID、释放未知 ID、释放 `ShapedTextId::none()`）并递增对应计数器，同时提供强类型错误 `pub suberror TextMeasurerError { DoubleRelease(@geom.ShapedTextId); UnknownShapedTextId(@geom.ShapedTextId); NoneShapedTextId; LeakedShapedTexts(Int32); InvalidReleases(Int32) }` 与 `assert_no_invalid_releases(Self) -> Unit raise TextMeasurerError`、`assert_clean(Self) -> Unit raise TextMeasurerError`；若 `strict_abort=true` 则在非法 `release` 当场 `abort(...)`。
   - 理由：兼顾“单测可安全验证非法释放检测器对负例的精确拦截（不炸进程）”与“显式 `assert_clean()` 报错及可选当场 `abort`”。

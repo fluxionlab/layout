@@ -40,7 +40,8 @@ pub fn LayoutTree::has_style_binding(
 /// The effect is created under `rt.without_owner` so the node slot acts as its
 /// sole lifecycle owner; re-binding, manual `remove_node`, and outer
 /// `OwnerScope::dispose()` all release it idempotently. Equal values
-/// short-circuit without marking the node dirty.
+/// short-circuit without marking the node dirty. If cleanup installs a new
+/// binding, it wins and this call returns false.
 pub fn LayoutTree::bind_style(
   self : LayoutTree,
   id : @geom.LayoutNodeId,
@@ -51,7 +52,7 @@ pub fn LayoutTree::bind_style(
     return false
   }
   ignore(self.unbind_style(id))
-  if !self.is_alive(id) {
+  if !self.is_alive(id) || self.slots[id.index()].style_binding is Some(_) {
     return false
   }
   let effect = self.rt.without_owner(fn() {
@@ -72,7 +73,9 @@ pub fn LayoutTree::bind_style(
     slot.style_binding = None
     self.active_style_bindings = self.active_style_bindings - 1
     prev.dispose()
-    if !self.is_alive(id) {
+    // Cleanup may have removed this generation or installed a later binding.
+    // Keep the replacement and discard our unregistered effect without retry.
+    if !self.is_alive(id) || slot.style_binding is Some(_) {
       effect.dispose()
       return false
     }
@@ -122,7 +125,8 @@ pub fn LayoutTree::has_text_binding(
 ///
 /// The effect is owned exclusively by the node slot via `rt.without_owner`.
 /// Equal `(String, TextStyle)` values short-circuit without marking dirty or
-/// invalidating `MeasureCache`.
+/// invalidating `MeasureCache`. A replacement installed during cleanup wins
+/// and this call returns false.
 pub fn LayoutTree::bind_text(
   self : LayoutTree,
   id : @geom.LayoutNodeId,
@@ -133,7 +137,7 @@ pub fn LayoutTree::bind_text(
     return false
   }
   ignore(self.unbind_text(id))
-  if !self.is_alive(id) {
+  if !self.is_alive(id) || self.slots[id.index()].text_binding is Some(_) {
     return false
   }
   let effect = self.rt.without_owner(fn() {
@@ -154,7 +158,9 @@ pub fn LayoutTree::bind_text(
     slot.text_binding = None
     self.active_text_bindings = self.active_text_bindings - 1
     prev.dispose()
-    if !self.is_alive(id) {
+    // Cleanup may have removed this generation or installed a later binding.
+    // Keep the replacement and discard our unregistered effect without retry.
+    if !self.is_alive(id) || slot.text_binding is Some(_) {
       effect.dispose()
       return false
     }
@@ -250,7 +256,8 @@ fn LayoutTree::apply_children_patches(
 /// Binds `parent_id`'s direct children to `rx_list`, synchronizing initial
 /// children via `rx_list.peek_array()` and applying subsequent `ListPatch`
 /// updates (`Splice`, `SetAt`, `Reorder`, `Clear`, `ReplaceAll`) incrementally
-/// in `O(|Δ|)` without destroying or rebuilding unaffected sibling nodes.
+/// without rebuilding unaffected siblings. Locating indices walks sibling
+/// links. Cycle checks walk parent links. Desynchronization requires a snapshot.
 ///
 /// Safely returns `false` with zero subscription when `parent_id` is not live
 /// or `rx_list` has been disposed.

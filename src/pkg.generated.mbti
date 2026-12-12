@@ -120,6 +120,7 @@ pub fn LayoutEngine::has_style_binding(Self, @geom.LayoutNodeId) -> Bool
 pub fn LayoutEngine::has_text_binding(Self, @geom.LayoutNodeId) -> Bool
 pub fn LayoutEngine::hit_test_point(Self, @geom.LayoutNodeId, @geom.Point, &@text.TextLayoutQuery) -> @text.TextHitResult?
 pub fn LayoutEngine::insert_child_at(Self, @geom.LayoutNodeId, Int32, @geom.LayoutNodeId) -> Bool
+pub fn LayoutEngine::invalidate_text_measurement(Self, @geom.LayoutNodeId) -> Bool
 pub fn LayoutEngine::is_alive(Self, @geom.LayoutNodeId) -> Bool
 pub fn LayoutEngine::is_dirty(Self, @geom.LayoutNodeId) -> Bool
 pub fn LayoutEngine::is_relayout_boundary(Self, @geom.LayoutNodeId) -> Bool

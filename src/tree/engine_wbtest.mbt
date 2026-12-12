@@ -254,3 +254,46 @@ test "wb: dirty_propagated_epoch re-propagates across frames even if a custom so
   assert_true(rt.diagnostics().is_clean())
   vm.assert_clean()
 }
+
+///|
+test "wb: tag edits coalesce per generation and skip layout subtrees even on a container" {
+  let rt = @delta.Runtime::new()
+  let tree = LayoutTree::new(rt)
+  let m = @text.VirtualTextMeasurer::new(strict_abort=true)
+  let solver : WbSimpleSolver = {
+    calls: 0,
+    skip_child_in_frame_1: false,
+    frame: 1,
+  }
+  let root = tree.create_node()
+  let mid = tree.create_node()
+  let leaf = tree.create_text_node("one")
+  assert_true(tree.append_child(root, mid))
+  assert_true(tree.append_child(mid, leaf))
+  let space = @style.AvailableSpace::definite(300.0)
+  let run = fn() { tree.compute_incremental(root, space, space, solver, m) }
+  ignore(run())
+  let previous = tree.frame_seq
+  for i = 1; i <= 10000; i = i + 1 {
+    assert_true(tree.set_user_tag(mid, i.to_uint64()))
+  }
+  assert_eq(tree.pending_tags.keys().to_array(), [mid])
+  assert_true(tree.set_user_tag(mid, 0UL))
+  assert_true(tree.pending_tags.is_empty())
+  assert_true(tree.set_user_tag(mid, 100UL))
+  assert_true(tree.set_user_tag(root, 101UL))
+  let result = run()
+  assert_eq(result.stats.emitted_upserts, 2)
+  assert_eq(result.stats.visited_nodes, 0)
+  assert_eq(result.stats.text_measure_calls, 0)
+  assert_true(tree.pending_tags.is_empty())
+  for id in [root, mid, leaf] {
+    assert_eq(tree.slots[id.index()].last_committed_frame, previous)
+  }
+  assert_true(tree.set_user_tag(leaf, 102UL))
+  assert_true(tree.remove_node(root))
+  assert_true(tree.pending_tags.is_empty())
+  ignore(run())
+  m.assert_clean()
+  assert_true(tree.diagnostics().is_clean() && rt.diagnostics().is_clean())
+}

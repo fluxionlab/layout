@@ -23,8 +23,8 @@ priv struct NodeSlot {
   mut has_dirty_descendant : Bool
   mut in_dirty_roots : Bool
   mut dirty_propagated_epoch : Int32
-  mut in_pending_measure_drain : Bool
   mut children_synced : Bool
+  mut cleanup_scope : @delta.ScopeId?
   mut style_binding : @delta.EffectHandle?
   mut text_binding : @delta.EffectHandle?
   mut children_binding : @delta.PatchSubscription?
@@ -73,8 +73,8 @@ fn NodeSlot::new_live(
     has_dirty_descendant: false,
     in_dirty_roots: false,
     dirty_propagated_epoch: -1,
-    in_pending_measure_drain: false,
     children_synced: false,
+    cleanup_scope: None,
     style_binding: None,
     text_binding: None,
     children_binding: None,
@@ -124,8 +124,8 @@ fn NodeSlot::reinit_live(
   self.has_dirty_descendant = false
   self.in_dirty_roots = false
   self.dirty_propagated_epoch = -1
-  self.in_pending_measure_drain = false
   self.children_synced = false
+  self.cleanup_scope = None
   self.style_binding = None
   self.text_binding = None
   self.children_binding = None
@@ -169,8 +169,8 @@ fn NodeSlot::reset_dead(self : NodeSlot) -> Unit {
   self.has_dirty_descendant = false
   self.in_dirty_roots = false
   self.dirty_propagated_epoch = -1
-  self.in_pending_measure_drain = false
   self.children_synced = false
+  self.cleanup_scope = None
   self.style_binding = None
   self.text_binding = None
   self.children_binding = None

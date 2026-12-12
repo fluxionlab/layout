@@ -763,7 +763,7 @@ test "MeasureCache: deterministic lifecycle matrix (LRU+adopted, B-01 evict-then
       max_c,
     )
     let id1 = r1.shaped_text_id()
-    // Evict id1 into pending_set.
+    // Evict id1 into the pending ledger.
     let r2 = cache.measure(
       vm,
       "hello world",
@@ -780,7 +780,7 @@ test "MeasureCache: deterministic lifecycle matrix (LRU+adopted, B-01 evict-then
     assert_true(vm.is_active(id1))
     assert_true(vm.is_active(r2.shaped_text_id()))
 
-    // Now invalidate (r2 enters pending_set, id1 remains adopted), then adopt(r2)!
+    // Now invalidate (r2 enters the pending ledger, id1 remains adopted), then adopt(r2)!
     cache.invalidate()
     assert_eq(cache.pending_retirement_count(), 1)
     cache.adopt(r2.shaped_text_id())
@@ -952,7 +952,7 @@ test "MeasureCache: 300-step deterministic pseudo-random interleaved stress (R-0
       }
     } else if op < 8 {
       // Adopt a recently seen still-active handle (may be currently in cache OR
-      // just evicted into pending_set!).
+      // just evicted into the pending ledger!).
       if recent_ids.length() > 0 {
         let cand = recent_ids[next_u(recent_ids.length())]
         if vm.is_active(cand) {
@@ -1041,4 +1041,62 @@ test "MeasureCache: self-check sweep across whitespace, CJK, Emoji, CRLF, and wr
   assert_eq(cache.live_shaped_count(), 0)
   assert_eq(cache.pending_retirement_count(), 0)
   vm.assert_clean()
+}
+
+///|
+test "a revoked retirement loses its original position when the ID retires again" {
+  let cache = @text.MeasureCache::new()
+  let a = @geom.ShapedTextId::from_u64(42UL)
+  let b = @geom.ShapedTextId::from_u64(43UL)
+  cache.adopt(a)
+  cache.adopt(b)
+  cache.clear_all()
+  cache.adopt(a)
+  cache.clear_all()
+  assert_eq(cache.drain_retired(), [b, a])
+  assert_eq(cache.live_shaped_count(), 0)
+  assert_eq(cache.pending_retirement_count(), 0)
+}
+
+///|
+test "ledger counts shared caches once and isolates a standalone cache with the same ID" {
+  let ledger = @text.ShapedTextLedger::new()
+  let a = ledger.new_cache()
+  let b = ledger.new_cache(max_definite_slots=1)
+  let independent = @text.MeasureCache::new()
+  let id = @geom.ShapedTextId::from_u64(42UL)
+  let m : SharedIdMeasurer = { current_id: id, calls: 0, released: [], }
+  let space = @style.AvailableSpace::max_content()
+  for cache in [a, b, independent] {
+    ignore(cache.measure(m, "x", @text.TextStyle::default(), space, space))
+    cache.adopt(id)
+  }
+  assert_eq(ledger.retained_count(), 1)
+  a.clear_all()
+  assert_eq(a.live_shaped_count(), 1)
+  assert_eq(ledger.drain_retired(), [])
+  b.invalidate()
+  assert_eq(b.adopted_shaped_text_id(), id)
+  assert_eq(b.pending_retirement_count(), 0)
+  b.clear_all()
+  assert_eq(a.live_shaped_count(), 0)
+  assert_eq(b.pending_retirement_count(), 1)
+  assert_eq(ledger.retained_count(), 1)
+  assert_eq(independent.drain_retired(), [])
+  assert_eq(independent.live_shaped_count(), 1)
+  a.adopt(id)
+  assert_eq(b.pending_retirement_count(), 0)
+  assert_eq(ledger.drain_retired(), [])
+  let other = @geom.ShapedTextId::from_u64(43UL)
+  a.adopt(other)
+  a.adopt(id)
+  assert_eq(ledger.drain_retired(), [other])
+  a.clear_all()
+  assert_eq(ledger.drain_retired(), [id])
+  assert_eq(b.drain_retired(), [])
+  assert_eq(ledger.retained_count(), 0)
+  independent.clear_all()
+  assert_eq(independent.drain_retired(), [id])
+  assert_eq(independent.live_shaped_count(), 0)
+  assert_eq(independent.pending_retirement_count(), 0)
 }

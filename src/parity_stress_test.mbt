@@ -1,6 +1,6 @@
 ///|
-/// Black-box parity, high-DPI pixel-grid closure, 5,000+ node O(|Δ_layout|)
-/// incremental complexity, flat wire round-trip, and 2,000+ round triple-zero-leak
+/// Black-box parity, high-DPI pixel-grid closure, 5,000+ node local
+/// solver visit bounds, flat wire round-trip, and 2,000+ round triple-zero-leak
 /// stress gate (`REQ-06`, `REQ-07`, `REQ-08`).
 ///
 /// Strictly imports only `@layout` and `@delta` (zero direct subpackage imports).
@@ -651,7 +651,7 @@ test "req-06: high-DPI 1.25x/1.5x/2.0x/3.0x seamless pixel-grid closure across n
 }
 
 ///|
-test "req-07: 5,000+ node strict O(|delta_layout|) RelayoutBoundary pruning, wire round-trip, and RxList splice/reorder" {
+test "req-07: 5,000+ node RelayoutBoundary pruning, wire round-trip, and RxList splice/reorder" {
   let rt = @delta.Runtime::new()
   let root_scope = rt.create_scope()
   // Large initial wire buffer to test steady-state zero WireEncoder reallocations

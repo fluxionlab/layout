@@ -11,7 +11,7 @@ keywords = [
   "incremental-computation",
   "ui-engine",
 ]
-description = "Arena-backed incremental Flexbox & Grid layout engine in MoonBit. O(|Δ|) LayoutPatch streams driven by @delta signals across Native & Web."
+description = "Arena-backed incremental Flexbox & Grid layout engine in MoonBit. LayoutPatch streams driven by @delta signals across Native & Web."
 
 import {
   "fluxionlab/delta@0.1.0",
