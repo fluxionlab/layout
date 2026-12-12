@@ -2,9 +2,9 @@
 /// High-level facade for the `fluxionlab/layout` L2 incremental layout kernel.
 ///
 /// Composes `@tree.LayoutTree`, the stateless `UnifiedSolver` (`Flex` / `Grid` /
-/// `Block` / `None`), and a reusable `@wire.WireEncoder` along a strictly acyclic
-/// ownership chain (`LayoutEngine -> LayoutTree -> @delta.Runtime`), ensuring
-/// zero Perceus reference cycles.
+/// `Block` / `None`), and a reusable `@wire.WireEncoder`. The engine retains
+/// no host measurer. Use the same shaped-text resource pool for measurement,
+/// queries and retirement throughout the tree's lifetime.
 
 ///|
 /// Unified incremental layout engine facade.
@@ -58,7 +58,10 @@ pub fn LayoutEngine::node_count(self : LayoutEngine) -> Int32 {
 }
 
 ///|
-/// Creates a new layout container/leaf node.
+/// Creates a node under the explicit or ambient owner when available.
+/// Managed nodes clean up before the owner's `on_cleanup` callbacks.
+/// A missing implicit owner creates a standalone node. An invalid explicit
+/// owner returns an invalid handle.
 pub fn LayoutEngine::create_node(
   self : LayoutEngine,
   style? : @style.BoxStyle,
@@ -69,7 +72,7 @@ pub fn LayoutEngine::create_node(
 }
 
 ///|
-/// Creates a new text leaf node.
+/// Creates a text leaf with the same ownership rules as `create_node`.
 pub fn LayoutEngine::create_text_node(
   self : LayoutEngine,
   text : String,
@@ -82,9 +85,8 @@ pub fn LayoutEngine::create_text_node(
 }
 
 ///|
-/// Removes `id` from the engine, detaching it from its parent and children,
-/// disposing its reactive bindings, and scheduling any adopted `ShapedTextId`
-/// for retirement.
+/// Removes the entire subtree and its bindings. After the last removal,
+/// call `release_retired_shaped_texts` if no further compute is scheduled.
 pub fn LayoutEngine::remove_node(
   self : LayoutEngine,
   id : @geom.LayoutNodeId,
@@ -312,8 +314,19 @@ pub fn LayoutEngine::set_text(
 }
 
 ///|
-/// Clears text attached to `id`, releasing any cached shaped text on next frame
-/// or explicit drain.
+/// Forces fresh measurement after a host font or shaping change. Keeps the
+/// committed frame until the next layout. Returns false for a dead or non-text
+/// node. For a global change, call this for all affected text nodes.
+pub fn LayoutEngine::invalidate_text_measurement(
+  self : LayoutEngine,
+  id : @geom.LayoutNodeId,
+) -> Bool {
+  self.tree.invalidate_text_measurement(id)
+}
+
+///|
+/// Clears text and cached probes. The committed handle remains adopted until
+/// the next layout or node removal.
 pub fn LayoutEngine::clear_text(
   self : LayoutEngine,
   id : @geom.LayoutNodeId,
@@ -331,7 +344,8 @@ pub fn LayoutEngine::user_tag(
 }
 
 ///|
-/// Updates the opaque host `user_tag` of `id`.
+/// Coalesces tag changes until the next visible commit. A tag-only change
+/// emits one Upsert with the existing frame and skips layout and measurement.
 pub fn LayoutEngine::set_user_tag(
   self : LayoutEngine,
   id : @geom.LayoutNodeId,
@@ -580,7 +594,8 @@ pub fn LayoutEngine::wire_encoder_reallocation_count(
 }
 
 ///|
-/// Drains pending retired `ShapedTextId` handles without calling `release`.
+/// Takes this tree's pending retirement notices in order. The caller assumes
+/// responsibility for forwarding these IDs to the host resource pool.
 pub fn LayoutEngine::drain_retired_shaped_texts(
   self : LayoutEngine,
 ) -> Array[@geom.ShapedTextId] {
@@ -588,8 +603,8 @@ pub fn LayoutEngine::drain_retired_shaped_texts(
 }
 
 ///|
-/// Releases all pending retired `ShapedTextId` handles through `measurer` and
-/// returns the count released.
+/// Forwards pending last-reference notices to the same host resource pool
+/// used for measurement. Returns the number of notices sent.
 pub fn LayoutEngine::release_retired_shaped_texts(
   self : LayoutEngine,
   measurer : &@text.TextMeasurer,

@@ -163,7 +163,7 @@ fn LayoutTree::compute_parent_origin_idx(
 /// - Unconditionally clears `LayoutCache` on every visited node (B-02(1))
 /// - Clears dirty/queue flags and committed/cached frame fields
 /// - Pushes `LayoutPatch::Remove` for every node that had a committed frame
-/// - Clears `MeasureCache` via `clear_all()` and drains retired `ShapedTextId`s
+/// - Drops all cached and adopted references in the shared ledger
 fn LayoutTree::hide_subtree_except_idx(
   self : LayoutTree,
   start_idx : Int32,
@@ -211,7 +211,6 @@ fn LayoutTree::hide_subtree_except_idx(
     slot.raw_shaped_text_id = @geom.ShapedTextId::none()
     if slot.measure_cache is Some(cache) {
       cache.clear_all()
-      self.drain_measure_cache_into_pending(cache)
       slot.measure_cache = None
     }
     let mut child = slot.first_child
@@ -240,8 +239,48 @@ fn LayoutTree::clear_dirty_roots_queue(self : LayoutTree) -> Unit {
 }
 
 ///|
+fn NodeSlot::commit_frame(
+  self : NodeSlot,
+  frame : @geom.LayoutFrame,
+  upserts : Array[@geom.LayoutPatch],
+) -> Unit {
+  if self.committed_user_tag == self.user_tag &&
+    self.committed_frame == Some(frame) {
+    return
+  }
+  self.committed_frame = Some(frame)
+  self.committed_user_tag = self.user_tag
+  self.has_committed_frame = true
+  upserts.push(
+    @geom.LayoutPatch::Upsert(node_id=self.id, user_tag=self.user_tag, frame~),
+  )
+}
+
+///|
+/// Visibility cleanup has dropped hidden and detached frames. Geometry commits
+/// have already included the latest tag for every node they visited. Reuse the
+/// aligned frame for remaining tag edits, without walking ancestors or children.
+fn LayoutTree::commit_pending_tags(
+  self : LayoutTree,
+  upserts : Array[@geom.LayoutPatch],
+) -> Unit {
+  if self.pending_tags.is_empty() {
+    return
+  }
+  for id in self.pending_tags.keys() {
+    if self.is_alive(id) {
+      let slot = self.slots[id.index()]
+      if slot.committed_frame is Some(frame) {
+        slot.commit_frame(frame, upserts)
+      }
+    }
+  }
+  self.pending_tags = {}
+}
+
+///|
 /// Commits aligned (or unrounded) `LayoutFrame`s for `idx` and only the
-/// descendant subtrees whose layout, position, tag, or cumulative pixel-grid
+/// descendant subtrees whose layout, position, or cumulative pixel-grid
 /// origin actually changed (or all visible descendants when `force_realign` is
 /// `true` on a `scale_factor` change).
 fn LayoutTree::commit_subtree_idx(
@@ -277,23 +316,7 @@ fn LayoutTree::commit_subtree_idx(
       @geom.round_layout_frame_to_pixel_grid(parent_origin, raw_frame, sf)
     None => raw_frame
   }
-  let changed = match slot.committed_frame {
-    Some(prev) =>
-      prev != aligned_frame || slot.committed_user_tag != slot.user_tag
-    None => true
-  }
-  if changed {
-    slot.committed_frame = Some(aligned_frame)
-    slot.committed_user_tag = slot.user_tag
-    slot.has_committed_frame = true
-    upserts.push(
-      @geom.LayoutPatch::Upsert(
-        node_id=slot.id,
-        user_tag=slot.user_tag,
-        frame=aligned_frame,
-      ),
-    )
-  }
+  slot.commit_frame(aligned_frame, upserts)
   let child_origin = @geom.Point::new(
     parent_origin.x() + slot.raw_x,
     parent_origin.y() + slot.raw_y,
@@ -305,8 +328,7 @@ fn LayoutTree::commit_subtree_idx(
       let child_origin_changed = c_slot.last_parent_origin != Some(child_origin)
       let child_solved = c_slot.last_solved_frame == self.frame_seq
       let child_moved_or_new = !c_slot.has_committed_frame ||
-        c_slot.pos_dirty_frame == self.frame_seq ||
-        c_slot.committed_user_tag != c_slot.user_tag
+        c_slot.pos_dirty_frame == self.frame_seq
       if force_realign ||
         child_solved ||
         child_moved_or_new ||
@@ -331,8 +353,9 @@ fn LayoutTree::finalize_patches_and_retirements(
   layout_cache_hits : Int32,
   text_measure_calls : Int32,
 ) -> ComputeResult {
-  // Deferred drain of MeasureCache retirements AFTER all measure()/adopt()
-  // calls in this frame have completed (B-03(1)).
+  self.commit_pending_tags(upserts)
+  // Wait for every cache to finish probing and adopting before notifying
+  // the host, so a same-frame handoff can cancel a pending retirement.
   ignore(self.release_retired_shaped_texts(measurer))
   let emitted_removes = self.pending_removes.length()
   let emitted_upserts = upserts.length()
@@ -359,14 +382,76 @@ fn LayoutTree::finalize_patches_and_retirements(
 }
 
 ///|
+/// A fixed, clipped box can still export a new first baseline. After the
+/// top-down solve, check every candidate, including those solved by an ancestor.
+/// Invalidate the affected parent paths bottom-up, merging siblings by depth.
+/// Reuse the child's fresh layout and stop at an unchanged enclosing boundary.
+/// No intermediate geometry has been committed yet.
+fn LayoutTree::refresh_baselines(
+  self : LayoutTree,
+  ctx : LayoutContext,
+  root_idx : Int32,
+  root_input : LayoutInput,
+  candidates : Array[(Int32, Int32)],
+  solved_roots : Array[(Int32, Int32)],
+) -> Unit {
+  let levels : Array[Map[Int32, Unit]] = []
+  for (depth, idx) in candidates {
+    let slot = self.slots[idx]
+    if depth > 0 &&
+      slot.last_solved_frame == self.frame_seq &&
+      slot.committed_frame is Some(previous) &&
+      previous.first_baseline() != slot.raw_first_baseline {
+      while levels.length() < depth {
+        levels.push({})
+      }
+      levels[depth - 1].set(slot.parent, ())
+    }
+  }
+  if levels.is_empty() {
+    return
+  }
+  while levels.pop() is Some(level) {
+    let depth = levels.length()
+    for idx in level.keys() {
+      let slot = self.slots[idx]
+      // Ancestors may have cached ComputeSize probes for baseline alignment
+      // as well as a final result under the current viewport.
+      slot.layout_cache.clear()
+      if idx == root_idx || self.is_relayout_boundary_idx(idx) {
+        let input = if idx == root_idx {
+          root_input
+        } else {
+          slot.last_layout_input.unwrap()
+        }
+        let before = slot.raw_first_baseline
+        ignore(ctx.compute_node_idx(idx, input))
+        solved_roots.push((depth, idx))
+        if idx == root_idx ||
+          (
+            slot.committed_frame is Some(previous) &&
+            previous.first_baseline() == slot.raw_first_baseline &&
+            before == slot.raw_first_baseline
+          ) {
+          continue
+        }
+      }
+      levels[depth - 1].set(slot.parent, ())
+    }
+  }
+  solved_roots.sort_by(fn(a, b) { a.0 - b.0 })
+}
+
+///|
 /// Incrementally computes layout for the tree rooted at `root_id` under
 /// `(available_width, available_height)` with optional physical pixel-grid
-/// alignment (`scale_factor`), solving only minimal non-dominated `dirty_roots`
-/// (`O(|Δ_layout|)`) and returning an ordered `LayoutPatch` stream where all
-/// `Remove` patches strictly precede all `Upsert` patches.
+/// alignment (`scale_factor`). Solves dirty roots and updates ancestors when
+/// a boundary's exported baseline changes. Work also depends on tree depth,
+/// candidate sorting, container passes and visibility or scale changes.
+/// Tag-only edits reuse committed frames. All Removes precede all Upserts.
 ///
-/// Automatically drains and releases all retired `ShapedTextId` handles via
-/// `measurer.release(id)` at the end of the commit.
+/// At the end of the compute, `measurer.release(id)` reports each final local
+/// retirement. Host reclamation must wait for commit and all other consumers.
 pub fn LayoutTree::compute_incremental(
   self : LayoutTree,
   root_id : @geom.LayoutNodeId,
@@ -429,7 +514,8 @@ pub fn LayoutTree::compute_incremental(
       }
       let c_idx = cand_id.index()
       if !self.is_visible_under_root_idx(c_idx, root_idx) {
-        self.hide_subtree_idx(c_idx)
+        // A detached ancestor may still contain the new visible root.
+        self.hide_subtree_except_idx(c_idx, root_idx)
       }
     }
   }
@@ -466,7 +552,7 @@ pub fn LayoutTree::compute_incremental(
     root_slot.in_dirty_roots
 
   let ctx = LayoutContext::new(self, solver, measurer)
-  let solved_roots : Array[Int32] = []
+  let solved_roots : Array[(Int32, Int32)] = []
 
   if need_full_root_solve || !self.dirty_roots.is_empty() {
     let raw_dirty = self.dirty_roots.copy()
@@ -529,7 +615,7 @@ pub fn LayoutTree::compute_incremental(
     // - If an ancestor's solve penetrates and solves a deeper boundary (e.g.,
     //   direct child boundary or cache-missed intermediate), the deeper
     //   boundary gets `last_solved_frame == self.frame_seq` and is skipped
-    //   when reached (strictly 1 solve, zero redundant work).
+    //   in this pass. A changed baseline can still affect its ancestors.
     // - If a clean intermediate container between ancestor and deeper boundary
     //   lawfully hits `LayoutCache`, the deeper boundary remains dirty and
     //   unsolved, so it is solved cleanly when reached (closes DEF-02).
@@ -560,7 +646,7 @@ pub fn LayoutTree::compute_incremental(
           root_slot.pos_dirty_frame = self.frame_seq
         }
         ignore(ctx.compute_node_idx(root_idx, root_input))
-        solved_roots.push(root_idx)
+        solved_roots.push((0, root_idx))
       } else {
         if b_slot.last_solved_frame == self.frame_seq {
           continue
@@ -573,7 +659,7 @@ pub fn LayoutTree::compute_incremental(
         match b_slot.last_layout_input {
           Some(saved_input) => {
             ignore(ctx.compute_node_idx(b_idx, saved_input))
-            solved_roots.push(b_idx)
+            solved_roots.push(pair)
           }
           None =>
             if self.slots[root_idx].last_solved_frame != self.frame_seq {
@@ -583,11 +669,13 @@ pub fn LayoutTree::compute_incremental(
                 root_slot.pos_dirty_frame = self.frame_seq
               }
               ignore(ctx.compute_node_idx(root_idx, root_input))
-              solved_roots.push(root_idx)
+              solved_roots.push((0, root_idx))
             }
         }
       }
     }
+    // Phase D: Resolve exported baseline changes before emitting patches.
+    self.refresh_baselines(ctx, root_idx, root_input, candidates, solved_roots)
   }
 
   // 5. Commit phase (B-01 full-tree realignment on scale_factor switch, or
@@ -602,7 +690,7 @@ pub fn LayoutTree::compute_incremental(
       upserts,
     )
   } else {
-    for b_idx in solved_roots {
+    for (_, b_idx) in solved_roots {
       let b_slot = self.slots[b_idx]
       if !b_slot.alive ||
         b_slot.last_committed_frame == self.frame_seq ||

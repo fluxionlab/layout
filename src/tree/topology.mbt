@@ -629,9 +629,9 @@ pub fn LayoutTree::for_each_child(
 
 ///|
 /// Incrementally applies `ListPatch::Splice` to `parent_id`'s intrusive child
-/// list in `O(|delete_count| + |inserted|)`. Returns `false` if preconditions
-/// do not hold (desync, invalid/stale/cyclic/duplicate handle), signaling the
-/// caller to perform a safe sanitized fallback.
+/// list. After index lookup and cycle checks, link edits are proportional to
+/// the deleted and inserted ranges. A mismatch or invalid handle returns
+/// `false` to request a sanitized snapshot.
 fn LayoutTree::apply_splice_patch(
   self : LayoutTree,
   p_idx : Int32,

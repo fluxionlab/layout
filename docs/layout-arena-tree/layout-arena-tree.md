@@ -56,18 +56,18 @@ next-step: 无（任务已完成）
 - **`D-02`（`@delta` `OwnerScope` 挂靠与单所有权 `without_owner` 响应式绑定生命周期）**：
   - **结论**：
     1. `create_node(style?, user_tag?, owner?) -> @geom.LayoutNodeId`：
-       - 若显式传入 `owner : @delta.OwnerScope`，先验证 `owner.is_alive()` 且在 `self.rt.with_scope(owner, () => self.rt.current_scope())` 中返回 `Some(_)`（同时拦截已销毁与正在销毁的 scope），不满足则安全返回 `@geom.LayoutNodeId::invalid()` 且零槽位分配、零注册；满足则分配节点并在 `owner` 上注册 `on_cleanup(() => ignore(self.remove_node(id)))`。
-       - 若未传 `owner`，检查 `self.rt.current_scope()`；若为 `Some(_)` 则通过 `self.rt.on_cleanup(() => ignore(self.remove_node(id)))` 自动挂靠当前活跃作用域；否则创建独立节点（由调用方手动 `remove_node`）。
+       - 通过 `rt.try_create_child_scope(owner?)` 为每个受管节点单独申请清理作用域。显式传入其他 Runtime 的、过期或销毁中的 owner 时返回无效节点，不分配槽位，也不回退到环境作用域。未传 owner 且没有有效环境作用域时，节点独立存在，由宿主手动移除。暂停自动收集子项期间仍按 `on_cleanup` 的语义挂靠。
+       - 槽仅保存 `ScopeId`。子作用域的清理回调按完整节点代数调用 `remove_node`，先于父级 `on_cleanup` 执行。提前摘除子作用域时 delta 会用末项填补空位，不能依赖兄弟按创建逆序清理。移除子树时先使所有节点句柄失效，再释放子作用域和绑定，允许清理回调安全重入。
     2. `bind_style` / `bind_text` / `bind_children` 创建的 `@delta.EffectHandle` 与 `@delta.PatchSubscription` 均在 `self.rt.without_owner(...)` 内创建，由 `LayoutTree` 节点槽位作为**唯一生命周期所有者**统一管理：
        - 重复绑定时先幂等释放旧句柄再创建新句柄（`1 -> 0 -> 1`），不向 `OwnerScope` 堆积残留清理闭包；
-       - 若读取闭包在首次同步执行期间意外移除了当前节点，返回前立即释放刚创建的句柄且不递增计数；
+       - 在读取和清理回调返回后校验节点代数。清理期间若已安装新的样式或文本绑定，保留新绑定，释放外层尚未登记的 effect 并返回 `false`。
        - `unbind_*`、手动 `remove_node`（迭代整棵子树）与外层 `OwnerScope::dispose()`（触发节点清理调用 `remove_node(id)`，过期代数句柄自然幂等短路）三条路径汇聚至同一幂等销毁入口，绝不泄漏或重复扣减计数。
   - **理由**：避免 `@delta` 作用域静默销毁效果导致 `LayoutTree` 诊断计数失真，同时保证嵌套 `OwnerScope` 销毁与提前手动 `remove_node` 任意交错下 `tree.diagnostics()` 与 `rt.diagnostics()` 严格同步归零。
   - **证据**：`docs/layout-arena-tree/evidence/d0/delta-moonbit-probe.txt`（三后端 `--deny-warn` 实测通过）。
   - **被否替代方案**：将绑定直接挂在调用时 `current_scope`（重复绑定会在 scope 累积死闭包，且子 scope 提前销毁会导致 `LayoutTree` 计数与 `@delta` 实际存活态漂移）。
   - **错误返工后果**：生命周期测试失败、诊断计数漂移，需重构全部绑定模块。
 
-- **`D-03`（`bind_style` / `bind_text` 值相等短路与 `bind_children` 5 类 `ListPatch` `O(|Δ|)` 增量同步）**：
+- **`D-03`（`bind_style` / `bind_text` 值相等短路与 `bind_children` 5 类 `ListPatch` 增量同步）**：
   - **结论**：
     1. `bind_style(id, scheduler?, reader : () -> @style.BoxStyle)` 与 `bind_text(id, scheduler?, reader : () -> (String, @text.TextStyle))` 借助 `@delta.autorun_with_options(rt, scheduler?, fn(_ctx) { ... })` 自动追踪 `Atom`、`Computed` 及内联派生闭包；每次求值先校验 `is_alive(id)`，若新值与当前槽位值相等则直接短路返回，不标脏、不清空 `LayoutCache` 或 `MeasureCache`。
     2. `bind_children(parent_id, rx_list : @delta.RxList[@geom.LayoutNodeId], scheduler?)` 若 `parent_id` 无效或 `!rx_list.is_alive()` 则安全返回 `false` 零订阅；初始调用 `set_children` 同步 `rx_list.peek_array()`（不触发追踪），随后订阅 `rx_list.on_change(scheduler?, ...)`：
@@ -78,7 +78,7 @@ next-step: 无（任务已完成）
          - `Clear`：拆离全部子节点但不销毁节点；
          - `ReplaceAll`：差量/原地重连 `new_items`（存活兄弟节点零重建，保留各自句柄与缓存）。
        - 若因 `rx_list` 含非法/环路/重复句柄或外部并发手动修改导致长度/成员脱节，自动安全回退到 `set_children(parent_id, rx_list.peek_array())` 保证拓扑绝不损坏。
-  - **理由**：严格满足 `O(|Δ|)` 增量同步与未受影响兄弟节点零重建，同时在对抗性输入下保持绝对安全。
+  - **理由**：复用未受影响的兄弟节点。定位下标要走兄弟链，防环校验要走祖先链，失去同步时还需读取完整快照。
   - **证据**：`docs/layout-arena-tree/evidence/d0/delta-moonbit-probe.txt`、`docs/layout-arena-tree/evidence/d0/verify_d0_invariants.mjs`（Part 1）。
   - **被否替代方案**：收到任意 `ListPatch` 一律全量 `set_children`（退化为 `O(N)`）；仅接受 `Atom` 参数（违背 `l2-architecture-and-seam-contract.md` 第 3.1 节）。
   - **错误返工后果**：违反 `REQ-03` / `REQ-04`，需重写响应式同步层。
@@ -89,11 +89,9 @@ next-step: 无（任务已完成）
     2. 严格区分两种脏路径：
        - **自身样式变脏**（`set_style`、`bind_style` 变更、节点挂载/换父）：标记 `u.self_dirty = true`、清空 `u.layout_cache`，**不**在 `u` 自身截断，向上调用 `propagate_dirty_up(u.parent)`（若无父则入队 `u`）；
        - **后代/子节点拓扑变脏**（子节点增删重排、后代向上传播）及**边界内文本变更**：标记 `u.has_dirty_descendant = true`（文本变更另标记 `u.self_dirty = true`）、清空 `u.layout_cache`；若 `u` 满足 `is_relayout_boundary(u)` 且自身未发生外框样式变更（`!u.style_dirty`），立即在 `u` 截断并去重入队 `dirty_roots`（通过 `u.in_dirty_roots` 布尔位保证 `O(1)` 去重），否则继续向上传播至父节点或根。
-    3. `compute_incremental` 排空 `dirty_roots` 前，对每个候选边界 `b` 做一次沿 `parent` 向 `root_id` 的上行路径检查：
-       - 若任意严格祖先 `anc` 满足 `anc.in_dirty_roots == true`（祖先支配），跳过下层冗余边界 `b`；
-       - 若存在 `Display::None` 严格祖先或无法抵达 `root_id`（游离孤子树），跳过 `b`；
-       - 若 `b != root_id` 但 `b` 在入队后丧失 `RelayoutBoundary` 资格，自动向上提升至最近合法边界或 `root_id`。
-  - **理由**：彻底杜绝自顶向下 `O(N)` 寻脏扫描与嵌套边界重复求解，确保 1,000+ 节点树在 `RelayoutBoundary` 内部单点变更时 `visited_nodes` 严格受限于局部边界子树。
+    3. `compute_incremental` 沿父链校验可见性，将失去边界资格的节点提升到最近有效边界或根。候选按深度从浅到深求解，祖先命中中间容器缓存时，尚未求解的深层候选仍会单独运行。
+    4. 在提交前比较本帧已求解候选的原始首行基线与上次提交值，包括由祖先带着求解的候选和 `None` 变化。基线变化时按深度自下而上合并父路径，清除受影响祖先的终排和探测缓存。到达上一层边界或根时使用本帧输入重新求解，复用刚更新的子项。外层边界对外基线稳定时停止上行，最后统一提交对齐结果。
+  - **理由**是让局部变更保留缓存剪枝，同时让固定尺寸容器能向上导出新的基线。`visited_nodes` 统计求解缓存未命中，祖先路径检查、候选排序和提交遍历另有开销。
   - **证据**：`src/style/box_style.mbt`、`docs/layout-arena-tree/evidence/d0/verify_d0_invariants.mjs`（Part 2：1,101 节点树单叶变更仅访问 `11 < 20` 节点且祖先边界准确支配子边界）。
   - **被否替代方案**：自顶向下全树遍历寻脏（`O(N)` 退化，违背技术目标 2）；仅用单一 `dirty` 标志不区分自身样式与后代变脏（导致边界自身宽高变更被错误截断，父容器不同步）。
   - **错误返工后果**：复杂度断言失败或几何错位，需重构整个脏传播状态机。
@@ -104,7 +102,7 @@ next-step: 无（任务已完成）
     2. `LayoutContext::compute_child` 在 `tree` 层集中承担四项职责：
        - **`Display::None` 短路与子树隐藏**：若节点为 `Display::None`，不调用 `ChildSolver` 与 `TextMeasurer`，直接返回 `LayoutOutput::zero()`；在 `PerformLayout` 模式下执行 `hide_subtree(id)`；此外，任何容器节点在 `PerformLayout` 完成 `compute_container` 后，`tree` 层自动扫描其直接子节点，对未被求解器访问且先前已提交或处于脏态的 `Display::None` 子节点补执行 `hide_subtree`，确保未来 `flex`/`grid` 求解器跳过 `Display::None` 子项时仍零残留。
        - **多槽位 `LayoutCache`**：每节点维护 `final_layout : (LayoutInput, LayoutOutput)?` 与最多 9 个 `ComputeSize` 探测槽位（LRU/定长覆盖）；干净节点在 `PerformLayout` 命中 `final_layout` 时跳过子树递归并递增 `layout_cache_hits`，`ComputeSize` 亦可命中同参数的 `final_layout` 或探测槽位；节点标脏或执行 `hide_subtree` 时均必须清空其 `LayoutCache`（避免 `Display::None` 恢复或拆离重挂后命中陈旧缓存跳过递归与重测）。
-       - **叶节点文本测量与退化清理**：对无子节点的文本叶节点，按 `BoxStyle` 解析 `padding`/`border` 与内可用空间，经 `node.measure_cache.measure(measurer, ...)` 测量（精确按 `cache_misses` 增量累计 `stats.text_measure_calls`）；在 `PerformLayout` 下采纳 `shaped_text_id` 并记录 `padding`/`border`/`content_size`/`first_baseline`/`shaped_text_id`。对于不再是文本叶节点的节点（包括已清除文本的叶节点或追加子节点后转为容器的原文本节点），在 `PerformLayout` 时调用其 `measure_cache.clear_all()` 并汇入待退役队列、清空 `measure_cache` 与 `shaped_text_id`，确保旧采纳 `ShapedTextId` 在新帧提交时确定性释放且绝不提前释放。
+       - **叶节点文本测量与退化清理**：对无子节点的文本叶节点，按 `BoxStyle` 解析 `padding`/`border` 与内可用空间，经 `node.measure_cache.measure(measurer, ...)` 测量（精确按 `cache_misses` 增量累计 `stats.text_measure_calls`）；在 `PerformLayout` 下采纳 `shaped_text_id` 并记录 `padding`/`border`/`content_size`/`first_baseline`/`shaped_text_id`。对于不再是文本叶节点的节点（包括已清除文本的叶节点或追加子节点后转为容器的原文本节点），在 `PerformLayout` 时调用其 `measure_cache.clear_all()` 并清空 `measure_cache` 与 `shaped_text_id`，仅在树级引用计数归零时登记退役。
        - **容器分派**：其余节点委托 `solver.compute_container(ctx, node_id, input)`，并记录 `last_layout_input` 与无舍入外框。
   - **理由**：与 W3C Flexbox / CSS Grid / Taffy 两趟（探测 + 终排）求解架构天然对齐，彻底消除未来 `src/flex/` 与 `src/grid/` 的循环依赖。
   - **证据**：`docs/layout-arena-tree/evidence/d0/delta-moonbit-probe.txt`（三后端 `&Trait` 特征对象分派验证通过）。
@@ -114,19 +112,20 @@ next-step: 无（任务已完成）
 - **`D-06`（保序 `LayoutPatch` 提交、游离/切根隐藏清理、全路径 `scale_factor` 重对齐与延迟退役 `ShapedTextId` 排空）**：
   - **结论**：
     1. **统一 `hide_subtree` 与游离/切根清理**：
-       - `hide_subtree(root_sub)` 迭代遍历 `root_sub` 及其全部后代，对每个节点**无条件清空 `layout_cache`**、清除脏标记与 `in_dirty_roots`，对已提交节点推入 `Remove(id, user_tag)` 并清除 `has_committed_frame` / `committed_frame` / `unrounded_frame` / `last_parent_origin` / `last_layout_input`，并对持有 `measure_cache` 的节点调用 `clear_all()` 后将退役 ID 汇入树级待退役账本。
-       - **切根清理**：`compute_incremental(root_id, ...)` 若检测到 `last_root_id == Some(old_root)` 且 `old_root != root_id` 且 `old_root` 存活，检查 `old_root` 是否仍位于 `root_id` 下且路径上无 `Display::None` 祖先；若不满足则立即对 `old_root` 执行 `hide_subtree(old_root)`。
+       - `hide_subtree(root_sub)` 迭代遍历 `root_sub` 及其全部后代，对每个节点**无条件清空 `layout_cache`**、清除脏标记与 `in_dirty_roots`，对已提交节点推入 `Remove(id, committed_user_tag)` 并清除 `has_committed_frame` / `committed_frame` / `unrounded_frame` / `last_parent_origin` / `last_layout_input`，并对持有 `measure_cache` 的节点调用 `clear_all()` 归还该节点在树级账本中的引用。
+       - **切根清理**：`compute_incremental(root_id, ...)` 若检测到 `last_root_id == Some(old_root)` 且 `old_root != root_id` 且 `old_root` 存活，检查 `old_root` 是否仍位于 `root_id` 下且路径上无 `Display::None` 祖先；若不满足则隐藏旧根，同时保留新根及其子树。
        - **游离与重挂至隐藏容器清理**：节点被拆离父节点或更换父节点时，若自身已提交则记入 `detached_committed`；`compute_incremental` 提交前逐项校验：仅当节点存活、能沿 `parent` 链抵达 `root_id`、且自身及路径上**不存在任何 `Display::None` 祖先**时视为仍在可见树内，否则立即执行 `hide_subtree` 发射 `Remove` 并释放采纳塑形句柄。
     2. **同帧瞬态增删抵消与槽位复用 ABA 安全**：仅对 `has_committed_frame == true` 的节点在 `remove_node` / `hide_subtree` 时推入 `pending_removes`；同帧内新建又移除的节点从未提交，自动抵消零输出；同帧内移除旧节点（`gen=1`）后槽位复用给新节点（`gen=2`）时，`pending_removes` 保留 `(id_gen1, tag1)`，`upserts` 携带 `(id_gen2, tag2, frame2)`，最终 `patches` **严格先拼接全部 `Remove`、再拼接全部 `Upsert`**。
+       - `set_user_tag` 按完整代数 ID 合并待提交标签，还原到已提交值即撤销。几何提交后用已提交帧处理剩余可见节点，标签变化只发一次 `Upsert`，不遍历子树、不重测。提交前隐藏、拆离或删除时，`Remove` 仍带上次提交的标签。
     3. **高分屏 `scale_factor` 规范化与全路径重对齐**：
        - 入口将 `scale_factor : Double?` 经 `@geom.try_positive_finite` 规范化为 `norm_scale : Double?`（`None`、`NaN`、`±Inf`、`<= 0.0` 一律归一为 `None`，杜绝 `NaN` 破坏跨帧相等比较）。
-       - **跨帧 `scale_factor` 变更**（`last_scale_factor != norm_scale`，涵盖 `None -> Some(sf)`、`Some(s1) -> Some(s2)` 与 `Some(sf) -> None`）：保留干净节点的 `LayoutCache`（零冗余 `ChildSolver` / `TextMeasurer` 调用），提交阶段从 `root_id` 以 `Point::zero()` 执行一次 `force_realign = true` 的可见树提交遍历，刷新全树 `last_parent_origin` 并按新 `norm_scale` 重新计算对齐/未舍入帧，仅对 `aligned_frame != committed_frame` 的节点发射 `Upsert`。
+       - **跨帧 `scale_factor` 变更**（`last_scale_factor != norm_scale`，涵盖 `None -> Some(sf)`、`Some(s1) -> Some(s2)` 与 `Some(sf) -> None`）：保留干净节点的 `LayoutCache`（零冗余 `ChildSolver` / `TextMeasurer` 调用），提交阶段从 `root_id` 以 `Point::zero()` 执行一次 `force_realign = true` 的可见树提交遍历，刷新全树 `last_parent_origin` 并按新 `norm_scale` 重新计算对齐/未舍入帧，仅对新提交、对齐帧或标签改变的节点发射 `Upsert`。
        - **同 `scale_factor` 帧**：仅遍历本帧实际求解的局部子树（从 `root_id` 或各生效 `dirty_roots` 及其保存的 `last_parent_origin` 出发），实时刷新 `last_parent_origin`；当干净缓存命中子节点未重算内部布局但 `last_parent_origin` 发生变化且 `norm_scale` 为 `Some(sf)` 时，仅沿其可见已提交子树执行轻量像素重对齐（零 `ChildSolver` / `TextMeasurer` 调用），确保与全树冷排逐比特一致。
     4. **延迟退役 `ShapedTextId` 排空与独立释放**：
-       - 帧内 `ComputeSize` / `PerformLayout` 期间执行 `MeasureCache::measure`、`adopt` 或 `invalidate` 时，**不在缓存淘汰当下调用 `drain_retired_into`**（保留 `MeasureCache` 内部 `pending_set` 的 `retain` 撤销保护，杜绝同帧先淘汰后采纳引发早释），仅将产生待退役项的节点去重登记到 `nodes_with_pending_measure_drain`。
-       - 在 `compute_incremental` 全部求解、`adopt()`、隐藏与帧提交完成后，再统一对 `nodes_with_pending_measure_drain` 中存活节点调用 `MeasureCache::drain_retired_into` 汇入去重的树级 `pending_retired_shaped` 账本，并一次性排空回调 `measurer.release(id)`。
-       - 节点经 `remove_node`、`hide_subtree` 或 `PerformLayout` 退化为非文本节点调用 `clear_all()` 时（不可能再采纳旧句柄），立即将退役 ID 汇入 `pending_retired_shaped`。
-       - 提供 `release_retired_shaped_texts(measurer : &@text.TextMeasurer) -> Int32`（与 `drain_retired_shaped_texts() -> Array[@geom.ShapedTextId]`）同步排空 `nodes_with_pending_measure_drain` 与 `pending_retired_shaped` 供整树销毁后独立归零；`RetainedDiagnostics::active_shaped_texts` 汇总全部存活节点 `live_shaped_count() + pending_retirement_count()` 与树级 `pending_retired_shaped` 计数，未排空前 `is_clean()` 为 `false`、排空后严格归 `0`。
+       - 树内所有 `MeasureCache` 共用一个 `ShapedTextLedger`。探测、采纳、淘汰、隐藏、切根和销毁直接增减同一份引用计数。最后一份引用消失时登记退役，排空前任意缓存重取均会撤销该次登记。
+       - `invalidate_text_measurement(id)` 使单节点的测量和布局缓存失效，保留上次已采纳句柄。字体环境全局变化时，宿主遍历受影响的文本节点句柄，逐个失效后计算一次。测量、查询和释放须使用同一资源池。
+       - 计算末尾按最终有效顺序调用 `measurer.release(id)`。无后续帧的销毁路径应调用 `release_retired_shaped_texts(measurer)` 或自行转交 `drain_retired_shaped_texts()` 的结果。通知仅代表本树已放弃引用，L3 回收时机见接缝规范第 3.3 节。
+       - `RetainedDiagnostics::active_shaped_texts` 按树统计仍被持有或等待通知的非空标识数，同号只计一次。
   - **理由**：彻底闭合 `scale_factor` 跨帧切换、`Display::None` 恢复/隐藏重挂/切根缓存残留，以及同帧先淘汰后采纳与文本叶转容器的 `ShapedTextId` 生命周期四类状态机缺陷。
   - **证据**：`src/geom/pixel_grid.mbt`、`src/text/measure_cache.mbt`、`docs/layout-arena-tree/evidence/d0/verify_d0_invariants.mjs`（Part 3）、`docs/layout-arena-tree/evidence/d1/verify_d1_invariants.mjs` 与 `docs/layout-arena-tree/evidence/d1/d1-reverify.txt`。
   - **被否替代方案**：仅在 `origin_changed && Some(sf)` 时重对齐（跨帧切换 `scale_factor` 时在干净树上漏更新 `committed_frame`）；缓存淘汰时立即 `drain_retired_into`（破坏 `MeasureCache::adopt` 撤销保护，在 `tree` 层复现早释）；`hide_subtree` 不清 `LayoutCache`（导致隐藏恢复后丢 `Upsert` 或透传已释句柄）。
@@ -173,7 +172,7 @@ next-step: 无（任务已完成）
 ## 6. 圈计划
 
 ### `M-01`：竖切片——Arena 无环拓扑、`@delta` 响应式绑定与诊断底座（状态：`已完成`）
-- **可观察结果**：`src/tree/` 子包可独立通过三后端 `--deny-warn` 编译与测试，完整交付 Arena 节点池与侵入式双向链表拓扑、无环/过期句柄校验、`OwnerScope` 自动/显式生命周期、`bind_style`/`bind_text`（闭包读取、相等短路、可选 `scheduler`）、`bind_children`（5 类 `ListPatch` `O(|Δ|)` 增量同步）与 `RetainedDiagnostics`。
+- **可观察结果**：`src/tree/` 子包可独立通过三后端 `--deny-warn` 编译与测试，完整交付 Arena 节点池与侵入式双向链表拓扑、无环/过期句柄校验、`OwnerScope` 自动/显式生命周期、`bind_style`/`bind_text`（闭包读取、相等短路、可选 `scheduler`）、`bind_children`（5 类 `ListPatch` 增量同步）与 `RetainedDiagnostics`。
 - **覆盖要求**：`REQ-01`、`REQ-02`、`REQ-03`、`REQ-04`、`REQ-08`、`REQ-09`（隔离与门禁）。
 - **前置里程碑**：无。
 - **退休风险**：`R-03`。
@@ -190,7 +189,7 @@ next-step: 无（任务已完成）
   - **`M-01 Step 1`**：建立 `src/tree/` 子包（`moon.pkg`、Arena 槽位与侵入式双向链表拓扑、`OwnerScope` 自动/显式绑定、`bind_style`/`bind_text`/`bind_children` 与 5 类 `ListPatch` 增量同步、`RetainedDiagnostics`、退役塑形排空接口），补齐黑盒/白盒全维度测试，运行 `bash scripts/update-mbti.sh` 与 `bash scripts/ci.sh` 全绿并提交检查点。
 
 ### `M-02`：`RelayoutBoundary` 局部重排、多槽位 `LayoutCache`、开放 `ChildSolver` 与保序 `LayoutPatch` 提交引擎（状态：`已完成`）
-- **可观察结果**：在 `src/tree/` 补齐 `RunMode`/`SizingMode`/`LayoutInput`/`LayoutOutput`/`LayoutCache`/`SolverStats`/`ComputeResult`/`ChildSolver`/`LayoutContext` 与 `compute_incremental` 增量提交引擎；使用包内 `MockStackSolver` 通过 1,000+ 节点树 `RelayoutBoundary` `O(|Δ_layout|)` 复杂度、静态重跑零访问、嵌套边界支配、`Display::None` 隐藏、文本测量缓存与采纳、同帧增删抵消与 `Remove`-先于-`Upsert` 保序、高分屏 `scale_factor` 无裂缝与位移重对齐、以及三者（`tree` / `rt` / `VirtualTextMeasurer`）混合销毁归零测试。
+- **可观察结果**：在 `src/tree/` 补齐 `RunMode`/`SizingMode`/`LayoutInput`/`LayoutOutput`/`LayoutCache`/`SolverStats`/`ComputeResult`/`ChildSolver`/`LayoutContext` 与 `compute_incremental` 增量提交引擎；使用包内 `MockStackSolver` 通过 1,000+ 节点树 `RelayoutBoundary` 局部重算访问上限、静态重跑零访问、嵌套边界支配、`Display::None` 隐藏、文本测量缓存与采纳、同帧增删抵消与 `Remove`-先于-`Upsert` 保序、高分屏 `scale_factor` 无裂缝与位移重对齐、以及三者（`tree` / `rt` / `VirtualTextMeasurer`）混合销毁归零测试。
 - **覆盖要求**：`REQ-05`、`REQ-06`、`REQ-07`、`REQ-08`、`REQ-09`。
 - **前置里程碑**：`M-01`。
 - **退休风险**：`R-04`。

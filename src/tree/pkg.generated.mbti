@@ -90,6 +90,7 @@ pub fn LayoutTree::has_children_binding(Self, @geom.LayoutNodeId) -> Bool
 pub fn LayoutTree::has_style_binding(Self, @geom.LayoutNodeId) -> Bool
 pub fn LayoutTree::has_text_binding(Self, @geom.LayoutNodeId) -> Bool
 pub fn LayoutTree::insert_child_at(Self, @geom.LayoutNodeId, Int32, @geom.LayoutNodeId) -> Bool
+pub fn LayoutTree::invalidate_text_measurement(Self, @geom.LayoutNodeId) -> Bool
 pub fn LayoutTree::is_alive(Self, @geom.LayoutNodeId) -> Bool
 pub fn LayoutTree::is_dirty(Self, @geom.LayoutNodeId) -> Bool
 pub fn LayoutTree::is_relayout_boundary(Self, @geom.LayoutNodeId) -> Bool

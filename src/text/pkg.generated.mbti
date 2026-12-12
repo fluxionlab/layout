@@ -69,6 +69,14 @@ pub fn MeasureCache::new(max_definite_slots? : Int32) -> Self
 pub fn MeasureCache::pending_retirement_count(Self) -> Int32
 pub fn MeasureCache::release_retired(Self, &TextMeasurer) -> Int32
 
+pub struct ShapedTextLedger {
+  // private fields
+}
+pub fn ShapedTextLedger::drain_retired(Self) -> Array[@geom.ShapedTextId]
+pub fn ShapedTextLedger::new() -> Self
+pub fn ShapedTextLedger::new_cache(Self, max_definite_slots? : Int32) -> MeasureCache
+pub fn ShapedTextLedger::retained_count(Self) -> Int32
+
 #derive(Eq, Hash, @debug.Debug)
 pub(all) enum TextAffinity {
   Leading

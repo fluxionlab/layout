@@ -222,7 +222,7 @@ test "wb: MeasureCache diagnostics and independent ShapedTextId retirement achie
   let vm = @text.VirtualTextMeasurer::new()
   rt.with_scope(scope, () => {
     let n1 = tree.create_text_node("Hello world")
-    let cache = @text.MeasureCache::new()
+    let cache = tree.shaped_texts.new_cache()
     let max_c = @style.AvailableSpace::max_content()
     let r1 = cache.measure(
       vm,

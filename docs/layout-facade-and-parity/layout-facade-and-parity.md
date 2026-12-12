@@ -38,7 +38,7 @@ next-step: 已完成（全部里程碑已完成、全部风险已退休；交主
 | **核心目标 2**：全栈一致性、高分屏闭合、增量复杂度与双重零泄漏门禁 | 顶层目标 | 契约 `C-02`（`bash scripts/ci.sh` + 三后端 `--release` `moon test` 全量通过） | `M-01`, `M-02` |
 | **REQ-05** 4+ 层 `Flex <-> Grid <-> Text` 交替嵌套与一次塑形复用门禁 | 承重：核心目标 2 | `src/facade_nesting_test.mbt` 4+ 层工作台黑盒测试 + 零冗余 `measure_calls()` + UTF-16 代理对查询 + 退役归零 + `C-02` | `M-01` |
 | **REQ-06** 高分屏无裂缝像素网格闭合门禁 | 承重：核心目标 2 | `src/parity_stress_test.mbt` `1.25x`/`1.5x`/`2.0x`/`3.0x` Grid `1fr 2fr 1fr` + Flex 三等分嵌套物理像素边缘闭合断言 + `C-02` | `M-02` |
-| **REQ-07** 5,000+ 节点严格 `O(|Δ_layout|)` 增量复杂度与扁平二进制门禁 | 承重：核心目标 2 | `src/parity_stress_test.mbt` 5,000+ 节点含 `RelayoutBoundary` 树（静态 `visited_nodes == 0` / 局部 `< 50` / `WireEncoder` 往返等价 / `RxList` `splice`+`reorder` 且 `Remove` 先于 `Upsert`）+ `C-02` | `M-02` |
+| **REQ-07** 5,000+ 节点局部求解访问上限与扁平二进制门禁 | 承重：核心目标 2 | `src/parity_stress_test.mbt` 5,000+ 节点含 `RelayoutBoundary` 树（静态 `visited_nodes == 0` / 局部 `< 50` / `WireEncoder` 往返等价 / `RxList` `splice`+`reorder` 且 `Remove` 先于 `Upsert`）+ `C-02` | `M-02` |
 | **REQ-08** 2,000+ 轮 Perceus 与 `@delta` 双重零泄漏三后端 `--release` 压力门禁 | 承重：核心目标 2 | `src/parity_stress_test.mbt` 2,000+ 轮确定性种子压力循环，debug 与 `--release` 三后端三重诊断归零 + `C-02` | `M-02` |
 | **核心目标 3 / REQ-09** 纯 MoonBit、只读 `.deps/delta` 与 PR 合入 `main` 干净克隆验收 | 承重：核心目标 3 | 契约 `C-03`（零 `extern`、`.deps/delta` 零改动、普通合并 `origin/main` + `gh pr merge --merge` + `origin/main` 干净克隆全量 debug & `--release` 复验） | `M-03` |
 
@@ -56,7 +56,7 @@ next-step: 已完成（全部里程碑已完成、全部风险已退休；交主
   - `src/builders.mbt`：面向下游 L3 的人体工学样式/尺寸/轨道构建器辅助函数。
   - `src/dispatcher_wbtest.mbt`（白盒）：`Display::Block` 与分派器边界细节单元测试。
   - `src/facade_nesting_test.mbt`（黑盒，仅使用 `@layout` 与 `@delta`）：`M-01` 门面单包可用性、4+ 层 `Flex <-> Grid <-> Block <-> Text` 工作台嵌套、一次塑形复用、UTF-16 代理对查询与退役归零测试。
-  - `src/parity_stress_test.mbt`（黑盒，仅使用 `@layout` 与 `@delta`）：`M-02` 高分屏 `1.25x/1.5x/2.0x/3.0x` 无裂缝嵌套、5,000+ 节点 `O(|Δ_layout|)` + 二进制往返、`RxList` `splice`/`reorder` 及 2,000+ 轮三重零泄漏压力门禁测试。
+  - `src/parity_stress_test.mbt`（黑盒，仅使用 `@layout` 与 `@delta`）：`M-02` 高分屏 `1.25x/1.5x/2.0x/3.0x` 无裂缝嵌套、5,000+ 节点局部求解访问上限 + 二进制往返、`RxList` `splice`/`reorder` 及 2,000+ 轮三重零泄漏压力门禁测试。
   - `src/moon.pkg`：生产 `import` 仅导入直接用到的 `fluxionlab/delta/core`、`fluxionlab/delta/list` 与 `fluxionlab/layout/{geom,style,text,tree,flex,grid,wire}`（严格避免 `--deny-warn` 未用导入警告）；`for "test"` 保留 `fluxionlab/delta`（供 `README.mbt.md` doctest 及黑盒测试仅以 `@delta` + `@layout` 编写）。
 - **理由**：模块职责正交，黑盒测试与 `README.mbt.md` 不导入任何 `fluxionlab/layout/<subpkg>` 即可直接验证 REQ-03 单包可用性，并延续 `fluxionlab/delta/src/facade.mbt` 的仓库惯例。
 - **证据位置**：`.deps/delta/src/facade.mbt`、`src/moon.pkg`、`evidence/d0/exports-inventory.txt`。
@@ -87,7 +87,7 @@ next-step: 已完成（全部里程碑已完成、全部风险已退休；交主
   - 内部字段：`priv tree : @tree.LayoutTree`、`priv solver : UnifiedSolver`、`priv wire_encoder : @wire.WireEncoder`（严格单向无环所有权链 `LayoutEngine -> LayoutTree -> @delta.Runtime`，不持有任何 `TextMeasurer` 或回调闭包的回指引用）。
   - 核心方法：
     - 构造与底层访问：`LayoutEngine::new(@core.Runtime) -> Self`、`runtime(Self) -> @core.Runtime`、`tree(Self) -> @tree.LayoutTree`、`diagnostics(Self) -> @tree.RetainedDiagnostics`、`node_count(Self) -> Int32`。
-    - 节点与拓扑操作：完整转发 `create_node`、`create_text_node`、`remove_node`、`is_alive`、`is_dirty`、`is_relayout_boundary`、`is_text_node`、`parent`、`child_count`、`first_child`、`last_child`、`prev_sibling`、`next_sibling`、`child_at`、`children`、`for_each_child`、`append_child`、`insert_child_at`、`remove_child`、`replace_child`、`set_children`、`style`、`set_style`、`text`、`text_style`、`set_text`、`clear_text`、`user_tag`、`set_user_tag`、`committed_frame`。
+    - 节点与拓扑操作：完整转发 `create_node`、`create_text_node`、`remove_node`、`is_alive`、`is_dirty`、`is_relayout_boundary`、`is_text_node`、`parent`、`child_count`、`first_child`、`last_child`、`prev_sibling`、`next_sibling`、`child_at`、`children`、`for_each_child`、`append_child`、`insert_child_at`、`remove_child`、`replace_child`、`set_children`、`style`、`set_style`、`text`、`text_style`、`set_text`、`invalidate_text_measurement`、`clear_text`、`user_tag`、`set_user_tag`、`committed_frame`。
     - `@delta` 响应式绑定：完整转发 `bind_style`、`unbind_style`、`has_style_binding`、`bind_text`、`unbind_text`、`has_text_binding`、`bind_children`、`unbind_children`、`has_children_binding`。
     - 增量求解与二进制编码：
       - `compute_incremental(Self, @geom.LayoutNodeId, @style.AvailableSpace, @style.AvailableSpace, &@text.TextMeasurer, scale_factor? : Double) -> @tree.ComputeResult`（使用内置 `UnifiedSolver`，对 JS/wasm-gc 零序列化）；
@@ -135,7 +135,7 @@ next-step: 已完成（全部里程碑已完成、全部风险已退休；交主
   2. **高分屏物理像素闭合门禁（REQ-06）**：
      - 在 `scale_factor` ∈ `{1.25, 1.5, 2.0, 3.0}` 下，构造含奇数/分数逻辑宽高的外层容器（如 `width: 333.0`、`415.0`、`799.0`）嵌套 `1fr 2fr 1fr` CSS Grid 与三等分 `flex_grow: 1` Flexbox（含多层偏移与 `padding`），端到端执行 `engine.compute_incremental(..., scale_factor=sf)`；
      - 对每组相邻兄弟 `(a, b)` 断言物理像素对齐边缘完全闭合：`((ox + a.x + a.w) * sf).round() == ((ox + b.x) * sf).round()` 且逻辑坐标满足 `abs((a.x + a.w) - b.x) <= 1.0e-9`，且首项左边缘对齐容器内容左边缘、末项右边缘闭合对齐容器内容右边缘（行轴同理）。
-  3. **5,000+ 节点 `O(|Δ_layout|)` + 扁平二进制 + `RxList` 门禁（REQ-07）**：
+  3. **5,000+ 节点局部求解访问上限 + 扁平二进制 + `RxList` 门禁（REQ-07）**：
      - 构建 `>= 5,000` 节点的层级 UI 树（例如 `250` 个 `RelayoutBoundary` 面板 × 每面板 `20` 节点 = `5,000+` 节点，混合 `Grid`、`Flex`、`Block` 与文本叶，绑定 `@delta.Atom`、`@delta.Computed` 样式闭包与 `RxList` 子节点列表）；
      - 断言：(a) 首次全量布局后再次调用静态帧 `stats.visited_nodes == 0` 且 `patches.length() == 0`；(b) 修改单个 20 节点 `RelayoutBoundary` 内单个叶节点的文本 `Atom` 或尺寸 `Atom` 后，`stats.visited_nodes < 50`、`patches.length() > 0` 且 `decode_patches(wire_bytes) == res.patches`（同时验证 `engine.compute_wire` 复用 `WireEncoder` 稳态 `reallocation_count` 不增长）；(c) 对目标 `RelayoutBoundary` 内部的 `RxList` 执行 `splice`（删除旧节点并插入新节点）与 `reorder`，断言仅局部更新（`visited_nodes < 50`）且产出 `patches` 中所有 `Remove` 严格排在所有 `Upsert` 之前并完整往返二进制编解码。
   4. **2,000+ 轮 Perceus 与 `@delta` 双重零泄漏压力门禁（REQ-08）**：
@@ -243,7 +243,7 @@ next-step: 已完成（全部里程碑已完成、全部风险已退休；交主
 - **初始步划分**：
   - `M-01 Step 1`：实现 `src/{reexports,dispatcher,engine,builders}.mbt`、`src/moon.pkg`、`README.mbt.md`、`src/dispatcher_wbtest.mbt` 与 `src/facade_nesting_test.mbt`，运行 `bash scripts/update-mbti.sh`、`bash scripts/ci.sh`、三后端 `--release` 与洁净门禁自查，推送检查点并标 `M-01` 为 `待审`。
 
-### M-02：高分屏像素闭合、5,000+ 节点 `O(|Δ_layout|)` + 二进制往返与 2,000+ 轮三重零泄漏三后端 `--release` 压力门禁
+### M-02：高分屏像素闭合、5,000+ 节点局部求解访问上限 + 二进制往返与 2,000+ 轮三重零泄漏三后端 `--release` 压力门禁
 
 - **状态**：已完成
 - **可观察结果**：

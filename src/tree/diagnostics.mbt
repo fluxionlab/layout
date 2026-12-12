@@ -1,5 +1,6 @@
 ///|
-/// Real-time retention diagnostics for a `LayoutTree`.
+/// Real-time retention diagnostics for a `LayoutTree`. `active_shaped_texts`
+/// counts distinct nonempty IDs held by the tree or awaiting retirement.
 ///
 /// Mirrors `@delta.RetainedDiagnostics` so lifecycle tests can assert strict
 /// simultaneous cleanliness across `LayoutTree`, `@delta.Runtime`, and

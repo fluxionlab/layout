@@ -940,3 +940,26 @@ test "REQ-07: VirtualTextMeasurer diagnostics, active lifecycle, and invalid rel
   vm_strict.release(rs.shaped_text_id())
   vm_strict.assert_clean()
 }
+
+///|
+test "monotonic virtual IDs distinguish long-retired, active and never-issued handles after churn" {
+  let m = @text.VirtualTextMeasurer::new()
+  let space = @style.AvailableSpace::max_content()
+  let issue = fn() {
+    m.measure("", @text.TextStyle::default(), space, space).shaped_text_id()
+  }
+  let old = issue()
+  let kept = issue()
+  m.release(old)
+  for _i = 0; _i < 10000; _i = _i + 1 {
+    m.release(issue())
+  }
+  assert_eq(m.active_shaped_count(), 1)
+  assert_true(m.is_active(kept))
+  m.release(kept)
+  m.assert_clean()
+  m.release(old)
+  m.release(@geom.ShapedTextId::from_u64(10003UL))
+  assert_eq(m.double_release_calls(), 1)
+  assert_eq(m.unknown_release_calls(), 1)
+}

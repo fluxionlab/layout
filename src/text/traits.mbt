@@ -67,6 +67,11 @@ pub fn TextHitResult::line_index(self : TextHitResult) -> Int32 {
 /// Implementations decouple the layout kernel from platform font engines
 /// (CoreText / DirectWrite / HarfBuzz / StaticLayout) while returning opaque
 /// `ShapedTextId` handles for single-shape reuse across layout and rendering.
+///
+/// A tree's measurers and queries must share one resource pool. The same ID
+/// may appear in multiple caches and frames. `release` reports that this tree
+/// has dropped its last local reference. The host can reclaim it only after
+/// commit and after all other consumers, including in-flight frames, let go.
 pub(open) trait TextMeasurer {
   fn measure(
     Self,

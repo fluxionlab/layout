@@ -92,7 +92,7 @@ test "readme: reactive Flex <-> Grid layout, UTF-16 text query, wire round-trip,
     .unwrap()
   assert_eq(hit.utf16_offset(), 3)
 
-  // 4. Reactive update retires the previous ShapedTextId automatically
+  // 4. A reactive update drops the last reference to the previous shape here
   title_atom.set("更新完成 ✨")
   let (res2, wire2) = engine.compute_wire(
     root,
@@ -103,7 +103,17 @@ test "readme: reactive Flex <-> Grid layout, UTF-16 text query, wire round-trip,
   assert_eq(@layout.decode_patches(wire2), res2.patches)
   assert_eq(measurer.active_shaped_count(), 1)
 
-  // 5. Deterministic disposal guarantees triple diagnostics clean
+  // 5. Metadata reuses the aligned frame. A font change needs an explicit refresh.
+  assert_true(engine.set_user_tag(heading, 5UL))
+  let tagged = engine.compute(root, 600.0, 320.0, measurer)
+  assert_eq(tagged.stats.emitted_upserts, 1)
+  assert_eq(tagged.stats.visited_nodes, 0)
+  assert_eq(tagged.stats.text_measure_calls, 0)
+  assert_true(engine.invalidate_text_measurement(heading))
+  let refreshed = engine.compute(root, 600.0, 320.0, measurer)
+  assert_true(refreshed.stats.text_measure_calls > 0)
+
+  // 6. No further frame will run, so drain after disposing the owner.
   scope.dispose()
   let _ = engine.release_retired_shaped_texts(measurer)
   assert_true(engine.diagnostics().is_clean())
@@ -112,3 +122,25 @@ test "readme: reactive Flex <-> Grid layout, UTF-16 text query, wire round-trip,
   measurer.assert_clean()
 }
 ```
+
+## Host integration
+
+### Updates and costs
+
+`set_user_tag` changes metadata immediately. Compute coalesces writes by node index and generation. A visible tag change emits one `Upsert` with the final frame. Restoring the committed tag cancels the update. A node removed or hidden before commit emits `Remove` with its last committed tag. `is_dirty` describes layout work, so schedule a compute for tag edits even when it returns false.
+
+A tag-only frame processes the pending IDs without traversing the tree. Geometry work depends on ancestor depth, dirty-root sorting, the container passes and the affected subtrees. A fixed, clipped subtree can still export a changed first baseline. Compute updates the affected ancestors and aligned siblings before committing. Changing pixel scale can realign the entire visible tree. `visited_nodes` counts solver cache misses. It excludes cache hits, visibility checks and commit traversal. An explicit diagnostics snapshot scans arena slots to count cached measurements.
+
+### Fonts and shaped text
+
+Equal text and style reuse measurements. When fonts load or the shaping environment changes, call `invalidate_text_measurement(id)` on the engine or tree. This drops probe results and keeps the committed shape queryable until layout replaces it or the node is removed. The call returns false for stale handles and nodes without text. For a global change, iterate the host's live text handles, invalidate each affected node, then compute once.
+
+Use the same shaped-text resource pool for measurement, queries and release on a tree. Every cached probe and adopted frame holds a local reference. The final drop queues a nonempty ID once. Reacquiring it before the drain cancels that notice. Compute calls `release` in final retirement order. `diagnostics().active_shaped_texts` counts distinct live and pending IDs.
+
+Each notice applies to one tree. The host can reclaim or reuse a shape only after commit takes effect and all trees, scenes, native views and in-flight frames have finished using it. If teardown ends without another compute, call `release_retired_shaped_texts(measurer)` after disposing owners and removing standalone nodes, or forward the IDs from `drain_retired_shaped_texts()` yourself.
+
+### Ownership and cleanup order
+
+Managed nodes use `Runtime::try_create_child_scope` from `fluxionlab/delta`. The explicit or ambient owner still applies during `pause_collect_child`. An invalid explicit owner yields an invalid node ID. Without an ambient owner, an omitted owner creates a standalone node.
+
+`remove_node` invalidates the entire subtree before disposing its cleanup scopes and bindings. Managed nodes are removed before their owner's own `on_cleanup` callbacks. Early removal can change sibling order because delta swaps the last child into the vacated position. Sibling cleanup order is therefore unspecified. If cleanup installs a replacement style or text binding, that binding wins and the interrupted bind returns false.

@@ -57,16 +57,13 @@ test "wb: lone UTF-16 surrogates are scanned safely as single units without pani
 
 ///|
 fn assert_measure_cache_invariants(cache : MeasureCache) -> Unit raise {
-  // 1. ShapedTextId::none() must never enter ref_counts or pending_set.
+  // 1. ShapedTextId::none() must never enter ref_counts or pending.
   let none_id = @geom.ShapedTextId::none()
-  assert_false(cache.ref_counts.contains(none_id))
-  assert_false(cache.pending_set.contains(none_id))
+  assert_false(cache.ledger.ref_counts.contains(none_id))
+  assert_false(cache.ledger.pending.contains(none_id))
 
-  // 2. Definite slots and pending_order memory bounds.
+  // 2. Bound the LRU. The insertion-ordered pending map holds no history.
   assert_true(cache.definite_slots.length() <= cache.max_definite_slots)
-  assert_true(
-    cache.pending_order.length() <= cache.pending_set.length() * 2 + 16,
-  )
 
   // 3. Recompute exact reference counts from all slots + adopted.
   let expected : Map[@geom.ShapedTextId, Int32] = Map([])
@@ -91,15 +88,15 @@ fn assert_measure_cache_invariants(cache : MeasureCache) -> Unit raise {
   }
   bump(cache.adopted)
 
-  // Exact match between expected and cache.ref_counts.
-  assert_eq(cache.ref_counts.length(), expected.length())
+  // Exact match between expected and cache.ledger.ref_counts.
+  assert_eq(cache.ledger.ref_counts.length(), expected.length())
   for id, count in expected {
-    assert_eq(cache.ref_counts.get(id), Some(count))
-    // 4. Strict disjointness: keys(ref_counts) ∩ keys(pending_set) == ∅.
-    assert_false(cache.pending_set.contains(id))
+    assert_eq(cache.ledger.ref_counts.get(id), Some(count))
+    // 4. Strict disjointness: keys(ref_counts) ∩ keys(pending) == ∅.
+    assert_false(cache.ledger.pending.contains(id))
   }
-  for id, _ in cache.pending_set {
-    assert_false(cache.ref_counts.contains(id))
+  for id, _ in cache.ledger.pending {
+    assert_false(cache.ledger.ref_counts.contains(id))
   }
 
   // 5. Diagnostic views match underlying structures.
@@ -107,8 +104,8 @@ fn assert_measure_cache_invariants(cache : MeasureCache) -> Unit raise {
     (if cache.max_content is Some(_) { 1 } else { 0 }) +
     cache.definite_slots.length()
   assert_eq(cache.cached_entry_count(), slot_count)
-  assert_eq(cache.live_shaped_count(), cache.ref_counts.length())
-  assert_eq(cache.pending_retirement_count(), cache.pending_set.length())
+  assert_eq(cache.live_shaped_count(), cache.ledger.ref_counts.length())
+  assert_eq(cache.pending_retirement_count(), cache.ledger.pending.length())
 }
 
 ///|
@@ -130,7 +127,7 @@ test "wb: cache_tol <= wrap_tol and rejects >= 0.001px across 0..1e8" {
 }
 
 ///|
-test "wb: pending_order auto-compacts under repeated retain/dec_ref without drain" {
+test "wb: revocations leave no history under repeated retain/dec_ref without drain" {
   let cache = MeasureCache::new(max_definite_slots=1)
   let vm = VirtualTextMeasurer::new()
   let style = TextStyle::default()
@@ -143,7 +140,7 @@ test "wb: pending_order auto-compacts under repeated retain/dec_ref without drai
     max_c,
   )
   let id0 = r0.shaped_text_id()
-  // Evict id0 so it enters pending_set.
+  // Evict id0 so it enters pending.
   let _ = cache.measure(
     vm,
     "alpha beta",
@@ -153,17 +150,15 @@ test "wb: pending_order auto-compacts under repeated retain/dec_ref without drai
   )
   assert_measure_cache_invariants(cache)
   assert_eq(cache.pending_retirement_count(), 1)
-  // Repeatedly adopt(id0) -> adopt(none()) 60 times without draining.
-  for _i = 0; _i < 60; _i = _i + 1 {
+  // Repeatedly adopt and retire the same ID without draining.
+  for _i = 0; _i < 1000; _i = _i + 1 {
     cache.adopt(id0)
+    assert_true(cache.ledger.pending.is_empty())
     assert_measure_cache_invariants(cache)
     cache.adopt(@geom.ShapedTextId::none())
+    assert_eq(cache.ledger.pending.keys().to_array(), [id0])
     assert_measure_cache_invariants(cache)
   }
-  // Memory bound held strictly throughout.
-  assert_true(
-    cache.pending_order.length() <= cache.pending_set.length() * 2 + 16,
-  )
   // Single deduplicated drain of id0.
   let retired = cache.drain_retired()
   assert_eq(retired, [id0])
@@ -223,13 +218,8 @@ test "wb: 260-step pseudo-random stress enforces internal disjointness and exact
       }
     } else if op == 6 {
       // Re-adopt an arbitrary pending ID (B-01 stress!) if any exist.
-      if cache.pending_order.length() > 0 {
-        for cand in cache.pending_order {
-          if cache.pending_set.contains(cand) {
-            cache.adopt(cand)
-            break
-          }
-        }
+      if cache.ledger.pending.keys().next() is Some(cand) {
+        cache.adopt(cand)
       } else {
         cache.adopt(@geom.ShapedTextId::none())
       }

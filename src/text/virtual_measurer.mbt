@@ -534,13 +534,12 @@ pub suberror TextMeasurerError {
 ///|
 /// 100% pure-memory deterministic text measurer and UTF-16 layout query stub.
 ///
-/// Implements both `TextMeasurer` and `TextLayoutQuery`, tracks active/released
-/// `ShapedTextId` handles with monotonic never-reused IDs, and records invalid
-/// release calls (double release, unknown ID, or `ShapedTextId::none()`).
+/// Implements `TextMeasurer` and `TextLayoutQuery`. Issues consecutive IDs,
+/// tracks active handles and diagnoses duplicate, unknown or empty releases
+/// without retaining a history of every measurement.
 pub struct VirtualTextMeasurer {
   priv mut next_id : UInt64
   priv active : Map[@geom.ShapedTextId, ShapedRecord]
-  priv released : Map[@geom.ShapedTextId, Unit]
   priv mut measure_call_count : Int32
   priv mut release_call_count : Int32
   priv mut double_release_count : Int32
@@ -562,7 +561,6 @@ pub fn VirtualTextMeasurer::new(
   {
     next_id: 1UL,
     active: {},
-    released: {},
     measure_call_count: 0,
     release_call_count: 0,
     double_release_count: 0,
@@ -782,11 +780,12 @@ pub fn VirtualTextMeasurer::release(
   }
   if self.active.contains(id) {
     self.active.remove(id)
-    self.released.set(id, ())
     self.release_call_count = self.release_call_count + 1
     return
   }
-  if self.released.contains(id) {
+  // Every nonzero ID below next_id was issued. An inactive one has already
+  // been released, so no history of retired IDs is required.
+  if id.to_u64() < self.next_id {
     self.double_release_count = self.double_release_count + 1
     if self.first_invalid_error is None {
       self.first_invalid_error = Some(DoubleRelease(id))
