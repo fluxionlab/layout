@@ -173,6 +173,54 @@ test "REQ-01: ShapedTextId none sentinel and full 64-bit roundtrip" {
 }
 
 ///|
+test "REQ-02/REQ-03: ShapedTextId 31-bit pool index contract boundaries" {
+  // Sentinel none (0UL) is locus-compatible but has no pool index.
+  let none = @geom.ShapedTextId::none()
+  assert_eq(@geom.ShapedTextId::from_pool_index(0), none)
+  assert_eq(none.to_pool_index(), None)
+  assert_true(none.is_locus_compatible())
+
+  // Negative pool indices collapse to none().
+  let neg_cases : Array[Int] = [-1, -42, -2147483648]
+  for idx in neg_cases {
+    let id = @geom.ShapedTextId::from_pool_index(idx)
+    assert_eq(id, none)
+    assert_true(id.is_none())
+    assert_eq(id.to_u64(), 0UL)
+    assert_eq(id.to_pool_index(), None)
+    assert_true(id.is_locus_compatible())
+  }
+
+  // Positive 31-bit range 1..=2147483647 round-trips losslessly.
+  let valid_cases : Array[Int] = [1, 42, 65535, 1000000, 2147483647]
+  for idx in valid_cases {
+    let id = @geom.ShapedTextId::from_pool_index(idx)
+    assert_false(id.is_none())
+    assert_eq(id.to_u64(), idx.to_uint64())
+    assert_eq(id, @geom.ShapedTextId::from_u64(idx.to_uint64()))
+    assert_eq(id.to_pool_index(), Some(idx))
+    assert_true(id.is_locus_compatible())
+  }
+
+  // Raw 64-bit handles exceeding 2147483647UL remain lossless in u64,
+  // but return None from to_pool_index() and false from is_locus_compatible().
+  let non_locus_cases : Array[UInt64] = [
+    2147483648UL,
+    0x0000_0000_FFFF_FFFFUL,
+    0x0000_0001_0000_0000UL,
+    0xDEAD_BEEF_CAFE_BABEUL,
+    0xFFFF_FFFF_FFFF_FFFFUL,
+  ]
+  for raw in non_locus_cases {
+    let id = @geom.ShapedTextId::from_u64(raw)
+    assert_false(id.is_none())
+    assert_eq(id.to_u64(), raw)
+    assert_eq(id.to_pool_index(), None)
+    assert_false(id.is_locus_compatible())
+  }
+}
+
+///|
 test "REQ-02: sanitization functions and -0.0 / NaN / Inf elimination" {
   let nan = 0.0 / 0.0
   let pos_inf = 1.0 / 0.0
