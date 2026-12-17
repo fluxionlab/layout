@@ -155,6 +155,11 @@ pub fn NodeIdAllocator::slot_count(self : NodeIdAllocator) -> Int32 {
 ///|
 /// Opaque 64-bit host-issued identifier for a shaped text paragraph.
 /// `0UL` is reserved as the sentinel `none()` value.
+///
+/// Cross-layer `@layout -> @locus` seam contract: host text pools shared across
+/// `fluxionlab/layout` and `fluxionlab/locus` MUST allocate positive 31-bit
+/// pool indices in `1..=2147483647` so handles convert losslessly via
+/// `from_pool_index` / `to_pool_index` and satisfy `is_locus_compatible()`.
 #valtype
 #derive(Eq, Hash, Debug)
 pub struct ShapedTextId {
@@ -183,4 +188,35 @@ pub fn ShapedTextId::from_u64(raw : UInt64) -> ShapedTextId {
 /// Returns the raw 64-bit representation of this `ShapedTextId`.
 pub fn ShapedTextId::to_u64(self : ShapedTextId) -> UInt64 {
   self.raw
+}
+
+///|
+/// Constructs a `ShapedTextId` from a positive 31-bit host text pool index
+/// (`1..=2147483647`) for the `@layout -> @locus` shared pool contract.
+/// Non-positive inputs (`<= 0`) return `ShapedTextId::none()`.
+pub fn ShapedTextId::from_pool_index(index : Int) -> ShapedTextId {
+  if index <= 0 {
+    ShapedTextId::none()
+  } else {
+    { raw: index.to_uint64() }
+  }
+}
+
+///|
+/// Losslessly extracts the positive 31-bit host pool index (`1..=2147483647`).
+/// Returns `None` for `none()` (`0UL`) or any raw 64-bit value exceeding
+/// `2147483647UL`.
+pub fn ShapedTextId::to_pool_index(self : ShapedTextId) -> Int? {
+  if self.raw >= 1UL && self.raw <= 2147483647UL {
+    Some(self.raw.to_int())
+  } else {
+    None
+  }
+}
+
+///|
+/// Returns `true` iff this identifier complies with the `@layout -> @locus`
+/// 31-bit host text pool domain (`0UL` sentinel or `1..=2147483647UL`).
+pub fn ShapedTextId::is_locus_compatible(self : ShapedTextId) -> Bool {
+  self.raw == 0UL || self.raw <= 2147483647UL
 }

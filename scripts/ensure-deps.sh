@@ -3,17 +3,23 @@ set -euo pipefail
 
 TARGET_ROOT="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 mkdir -p "$TARGET_ROOT/.deps"
+DEP_PATH="$TARGET_ROOT/.deps/delta"
 
 if [[ -n "${DELTA_DIR:-}" ]]; then
   if [[ ! -f "${DELTA_DIR}/moon.mod" ]]; then
     echo "error: DELTA_DIR='${DELTA_DIR}' does not contain moon.mod" >&2
     exit 1
   fi
-  ln -sfn "$(cd "$DELTA_DIR" && pwd)" "$TARGET_ROOT/.deps/delta"
+  ln -sfn "$(cd "$DELTA_DIR" && pwd)" "$DEP_PATH"
   exit 0
 fi
 
-if [[ -d "$TARGET_ROOT/.deps/delta" && -f "$TARGET_ROOT/.deps/delta/moon.mod" ]]; then
+if [[ -L "$DEP_PATH" ]]; then
+  LINK_TARGET="$(readlink "$DEP_PATH")"
+  if [[ "$LINK_TARGET" != */_build/* && "$LINK_TARGET" != _build/* && -d "$DEP_PATH" && -f "$DEP_PATH/moon.mod" ]]; then
+    exit 0
+  fi
+elif [[ -d "$DEP_PATH" && -f "$DEP_PATH/moon.mod" ]]; then
   exit 0
 fi
 
@@ -46,4 +52,4 @@ if [[ -z "$DELTA_SRC" ]]; then
   exit 1
 fi
 
-ln -sfn "$DELTA_SRC" "$TARGET_ROOT/.deps/delta"
+ln -sfn "$DELTA_SRC" "$DEP_PATH"

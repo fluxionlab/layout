@@ -130,9 +130,12 @@ pub fn Rect::zero() -> Self
 pub struct ShapedTextId {
   // private fields
 }
+pub fn ShapedTextId::from_pool_index(Int32) -> Self
 pub fn ShapedTextId::from_u64(UInt64) -> Self
+pub fn ShapedTextId::is_locus_compatible(Self) -> Bool
 pub fn ShapedTextId::is_none(Self) -> Bool
 pub fn ShapedTextId::none() -> Self
+pub fn ShapedTextId::to_pool_index(Self) -> Int32?
 pub fn ShapedTextId::to_u64(Self) -> UInt64
 
 #derive(Eq, Hash, @debug.Debug)

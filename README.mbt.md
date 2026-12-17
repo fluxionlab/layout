@@ -25,7 +25,10 @@ test "readme: reactive Flex <-> Grid layout, UTF-16 text query, wire round-trip,
   let root = engine.create_node(user_tag=1UL, owner=scope)
   assert_true(
     engine.bind_style(root, fn() {
-      @layout.grid_style(columns=[@layout.track_px(sidebar_w.get()), @layout.fr(1.0)])
+      @layout.grid_style(columns=[
+        @layout.track_px(sidebar_w.get()),
+        @layout.fr(1.0),
+      ])
       .with_size(@layout.px(600.0), @layout.px(320.0))
       .with_padding(@layout.edges_uniform(12.0))
       .with_column_gap(@layout.lp_px(12.0))
@@ -93,6 +96,7 @@ test "readme: reactive Flex <-> Grid layout, UTF-16 text query, wire round-trip,
   assert_eq(hit.utf16_offset(), 3)
 
   // 4. A reactive update drops the last reference to the previous shape here
+  let prev_shape = engine.committed_frame(heading).unwrap().shaped_text_id()
   title_atom.set("更新完成 ✨")
   let (res2, wire2) = engine.compute_wire(
     root,
@@ -101,7 +105,13 @@ test "readme: reactive Flex <-> Grid layout, UTF-16 text query, wire round-trip,
     measurer,
   )
   assert_eq(@layout.decode_patches(wire2), res2.patches)
-  assert_eq(measurer.active_shaped_count(), 1)
+  let next_shape = engine.committed_frame(heading).unwrap().shaped_text_id()
+  assert_true(!measurer.is_active(prev_shape))
+  assert_true(next_shape != prev_shape && measurer.is_active(next_shape))
+  assert_eq(
+    measurer.active_shaped_count(),
+    engine.diagnostics().active_shaped_texts,
+  )
 
   // 5. Metadata reuses the aligned frame. A font change needs an explicit refresh.
   assert_true(engine.set_user_tag(heading, 5UL))
